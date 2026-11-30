@@ -70,7 +70,7 @@ surat_resmi: id, pengajuan_id (FK, unik: satu surat per pengajuan), status_draf,
 
 public_verification: id, surat_id (FK ke surat_resmi), scanned_at, user_agent, ip_address. Mencatat setiap pemeriksaan keaslian surat lewat halaman publik.
 
-config_tte: id, provider_name, api_endpoint, encrypted_secret_key (terenkripsi, tidak pernah ditampilkan kembali), is_active, updated_at. Hanya dikelola Dekan (dibatasi di kode, bukan di database).
+config_tte: id, provider_name, api_endpoint, encrypted_secret_key (terenkripsi AES-256-GCM, tidak pernah ditampilkan kembali), is_active, updated_at. Hanya dikelola Dekan (dibatasi di kode, bukan di database); endpoint API `/api/dekan/pengaturan-tte` hanya membaca metadata aman dan mengubah konfigurasi. Kunci enkripsi disimpan di `TTE_SECRET_ENCRYPTION_KEY` dalam `server/.env` (64 karakter heksadesimal; jangan commit atau bagikan). Simpan cadangan kunci ini dengan aman: menggantinya membuat kunci TTE yang sudah tersimpan tidak dapat didekripsi. Audit perubahan memakai `log_aktivitas` dan tidak mencatat kunci maupun endpoint. Mengubah provider di halaman ini belum menjalankan integrasi penandatanganan.
 
 log_aktivitas: id, user_id (FK, SET NULL bila akun dihapus), action, description, ip_address, created_at. Hanya boleh ditambah; tidak boleh diubah atau dihapus lewat antarmuka. Dipakai untuk login, pembukaan dokumen persyaratan, paraf, keputusan, penerbitan dan unduhan surat, serta perubahan pengaturan TTE. Dibaca lewat GET /api/log (khusus Dekan; tanpa ip_address); tidak ada endpoint untuk mengubah atau menghapusnya.
 

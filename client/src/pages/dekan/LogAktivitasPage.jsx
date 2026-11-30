@@ -41,6 +41,7 @@ const LABEL_AKSI = {
   hapus_layanan: 'Hapus layanan',
   ubah_template: 'Ubah template surat',
   ubah_nomor_urut: 'Ubah nomor urut surat',
+  ubah_pengaturan_tte: 'Ubah pengaturan TTE',
 }
 const labelAksi = (aksi) => LABEL_AKSI[aksi] || aksi
 const PERAN = ['mahasiswa', 'staf', 'kakor', 'wadek1', 'dekan']

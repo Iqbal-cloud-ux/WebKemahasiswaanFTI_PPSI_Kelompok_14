@@ -1,4 +1,5 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { AlertCircle, CheckCircle2, ChevronLeft, ChevronRight, Eye, LogOut, Search, Send, X } from 'lucide-react'
 import { PratinjauBerkas } from '../../components/PratinjauBerkas.jsx'
 import { useDataServer } from '../../hooks/useDataServer.js'
@@ -22,17 +23,33 @@ const TABS = ['Semua Draf', ...Object.keys(STATUS_DRAF)]
 // Draf surat dari pengajuan terverifikasi (#82): buat atau sunting draf dari template, pratinjau PDF,
 // simpan, lalu teruskan ke Kepala Kantor. Data dari GET /api/draf.
 export function DrafSuratPage() {
+  const [searchParams, setSearchParams] = useSearchParams()
+  const draftAwalId = searchParams.get('buat')
+  const draftAwalNomor = Number(draftAwalId)
   const [daftar, muatDaftar] = useDataServer(daftarDrafRequest)
   const [search, setSearch] = useState('')
   const [serviceFilter, setServiceFilter] = useState('')
   const [activeTab, setActiveTab] = useState('Semua Draf')
   const [page, setPage] = useState(1)
-  const [editor, setEditor] = useState(null) // { status, data, isi, tersimpan, pesan }
+  const [editor, setEditor] = useState(() => Number.isInteger(draftAwalNomor) && draftAwalNomor > 0
+    ? {
+      status: 'memuat',
+      ringkas: {
+        pengajuan_id: draftAwalNomor,
+        no_referensi: `Pengajuan #${draftAwalNomor}`,
+        mahasiswa: { nama: '-', nim: '-' },
+        nama_layanan: '',
+        status_draf: 'belum_dibuat',
+      },
+    }
+    : null) // { status, data, isi, tersimpan, pesan }
   const [busy, setBusy] = useState('')
   const [editorError, setEditorError] = useState('')
   const [notice, setNotice] = useState('')
   usePesanOtomatis(notice, () => setNotice(''))
   const [pratinjau, setPratinjau] = useState(null) // { judul, muat }
+  const [konfirmasiTeruskan, setKonfirmasiTeruskan] = useState(false)
+  const autoOpenedId = useRef(null)
 
   const drafts = daftar.data
   const services = [...new Set(drafts.map((d) => d.nama_layanan))].sort()
@@ -57,6 +74,54 @@ export function DrafSuratPage() {
     }
   }
 
+  const bukaEditorLangsung = useCallback(async (pengajuanId) => {
+    const ringkasAwal = {
+      pengajuan_id: Number(pengajuanId),
+      no_referensi: `Pengajuan #${pengajuanId}`,
+      mahasiswa: { nama: '-', nim: '-' },
+      nama_layanan: '',
+      status_draf: 'belum_dibuat',
+    }
+    try {
+      const data = await bacaHasil(await detailDrafRequest(pengajuanId))
+      const ringkas = {
+        pengajuan_id: data.pengajuan.id,
+        no_referensi: data.pengajuan.no_referensi,
+        mahasiswa: {
+          nama: data.pengajuan.mahasiswa.nama,
+          nim: data.pengajuan.mahasiswa.nim,
+        },
+        nama_layanan: data.pengajuan.layanan.nama_layanan,
+        status_draf: data.status_draf,
+      }
+      setEditor({
+        status: 'siap',
+        ringkas,
+        data,
+        isi: data.isi_draf,
+        tersimpan: data.status_draf !== 'belum_dibuat' ? data.isi_draf : null,
+      })
+    } catch (galat) {
+      setEditor({ status: 'galat', ringkas: ringkasAwal, pesan: galat.message })
+    } finally {
+      setSearchParams((current) => {
+        const next = new URLSearchParams(current)
+        next.delete('buat')
+        return next
+      }, { replace: true })
+    }
+  }, [setSearchParams])
+
+  useEffect(() => {
+    if (!draftAwalId) {
+      autoOpenedId.current = null
+      return
+    }
+    if (!/^\d+$/.test(draftAwalId) || autoOpenedId.current === draftAwalId) return
+    autoOpenedId.current = draftAwalId
+    void bukaEditorLangsung(draftAwalId)
+  }, [draftAwalId, bukaEditorLangsung])
+
   const bisaDiubah = editor?.status === 'siap' && editor.data.pengajuan.status === 'diverifikasi'
   const belumDisimpan = editor?.status === 'siap' && editor.isi !== editor.tersimpan
 
@@ -77,7 +142,6 @@ export function DrafSuratPage() {
 
   const teruskan = async () => {
     if (belumDisimpan) return setEditorError('Simpan perubahan draf terlebih dahulu sebelum meneruskan.')
-    if (!window.confirm(`Teruskan draf ${editor.ringkas.no_referensi} ke Kepala Kantor? Draf tidak bisa diubah sampai dikembalikan.`)) return
     setBusy('teruskan')
     setEditorError('')
     try {
@@ -197,10 +261,33 @@ export function DrafSuratPage() {
                   <button type="button" className="staff-editor-cancel" onClick={() => setEditor(null)}>Tutup</button>
                   <button type="button" className="staff-editor-cancel" disabled={!editor.isi.trim() || (!bisaDiubah && !editor.data.ada_pdf)} onClick={lihatPratinjau}><Eye size={13} /> Pratinjau PDF</button>
                   {bisaDiubah && <button type="submit" className="staff-editor-save" disabled={Boolean(busy) || !belumDisimpan}>{busy === 'simpan' ? 'Menyimpan...' : 'Simpan Draf'}</button>}
-                  {bisaDiubah && <button type="button" className="staff-editor-save" disabled={Boolean(busy) || belumDisimpan || editor.tersimpan === null} onClick={teruskan}><Send size={13} /> {busy === 'teruskan' ? 'Meneruskan...' : 'Teruskan ke Kepala Kantor'}</button>}
+                  {bisaDiubah && <button type="button" className="staff-editor-save" disabled={Boolean(busy) || belumDisimpan || editor.tersimpan === null} onClick={() => setKonfirmasiTeruskan(true)}><Send size={13} /> {busy === 'teruskan' ? 'Meneruskan...' : 'Teruskan ke Kepala Kantor'}</button>}
                 </div>
               </form>
             )}
+          </section>
+        </div>
+      )}
+
+      {konfirmasiTeruskan && editor?.status === 'siap' && (
+        <div className="staff-editor-overlay staff-draft-confirm-overlay">
+          <section className="staff-draft-forward-confirm" role="alertdialog" aria-modal="true" aria-labelledby="staff-draft-forward-title" aria-describedby="staff-draft-forward-description">
+            <div className="staff-draft-forward-icon"><AlertCircle size={20} /></div>
+            <span className="staff-draft-forward-label">KONFIRMASI PENERUSAN</span>
+            <h2 id="staff-draft-forward-title">Teruskan draf ke Kepala Kantor?</h2>
+            <p id="staff-draft-forward-description">
+              Draf <strong>{editor.ringkas.no_referensi}</strong> akan masuk ke antrean pemeriksaan. Setelah diteruskan, draf tidak bisa diubah sampai dikembalikan untuk revisi.
+            </p>
+            <div className="staff-draft-forward-next">
+              <span>Tahap berikutnya</span>
+              <strong>Menunggu pemeriksaan Kepala Kantor</strong>
+            </div>
+            <div className="staff-draft-forward-actions">
+              <button type="button" className="staff-editor-cancel" disabled={Boolean(busy)} onClick={() => setKonfirmasiTeruskan(false)}>Kembali ke Draf</button>
+              <button type="button" className="staff-editor-save" disabled={Boolean(busy)} onClick={() => { setKonfirmasiTeruskan(false); void teruskan() }}>
+                <Send size={14} /> {busy === 'teruskan' ? 'Meneruskan...' : 'Ya, Teruskan'}
+              </button>
+            </div>
           </section>
         </div>
       )}

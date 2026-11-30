@@ -16,7 +16,7 @@ const KEPUTUSAN = {
 
 // Periksa dan verifikasi satu pengajuan (#71, #72, #74). Data diambil dari GET /api/pengajuan/:id;
 // keputusan dikirim ke POST /api/pengajuan/:id/pemeriksaan. onSelesai memuat ulang daftar di StafPortal.
-export function PeriksaPengajuanPage({ pengajuanId, onClose, onSelesai }) {
+export function PeriksaPengajuanPage({ pengajuanId, onClose, onSelesai, onBuatDraf }) {
   const [detail, setDetail] = useState({ status: 'memuat', data: null, pesan: '' })
   const [versi, setVersi] = useState(0)
   const [hasilBerkas, setHasilBerkas] = useState({}) // id berkas -> { status_verifikasi, catatan }
@@ -25,6 +25,7 @@ export function PeriksaPengajuanPage({ pengajuanId, onClose, onSelesai }) {
   usePesanOtomatis(feedback, () => setFeedback(null), feedback?.type === 'success')
   const [sending, setSending] = useState(false)
   const [pratinjau, setPratinjau] = useState(null)
+  const [popupDrafDitutup, setPopupDrafDitutup] = useState(false)
 
   useEffect(() => {
     let aktif = true
@@ -220,6 +221,24 @@ export function PeriksaPengajuanPage({ pengajuanId, onClose, onSelesai }) {
       )}
 
       {pratinjau && <PratinjauBerkas berkas={pratinjau} onClose={tutupPratinjau} />}
+
+      {data.status === 'diverifikasi' && !popupDrafDitutup && (
+        <div className="staff-editor-overlay">
+          <section className="staff-review-draft-popup" role="dialog" aria-modal="true" aria-labelledby="staff-review-draft-popup-title">
+            <button type="button" className="staff-review-draft-popup-close" onClick={() => setPopupDrafDitutup(true)} aria-label="Tutup">
+              <X size={18} />
+            </button>
+            <div className="staff-review-draft-popup-icon"><FileText size={22} /></div>
+            <span className="staff-review-draft-popup-label">VERIFIKASI BERHASIL</span>
+            <h2 id="staff-review-draft-popup-title">Buat Draf Surat</h2>
+            <p>Pengajuan {data.no_referensi} sudah diverifikasi. Anda bisa langsung melanjutkan ke editor draf surat.</p>
+            <div className="staff-review-draft-popup-actions">
+              <button type="button" className="staff-editor-cancel" onClick={() => setPopupDrafDitutup(true)}>Nanti</button>
+              <button type="button" className="staff-editor-save" onClick={() => onBuatDraf(data.id)}>Buat Draf Surat</button>
+            </div>
+          </section>
+        </div>
+      )}
     </>
   )
 }

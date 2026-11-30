@@ -1,6 +1,6 @@
 import { AlertCircle, ArrowRight, ClipboardCheck, Clock3, Eye, PenLine, ShieldCheck, Undo2, X } from 'lucide-react'
 import { useDataServer } from '../../hooks/useDataServer.js'
-import { antreanDekanRequest, riwayatDekanRequest } from '../../services/api.js'
+import { antreanDekanRequest, pengaturanTteRequest, riwayatDekanRequest } from '../../services/api.js'
 import { formatWaktu, hariSejak } from '../../utils/statusPengajuan.js'
 
 const BATAS_TUNGGU_HARI = 2
@@ -17,12 +17,14 @@ const bulanIni = (nilai) => {
   return tanggal.getFullYear() === sekarang.getFullYear() && tanggal.getMonth() === sekarang.getMonth()
 }
 
-// Beranda Dekan (docs/alur-layar.md): statistik permohonan, metode pengesahan, dan surat yang menunggu
-// keputusan. Data diambil dari endpoint antrean dan riwayat Dekan yang sudah ada.
-// Status penyedia TTE menyusul bersama Pengaturan TTE (#92).
+// Beranda Dekan (docs/alur-layar.md): statistik permohonan, metode pengesahan, dan surat yang menunggu keputusan.
 export function BerandaDekanPage({ onTinjau, onBukaAntrean, onBukaRiwayat }) {
   const [antrean] = useDataServer(antreanDekanRequest)
   const [riwayat] = useDataServer(riwayatDekanRequest, { statistik: {}, riwayat: [] })
+  const [pengaturanTte] = useDataServer(pengaturanTteRequest, {
+    provider_name: 'Internal Engine FTI',
+    is_active: false,
+  })
 
   const siapAntrean = antrean.status === 'siap'
   const siapRiwayat = riwayat.status === 'siap'
@@ -48,7 +50,7 @@ export function BerandaDekanPage({ onTinjau, onBukaAntrean, onBukaRiwayat }) {
       </section>
 
       <div className="staff-notice info dekan-pengesahan" role="note">
-        <span><ShieldCheck size={16} /> Metode pengesahan saat ini: persetujuan elektronik beserta kode verifikasi (QR berisi nomor surat dan sidik jari SHA-256).</span>
+        <span><ShieldCheck size={16} /> Metode saat ini: persetujuan elektronik beserta kode verifikasi (QR berisi nomor surat dan sidik jari SHA-256). Konfigurasi provider: {pengaturanTte.status === 'siap' ? `${pengaturanTte.data.provider_name} (${pengaturanTte.data.is_active ? 'aktif' : 'nonaktif'})` : 'tidak tersedia'}; integrasi provider belum diaktifkan.</span>
       </div>
 
       <section className="staff-panel staff-queue-panel">

@@ -83,6 +83,11 @@ export function StafPortal({ user, onUpdateUser, onLogout }) {
     if (location.pathname !== PAGE_PATHS[label]) navigate(PAGE_PATHS[label])
   }
   const closeReview = () => setSelectedSubmission(null)
+  const buatDrafDariPemeriksaan = (pengajuanId) => {
+    setSelectedSubmission(null)
+    setSidebarOpen(false)
+    navigate(`${PAGE_PATHS['Draf Surat']}?buat=${encodeURIComponent(pengajuanId)}`)
+  }
 
   return (
     <StaffLayout
@@ -109,7 +114,7 @@ export function StafPortal({ user, onUpdateUser, onLogout }) {
 
           {/* Periksa pengajuan tampil menimpa halaman aktif (dari Beranda atau Daftar Pengajuan). */}
           {selectedSubmission ? (
-            <PeriksaPengajuanPage pengajuanId={selectedSubmission.id} onClose={closeReview} onSelesai={muatPengajuan} />
+            <PeriksaPengajuanPage key={selectedSubmission.id} pengajuanId={selectedSubmission.id} onClose={closeReview} onSelesai={muatPengajuan} onBuatDraf={buatDrafDariPemeriksaan} />
           ) : (
             <Routes>
               <Route index element={<BerandaStafPage pengajuan={pengajuan} onReview={setSelectedSubmission} />} />

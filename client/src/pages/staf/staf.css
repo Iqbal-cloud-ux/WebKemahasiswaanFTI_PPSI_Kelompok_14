@@ -534,6 +534,32 @@
 .staff-review-reject { border: 1px solid #cf7777; color: #b42318; background: #fff; }
 .staff-review-correction { border: 1px solid #16763f; color: #16763f; background: #fff; }
 .staff-review-verify { border: 1px solid #16763f; color: #fff; background: #16763f; }
+.staff-review-draft-popup { position: relative; width: min(100%, 430px); padding: 27px; border: 1px solid #e3eaed; border-radius: 12px; background: #fff; box-shadow: 0 18px 55px rgb(15 23 42 / 20%); text-align: center; }
+.staff-review-draft-popup-close { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; padding: 5px; border: 0; border-radius: 5px; color: #64727e; background: transparent; cursor: pointer; }
+.staff-review-draft-popup-close:hover { background: #f1f5f9; }
+.staff-review-draft-popup-icon { width: 48px; height: 48px; display: grid; place-items: center; margin: 0 auto 13px; border-radius: 50%; color: #16763f; background: #effaf3; }
+.staff-review-draft-popup-label { color: #16763f; font-size: 8px; font-weight: 700; letter-spacing: .8px; }
+.staff-review-draft-popup h2 { margin: 6px 0 8px; color: #172033; font-size: 19px; }
+.staff-review-draft-popup p { margin: 0; color: #64727e; font-size: 10px; line-height: 1.6; }
+.staff-review-draft-popup-actions { display: flex; justify-content: center; gap: 9px; margin-top: 21px; }
+.staff-review-draft-popup-actions button { min-height: 36px; display: inline-flex; align-items: center; justify-content: center; padding: 0 14px; border: 1px solid #dfe7ec; border-radius: 5px; font-size: 9px; font-weight: 700; cursor: pointer; }
+.staff-review-draft-popup-actions .staff-editor-cancel { color: #526170; background: #fff; }
+.staff-review-draft-popup-actions .staff-editor-save { border-color: #16763f; color: #fff; background: #16763f; }
+.staff-draft-confirm-overlay { z-index: 30; align-items: center; }
+.staff-draft-forward-confirm { width: min(100%, 440px); padding: 26px; border: 1px solid #e3eaed; border-radius: 12px; background: #fff; box-shadow: 0 18px 55px rgb(15 23 42 / 20%); }
+.staff-draft-forward-icon { width: 42px; height: 42px; display: grid; place-items: center; margin-bottom: 14px; border-radius: 50%; color: #9a6700; background: #fff6db; }
+.staff-draft-forward-label { color: #9a6700; font-size: 8px; font-weight: 700; letter-spacing: .8px; }
+.staff-draft-forward-confirm h2 { margin: 6px 0 9px; color: #172033; font-size: 18px; }
+.staff-draft-forward-confirm > p { margin: 0; color: #64727e; font-size: 10px; line-height: 1.65; }
+.staff-draft-forward-confirm > p strong { color: #344252; }
+.staff-draft-forward-next { display: grid; gap: 4px; margin-top: 16px; padding: 11px 12px; border: 1px solid #e3eaed; border-radius: 7px; background: #f8fafb; }
+.staff-draft-forward-next span { color: #71818c; font-size: 8px; }
+.staff-draft-forward-next strong { color: #344252; font-size: 9px; }
+.staff-draft-forward-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+.staff-draft-forward-actions button { min-height: 36px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 0 13px; border: 1px solid #dfe7ec; border-radius: 5px; font-size: 9px; font-weight: 700; cursor: pointer; }
+.staff-draft-forward-actions button:disabled { opacity: .6; cursor: wait; }
+.staff-draft-forward-actions .staff-editor-cancel { color: #526170; background: #fff; }
+.staff-draft-forward-actions .staff-editor-save { border-color: #16763f; color: #fff; background: #16763f; }
 @media (max-width: 1000px) {
   .staff-review-layout { grid-template-columns: minmax(0, 1fr) 220px; }
 }
@@ -548,6 +574,10 @@
   .staff-review-actions button { flex: 1; }
 }
 @media (max-width: 480px) {
+  .staff-review-draft-popup { padding: 23px 18px; }
+  .staff-review-draft-popup-actions { display: grid; grid-template-columns: 1fr; }
+  .staff-draft-forward-confirm { padding: 22px 18px; }
+  .staff-draft-forward-actions { display: grid; grid-template-columns: 1fr; }
   .staff-review-document-actions { grid-template-columns: 1fr; }
   .staff-review-radio-group { flex-wrap: wrap; }
   .staff-review-actions > div { display: grid; grid-template-columns: 1fr; }

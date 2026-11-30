@@ -1,0 +1,34 @@
+.tte-status-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
+.tte-status-card { display: flex; align-items: flex-start; gap: 12px; }
+.tte-icon { width: 36px; height: 36px; display: grid; flex: 0 0 36px; place-items: center; border-radius: 8px; color: #16763f; background: #effdf4; }
+.tte-status-card h2 { margin: 0; color: #172033; font-size: 12px; }
+.tte-status-card p { margin: 5px 0 6px; color: #344252; font-size: 11px; font-weight: 700; overflow-wrap: anywhere; }
+.tte-status-card small { color: #71818c; font-size: 9px; }
+.tte-badge { display: inline-flex; padding: 4px 8px; border: 1px solid; border-radius: 12px; font-size: 9px; font-weight: 700; }
+.tte-badge.aktif { border-color: #b9e8c8; color: #16763f; background: #effaf3; }
+.tte-badge.nonaktif { border-color: #dfe7ec; color: #64727e; background: #f7f9fa; }
+.tte-info { display: flex; align-items: flex-start; gap: 9px; margin-bottom: 12px; border-color: #d5e5f5; color: #365b7f; background: #f2f8ff; }
+.tte-info svg { flex: 0 0 auto; margin-top: 1px; }
+.tte-info p { margin: 0; font-size: 10px; line-height: 1.6; }
+.tte-form { display: grid; gap: 16px; }
+.tte-form .staff-panel-heading { margin-bottom: 0; }
+.tte-field { display: grid; gap: 6px; color: #344252; font-size: 10px; font-weight: 700; }
+.tte-field > span { display: flex; align-items: center; gap: 5px; }
+.tte-field > span small, .tte-field > small { color: #71818c; font-size: 9px; font-weight: 400; }
+.tte-field input, .tte-field select { width: 100%; min-height: 38px; padding: 8px 10px; border: 1px solid #dfe7ec; border-radius: 5px; color: #344252; background: #fff; font: inherit; font-size: 10px; }
+.tte-field input:focus, .tte-field select:focus { border-color: #55a979; outline: 0; box-shadow: 0 0 0 2px #e6f5eb; }
+.tte-field input:disabled, .tte-field select:disabled { background: #f5f7f8; cursor: not-allowed; }
+.tte-delete-key, .tte-toggle { display: flex; align-items: flex-start; gap: 9px; color: #344252; font-size: 10px; cursor: pointer; }
+.tte-delete-key input, .tte-toggle input { margin: 2px 0 0; accent-color: #16763f; }
+.tte-delete-key { color: #a52e32; }
+.tte-toggle strong, .tte-toggle small { display: block; }
+.tte-toggle small { margin-top: 4px; color: #71818c; font-size: 9px; line-height: 1.5; }
+.tte-updated { margin: -7px 0 0; color: #71818c; font-size: 9px; }
+.tte-actions { display: flex; justify-content: flex-end; }
+.tte-actions .staff-profile-save { display: inline-flex; align-items: center; justify-content: center; gap: 7px; width: auto; margin: 0; padding: 0 18px; }
+.tte-actions .staff-profile-save:disabled { opacity: .65; cursor: wait; }
+@media (max-width: 620px) {
+  .tte-status-grid { grid-template-columns: 1fr; }
+  .tte-form { padding: 13px; }
+  .tte-actions .staff-profile-save { width: 100%; }
+}

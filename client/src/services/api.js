@@ -155,6 +155,11 @@ export const kembalikanKeputusanDekanRequest = (pengajuanId, catatan) => kirimJs
 
 export const tolakKeputusanDekanRequest = (pengajuanId, catatan) => kirimJson(`/api/dekan/${encodeURIComponent(pengajuanId)}/tolak`, 'POST', { catatan })
 
+// Dekan: konfigurasi provider TTE. Kunci rahasia hanya dikirim saat diganti dan tidak pernah dikirim balik.
+export const pengaturanTteRequest = () => fetch('/api/dekan/pengaturan-tte', { headers: authHeader() })
+
+export const simpanPengaturanTteRequest = (data) => kirimJson('/api/dekan/pengaturan-tte', 'PUT', data)
+
 // Surat final ber-QR hanya tersedia setelah persetujuan Dekan.
 export const pdfSuratTerbitRequest = (pengajuanId) => fetch(`/api/surat/${encodeURIComponent(pengajuanId)}/pdf`, { headers: authHeader() })
 
