@@ -206,6 +206,16 @@ export const aktifkanAkunRequest = (id) => fetch(`/api/akun/${encodeURIComponent
 // Hasil: { akun, kata_sandi_sementara }. Kata sandi sementara hanya ada di respons ini.
 export const resetSandiAkunRequest = (id) => fetch(`/api/akun/${encodeURIComponent(id)}/reset-sandi`, { method: 'POST', headers: authHeader() })
 
+export const unduhTemplateAkunRequest = () => fetch('/api/akun/template-impor', { headers: authHeader() })
+
+export const imporAkunRequest = (file) => {
+  const formData = new FormData()
+  formData.append('file', file)
+  return fetch('/api/akun/impor', { method: 'POST', headers: authHeader(), body: formData })
+}
+
+export const unduhHasilImporAkunRequest = (rows) => kirimJson('/api/akun/impor/hasil', 'POST', { rows })
+
 // Verifikasi keaslian surat dapat digunakan publik tanpa token login.
 export const verifikasiSuratRequest = (payload) => fetch('/api/verifikasi', {
   method: 'POST',

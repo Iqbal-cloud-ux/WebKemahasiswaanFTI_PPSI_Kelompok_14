@@ -24,8 +24,10 @@ require.cache[logPath] = {
 };
 const {
   validasiData, daftarAkun, ubahDataMahasiswa, aktifkanAkun, resetKataSandi,
+  buatTemplateAkunMahasiswa, imporAkunMahasiswa, buatFileHasilImpor,
 } = require('../src/services/akunService');
 const bcrypt = require('bcryptjs');
+const ExcelJS = require('exceljs');
 
 const STAF = { id: 1, role: 'staf' };
 const MAHASISWA_LAMA = {
@@ -53,6 +55,15 @@ const DATA_BARU = {
   tambahan_semester: '',
 };
 const NOV_2026 = new Date(2026, 10, 27);
+const HEADER_IMPOR = ['NIM', 'Nama', 'Email', 'No HP (opsional)', 'Jenjang (opsional)'];
+
+const buatFileImpor = async (rows) => {
+  const workbook = new ExcelJS.Workbook();
+  const worksheet = workbook.addWorksheet('Data Akun');
+  worksheet.addRow(HEADER_IMPOR);
+  rows.forEach((row) => worksheet.addRow(row));
+  return Buffer.from(await workbook.xlsx.writeBuffer());
+};
 
 test.beforeEach(() => {
   kueri.length = 0;
@@ -78,6 +89,11 @@ test('jenjang dari isian staf hanya dipakai bila kode jenjang di NIM belum diken
   assert.equal(validasiData({ ...DATA_BARU, jenjang: 'S2' }, NOV_2026).jenjang, 'S1');
   assert.equal(validasiData({ ...DATA_BARU, identifier: '2321599007', jenjang: 's2' }, NOV_2026).jenjang, 'S2');
   assert.equal(validasiData({ ...DATA_BARU, identifier: '2321599007' }, NOV_2026).jenjang, null);
+});
+
+test('program studi dari kode NIM dikenal menggantikan isian manual', () => {
+  assert.equal(validasiData({ ...DATA_BARU, identifier: '2311523022', prodi: 'Teknik Komputer' }, NOV_2026).prodi, 'Sistem Informasi');
+  assert.equal(validasiData({ ...DATA_BARU, identifier: '2311599007', prodi: '' }, NOV_2026).prodi, null);
 });
 
 test('data tidak valid ditolak dengan pesan yang menyebut masalahnya', () => {
@@ -188,4 +204,87 @@ test('reset kata sandi hanya untuk staf dan akun mahasiswa', async () => {
   await assert.rejects(resetKataSandi({ id: 7, aktor: { id: 4, role: 'dekan' } }), { status: 403 });
   jawab = async () => [[{ ...MAHASISWA_LAMA, role: 'staf' }]];
   await assert.rejects(resetKataSandi({ id: 7, aktor: STAF }), { status: 403 });
+});
+
+test('template impor memiliki lembar data dan petunjuk dengan judul kolom yang didukung', async () => {
+  const buffer = await buatTemplateAkunMahasiswa();
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.load(buffer);
+
+  assert.deepEqual(workbook.worksheets.map((sheet) => sheet.name), ['Data Akun', 'Petunjuk']);
+  assert.deepEqual(workbook.worksheets[0].getRow(1).values.slice(1), HEADER_IMPOR);
+});
+
+test('impor membuat akun valid, melewati data invalid dan duplikat, serta hanya mengembalikan sandi sementara sekali', async () => {
+  const buffer = await buatFileImpor([
+    ['2311520007', 'Mahasiswa Uji Satu', 'satu@contoh.test', '081234567890', ''],
+    ['2411530008', 'Mahasiswa Uji Duplikat', 'satu@contoh.test', '', ''],
+    ['2411510009', 'Mahasiswa Uji Invalid', 'email-salah', '', ''],
+    ['2211510010', 'Mahasiswa Uji Sudah Ada', 'lama@contoh.test', '', ''],
+    ['2511510011', 'Mahasiswa Uji Dua', 'dua@contoh.test', '', ''],
+    ['2511590012', 'Mahasiswa Uji Kode Prodi Tak Dikenal', 'kode@contoh.test', '', ''],
+  ]);
+  jawab = async (sql, parameter) => {
+    if (sql.startsWith('SELECT id FROM users')) {
+      return parameter[0] === '2211510010' ? [[{ id: 12 }]] : [[]];
+    }
+    return [[]];
+  };
+
+  const hasil = await imporAkunMahasiswa({ buffer, aktor: STAF, ipAddress: '127.0.0.1' });
+  const inserts = kueri.filter(({ sql }) => sql.startsWith('INSERT INTO users'));
+
+  assert.equal(hasil.dibuat.length, 2);
+  assert.equal(hasil.dilewati.length, 4);
+  assert.deepEqual(hasil.dilewati.map((item) => item.baris), [3, 4, 5, 7]);
+  assert.match(hasil.dilewati[1].alasan, /Email/);
+  assert.match(hasil.dilewati[2].alasan, /sudah terdaftar/);
+  assert.match(hasil.dilewati[3].alasan, /kode program studi/i);
+  assert.equal(hasil.dibuat[0].prodi, 'Sistem Informasi');
+  assert.equal(hasil.dibuat[1].prodi, 'Teknik Komputer');
+  assert.match(hasil.dibuat[0].kata_sandi_sementara, /^[A-HJ-NP-Za-km-z2-9]{12}$/);
+  assert.match(inserts[0].sql, /VALUES \(\?, \?, \?, \?, 'mahasiswa', \?, \?, \?, \?, 1\)/);
+  assert.equal(await bcrypt.compare(hasil.dibuat[0].kata_sandi_sementara, inserts[0].parameter[3]), true);
+  assert.equal(log[0].action, 'impor_akun_mahasiswa');
+  assert.doesNotMatch(log[0].description, /sandi|2311520007/);
+  assert.equal(hasil.dibuat.some((item) => log[0].description.includes(item.kata_sandi_sementara)), false);
+});
+
+test('impor membatasi hak akses ke staf dan menolak template dengan format kolom yang salah', async () => {
+  await assert.rejects(imporAkunMahasiswa({ buffer: Buffer.alloc(0), aktor: { id: 2, role: 'kakor' } }), { status: 403 });
+  assert.equal(kueri.length, 0);
+
+  const buffer = await buatFileImpor([['2311520007', 'Mahasiswa Uji', 'uji@contoh.test', '', '']]);
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.load(buffer);
+  workbook.worksheets[0].getCell('A1').value = 'Nomor Induk';
+  const formatSalah = Buffer.from(await workbook.xlsx.writeBuffer());
+  await assert.rejects(imporAkunMahasiswa({ buffer: formatSalah, aktor: STAF }), { status: 400, message: /Kolom/ });
+  assert.equal(kueri.length, 0);
+});
+
+test('unduhan hasil impor menyertakan sandi sementara, dicatat tanpa rahasia, dan hanya dapat dibuat staf', async () => {
+  const rows = [{
+    identifier: '2311523022',
+    nama: 'Mahasiswa Uji',
+    email: 'uji@contoh.test',
+    prodi: 'Sistem Informasi',
+    kata_sandi_sementara: 'Abcdefgh2345',
+  }];
+  const buffer = await buatFileHasilImpor({ rows, aktor: STAF, ipAddress: '127.0.0.1' });
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.load(buffer);
+
+  assert.deepEqual(workbook.worksheets[0].getRow(1).values.slice(1), [
+    'NIM', 'Nama', 'Email', 'Program Studi', 'Sandi Sementara',
+  ]);
+  assert.equal(workbook.worksheets[0].getCell('E2').value, rows[0].kata_sandi_sementara);
+  assert.equal(log[0].action, 'unduh_hasil_impor_akun');
+  assert.doesNotMatch(log[0].description, /Abcdefgh2345|2311523022/);
+  assert.equal(log[0].ipAddress, '127.0.0.1');
+  await assert.rejects(buatFileHasilImpor({ rows, aktor: { id: 2, role: 'mahasiswa' } }), { status: 403 });
+  await assert.rejects(
+    buatFileHasilImpor({ rows: [{ ...rows[0], prodi: 'Teknik Komputer' }], aktor: STAF }),
+    { status: 400, message: /tidak valid/ }
+  );
 });

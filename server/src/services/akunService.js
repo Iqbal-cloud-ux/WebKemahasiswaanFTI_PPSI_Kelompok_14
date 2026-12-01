@@ -5,11 +5,12 @@
 // Di luar cakupan: menghapus akun, mengubah kata sandi orang lain, dan menetapkan peran.
 const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
+const ExcelJS = require('exceljs');
 const db = require('../config/db');
 const { LogAktivitas } = require('../models/logModel');
 const { GalatAplikasi } = require('../utils/galat');
 const { denganTransaksi } = require('../utils/transaksi');
-const { bacaNim, masalahNimFti } = require('../utils/nim');
+const { bacaNim, masalahNimFti, prodiDariNim } = require('../utils/nim');
 const { MAKS_SEMESTER, keTanggal, teksTanggal, statusStudi } = require('../utils/statusStudi');
 
 // Pola email dan nomor telepon sama dengan halaman Profil (controllers/profilController.js).
@@ -17,9 +18,17 @@ const POLA_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const POLA_NO_HP = /^\+?[0-9][0-9 -]{7,18}$/;
 const POLA_TANGGAL = /^\d{4}-\d{2}-\d{2}$/;
 const JENJANG = ['D3', 'D4', 'S1', 'S2', 'S3'];
+const MAKS_BARIS_IMPOR = 100;
+const KOLOM_IMPOR = [
+  { judul: 'NIM', kunci: 'identifier', wajib: true },
+  { judul: 'Nama', kunci: 'nama', wajib: true },
+  { judul: 'Email', kunci: 'email', wajib: true },
+  { judul: 'No HP (opsional)', kunci: 'no_hp' },
+  { judul: 'Jenjang (opsional)', kunci: 'jenjang' },
+];
 
 // Kolom yang boleh diperbaiki staf, beserta labelnya untuk pesan dan log aktivitas.
-// angkatan (dan jenjang bila kodenya dikenal) diambil otomatis dari NIM (utils/nim.js).
+// Angkatan, jenjang yang dikenal, dan program studi dari kode NIM yang dikenal diisi otomatis.
 const KOLOM = {
   identifier: 'NIM',
   nama: 'nama',
@@ -50,6 +59,90 @@ const periksaMigrasi = (berkas = '007_status_studi_mahasiswa.sql') => (error) =>
 // Kata sandi sementara: 12 karakter acak tanpa huruf/angka yang mirip (0/O, 1/l/I).
 const HURUF_SANDI = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
 const buatSandiSementara = () => Array.from({ length: 12 }, () => HURUF_SANDI[crypto.randomInt(HURUF_SANDI.length)]).join('');
+
+const buatTemplateAkunMahasiswa = async () => {
+  const workbook = new ExcelJS.Workbook();
+  const data = workbook.addWorksheet('Data Akun');
+  data.columns = KOLOM_IMPOR.map(({ judul }) => ({ header: judul, width: Math.max(judul.length + 4, 20) }));
+  data.views = [{ state: 'frozen', ySplit: 1 }];
+  data.autoFilter = { from: 'A1', to: 'E1' };
+  data.getRow(1).font = { bold: true };
+
+  const petunjuk = workbook.addWorksheet('Petunjuk');
+  petunjuk.addRows([
+    ['Impor akun mahasiswa'],
+    ['Isi satu mahasiswa per baris pada lembar Data Akun. Jangan ubah nama kolom.'],
+    ['Kolom wajib: NIM, Nama, Email. Kolom lain boleh dikosongkan.'],
+    ['Angkatan, program studi (kode NIM digit 5-6: 51 Teknik Komputer, 52 Sistem Informasi, 53 Informatika), dan jenjang S1 dibaca dari NIM.'],
+    ['Untuk kode jenjang selain S1, isi kolom Jenjang bila diketahui.'],
+    ['Baris dengan data tidak valid atau NIM/email duplikat akan dilewati dan dilaporkan.'],
+    ['Maksimal 100 baris data per file. Sandi sementara dibuat sistem dan wajib diganti saat login pertama.'],
+  ]);
+  petunjuk.getColumn(1).width = 110;
+  petunjuk.getRow(1).font = { bold: true };
+
+  return Buffer.from(await workbook.xlsx.writeBuffer());
+};
+
+const bacaBarisImpor = async (buffer) => {
+  const workbook = new ExcelJS.Workbook();
+  try {
+    await workbook.xlsx.load(buffer);
+  } catch {
+    throw new GalatAplikasi('File Excel tidak dapat dibaca. Gunakan template .xlsx yang diunduh dari halaman ini.', 400);
+  }
+
+  const lembar = workbook.worksheets[0];
+  if (!lembar) throw new GalatAplikasi('Template Excel tidak memiliki lembar data.', 400);
+
+  const judulKeKolom = new Map(KOLOM_IMPOR.map(({ judul, kunci, wajib }) => [
+    judul.toLowerCase(),
+    { kunci, wajib, judul },
+  ]));
+  const indeksKolom = new Map();
+  lembar.getRow(1).eachCell({ includeEmpty: false }, (sel, nomorKolom) => {
+    const judul = String(sel.text || '').trim().toLowerCase();
+    if (!judul) return;
+    const kolom = judulKeKolom.get(judul);
+    if (!kolom) throw new GalatAplikasi(`Kolom "${sel.text}" tidak dikenal. Unduh template terbaru dan jangan ubah nama kolom.`, 400);
+    if (indeksKolom.has(kolom.kunci)) throw new GalatAplikasi(`Kolom ${kolom.judul} muncul lebih dari sekali.`, 400);
+    indeksKolom.set(kolom.kunci, nomorKolom);
+  });
+
+  for (const kolom of KOLOM_IMPOR.filter(({ wajib }) => wajib)) {
+    if (!indeksKolom.has(kolom.kunci)) {
+      throw new GalatAplikasi(`Kolom wajib "${kolom.judul}" tidak ditemukan. Unduh template terbaru.`, 400);
+    }
+  }
+
+  const baris = [];
+  lembar.eachRow({ includeEmpty: false }, (row, nomorBaris) => {
+    if (nomorBaris === 1) return;
+    const data = {};
+    let adaIsi = false;
+    let alasan = null;
+    for (const kolom of KOLOM_IMPOR) {
+      const nomorKolom = indeksKolom.get(kolom.kunci);
+      if (!nomorKolom) continue;
+      const sel = row.getCell(nomorKolom);
+      const nilai = sel.value;
+      if (nilai && typeof nilai === 'object' && ('formula' in nilai || 'sharedFormula' in nilai)) {
+        alasan = 'Rumus tidak didukung. Isi sel dengan nilai langsung.';
+      }
+      const teksSel = sel.text.trim();
+      data[kolom.kunci] = teksSel;
+      if (teksSel || nilai) adaIsi = true;
+    }
+    if (!adaIsi) return;
+    if (baris.length >= MAKS_BARIS_IMPOR) {
+      throw new GalatAplikasi(`File berisi lebih dari ${MAKS_BARIS_IMPOR} baris data. Bagi file menjadi beberapa bagian.`, 400);
+    }
+    baris.push({ nomor: nomorBaris, data, alasan });
+  });
+
+  if (baris.length === 0) throw new GalatAplikasi('Template belum berisi baris data mahasiswa.', 400);
+  return baris;
+};
 
 // Data akun yang dikirim ke client: tanpa kata sandi dan tanpa foto profil.
 const bentukAkun = (row, sekarang = new Date()) => {
@@ -131,7 +224,7 @@ const validasiData = (masukan = {}, sekarang = new Date()) => {
     nama,
     email,
     no_hp: noHp || null,
-    prodi: prodi || null,
+    prodi: prodiDariNim(identifier) || prodi || null,
     jenjang: dariNim.jenjang || jenjangIsian || null,
     angkatan: dariNim.angkatan,
     tgl_lulus: tglLulus || null,
@@ -250,4 +343,166 @@ const resetKataSandi = async ({ id, aktor, ipAddress }) => {
   });
 };
 
-module.exports = { JENJANG, validasiData, daftarAkun, ubahDataMahasiswa, aktifkanAkun, resetKataSandi };
+const imporAkunMahasiswa = async ({ buffer, aktor, ipAddress }) => {
+  pastikanStaf(aktor);
+  const baris = await bacaBarisImpor(buffer);
+  const dilewati = [];
+  const siap = [];
+  const nimTerlihat = new Set();
+  const emailTerlihat = new Set();
+
+  for (const item of baris) {
+    if (item.alasan) {
+      dilewati.push({ baris: item.nomor, alasan: item.alasan });
+      continue;
+    }
+    let data;
+    try {
+      data = validasiData({
+        identifier: item.data.identifier,
+        nama: item.data.nama,
+        email: item.data.email,
+        no_hp: item.data.no_hp,
+        jenjang: item.data.jenjang,
+      });
+    } catch (error) {
+      if (!(error instanceof GalatAplikasi)) throw error;
+      dilewati.push({ baris: item.nomor, alasan: error.message });
+      continue;
+    }
+
+    data.prodi = prodiDariNim(data.identifier);
+    if (!data.prodi) {
+      dilewati.push({
+        baris: item.nomor,
+        alasan: `Kode program studi pada NIM (${item.data.identifier.slice(4, 6)}) tidak dikenal. Gunakan kode 51, 52, atau 53.`,
+      });
+      continue;
+    }
+
+    if (nimTerlihat.has(data.identifier)) {
+      dilewati.push({ baris: item.nomor, alasan: 'NIM duplikat di dalam file.' });
+      continue;
+    }
+    if (emailTerlihat.has(data.email)) {
+      dilewati.push({ baris: item.nomor, alasan: 'Email duplikat di dalam file.' });
+      continue;
+    }
+    nimTerlihat.add(data.identifier);
+    emailTerlihat.add(data.email);
+    siap.push({ baris: item.nomor, data });
+  }
+
+  return denganTransaksi(async (conn) => {
+    const dibuat = [];
+    for (const item of siap) {
+      const [[duplikat]] = await conn.query(
+        'SELECT id FROM users WHERE identifier = ? OR email = ? LIMIT 1',
+        [item.data.identifier, item.data.email]
+      );
+      if (duplikat) {
+        dilewati.push({ baris: item.baris, alasan: 'NIM atau email sudah terdaftar.' });
+        continue;
+      }
+
+      const kataSandiSementara = buatSandiSementara();
+      const hash = await bcrypt.hash(kataSandiSementara, 10);
+      try {
+        await conn.query(
+          `INSERT INTO users (identifier, nama, email, password, role, prodi, jenjang, angkatan, no_hp, wajib_ganti_sandi)
+           VALUES (?, ?, ?, ?, 'mahasiswa', ?, ?, ?, ?, 1)`,
+          [item.data.identifier, item.data.nama, item.data.email, hash, item.data.prodi, item.data.jenjang,
+            item.data.angkatan, item.data.no_hp]
+        );
+      } catch (error) {
+        if (error.code !== 'ER_DUP_ENTRY') throw error;
+        dilewati.push({ baris: item.baris, alasan: 'NIM atau email baru saja terdaftar oleh proses lain.' });
+        continue;
+      }
+
+      dibuat.push({
+        baris: item.baris,
+        identifier: item.data.identifier,
+        nama: item.data.nama,
+        email: item.data.email,
+        prodi: item.data.prodi,
+        kata_sandi_sementara: kataSandiSementara,
+      });
+    }
+
+    await LogAktivitas.create({
+      userId: aktor.id,
+      action: 'impor_akun_mahasiswa',
+      description: `Mengimpor akun mahasiswa: ${dibuat.length} dibuat, ${dilewati.length} baris dilewati`,
+      ipAddress,
+    }, conn);
+
+    dilewati.sort((a, b) => a.baris - b.baris);
+    return { dibuat, dilewati };
+  });
+};
+
+const buatFileHasilImpor = async ({ rows, aktor, ipAddress }) => {
+  pastikanStaf(aktor);
+  if (!Array.isArray(rows) || rows.length === 0 || rows.length > MAKS_BARIS_IMPOR) {
+    throw new GalatAplikasi(`Hasil impor harus berisi 1 sampai ${MAKS_BARIS_IMPOR} akun.`, 400);
+  }
+
+  const workbook = new ExcelJS.Workbook();
+  const worksheet = workbook.addWorksheet('Akun Mahasiswa');
+  worksheet.columns = [
+    { header: 'NIM', key: 'identifier', width: 18 },
+    { header: 'Nama', key: 'nama', width: 32 },
+    { header: 'Email', key: 'email', width: 36 },
+    { header: 'Program Studi', key: 'prodi', width: 24 },
+    { header: 'Sandi Sementara', key: 'kata_sandi_sementara', width: 24 },
+  ];
+  worksheet.getRow(1).font = { bold: true };
+
+  for (const [index, row] of rows.entries()) {
+    if (
+      typeof row?.identifier !== 'string'
+      || typeof row?.nama !== 'string'
+      || typeof row?.email !== 'string'
+      || typeof row?.prodi !== 'string'
+      || typeof row?.kata_sandi_sementara !== 'string'
+      || !/^[A-HJ-NP-Za-km-z2-9]{12}$/.test(row.kata_sandi_sementara)
+      || masalahNimFti(row.identifier)
+      || !prodiDariNim(row.identifier)
+      || prodiDariNim(row.identifier) !== row.prodi
+      || row.nama.length > 100
+      || row.email.length > 100
+      || !POLA_EMAIL.test(row.email)
+    ) {
+      throw new GalatAplikasi(`Data hasil impor pada baris ${index + 1} tidak valid.`, 400);
+    }
+    worksheet.addRow({
+      identifier: row.identifier,
+      nama: row.nama,
+      email: row.email,
+      prodi: row.prodi,
+      kata_sandi_sementara: row.kata_sandi_sementara,
+    });
+  }
+
+  await LogAktivitas.create({
+    userId: aktor.id,
+    action: 'unduh_hasil_impor_akun',
+    description: `Mengunduh hasil impor akun mahasiswa: ${rows.length} akun`,
+    ipAddress,
+  });
+
+  return Buffer.from(await workbook.xlsx.writeBuffer());
+};
+
+module.exports = {
+  JENJANG,
+  validasiData,
+  daftarAkun,
+  ubahDataMahasiswa,
+  aktifkanAkun,
+  resetKataSandi,
+  buatTemplateAkunMahasiswa,
+  imporAkunMahasiswa,
+  buatFileHasilImpor,
+};

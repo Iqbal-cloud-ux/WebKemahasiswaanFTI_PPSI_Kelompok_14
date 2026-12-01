@@ -56,4 +56,59 @@ const resetSandi = async (req, res) => {
   }
 };
 
-module.exports = { daftar, ubah, aktifkan, resetSandi };
+// GET /api/akun/template-impor
+const unduhTemplate = async (req, res) => {
+  try {
+    const buffer = await akunService.buatTemplateAkunMahasiswa();
+    res.set({
+      'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'Content-Length': buffer.length,
+      'Content-Disposition': 'attachment; filename="template_akun_mahasiswa.xlsx"',
+      'Cache-Control': 'private, no-store',
+      'X-Content-Type-Options': 'nosniff',
+    });
+    return res.send(buffer);
+  } catch (error) {
+    return tanganiGalat(res, error, 'Unduh Template Akun');
+  }
+};
+
+// POST /api/akun/impor: kata sandi sementara hanya dikembalikan sekali di respons ini.
+const impor = async (req, res) => {
+  try {
+    const hasil = await akunService.imporAkunMahasiswa({
+      buffer: req.file.buffer,
+      aktor: aktorDari(req),
+      ipAddress: req.ip,
+    });
+    res.set('Cache-Control', 'private, no-store');
+    res.set('Pragma', 'no-cache');
+    return sendSuccess(res, 'Impor akun mahasiswa selesai', hasil);
+  } catch (error) {
+    return tanganiGalat(res, error, 'Impor Akun Mahasiswa');
+  }
+};
+
+// POST /api/akun/impor/hasil: membuat Excel sementara tanpa menyimpan kredensial ke disk atau log.
+const unduhHasilImpor = async (req, res) => {
+  try {
+    const buffer = await akunService.buatFileHasilImpor({
+      rows: req.body.rows,
+      aktor: aktorDari(req),
+      ipAddress: req.ip,
+    });
+    res.set({
+      'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'Content-Length': buffer.length,
+      'Content-Disposition': 'attachment; filename="hasil_impor_akun_mahasiswa.xlsx"',
+      'Cache-Control': 'private, no-store',
+      Pragma: 'no-cache',
+      'X-Content-Type-Options': 'nosniff',
+    });
+    return res.send(buffer);
+  } catch (error) {
+    return tanganiGalat(res, error, 'Unduh Hasil Impor Akun');
+  }
+};
+
+module.exports = { daftar, ubah, aktifkan, resetSandi, unduhTemplate, impor, unduhHasilImpor };

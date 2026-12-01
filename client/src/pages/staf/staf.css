@@ -700,4 +700,27 @@ img.staff-profile-avatar { display: block; object-fit: cover; }
 .staff-akun-sandi { border-color: #f1e0a9; background: #fffbed; }
 .staff-akun-sandi h2 svg { vertical-align: -2px; margin-right: 4px; }
 .staff-akun-sandi-teks { display: inline-block; padding: 8px 14px; border: 1px dashed #a57912; border-radius: 5px; color: #172033; background: #fff; font-size: 16px; letter-spacing: 1px; user-select: all; }
+.staff-akun-impor { margin-top: 16px; }
+.staff-akun-impor h2 svg { vertical-align: -3px; margin-right: 4px; }
+.staff-akun-impor-form { display: flex; align-items: flex-end; gap: 14px; }
+.staff-akun-impor-form .staff-profile-input { flex: 1; min-width: 0; }
+.staff-akun-impor-form input[type="file"] { width: 100%; min-width: 0; font-size: 10px; }
+.staff-akun-impor-form .staff-profile-save { width: auto; min-width: 130px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; margin: 0; padding: 0 14px; }
+.staff-akun-impor-form .staff-profile-save:disabled, .staff-akun-impor .staff-akun-ubah:disabled { opacity: .6; cursor: wait; }
+.staff-akun-batal-impor { display: inline-flex; align-items: center; gap: 5px; min-height: 36px; }
+.staff-akun-impor-hasil { margin-top: 16px; border-color: #f1e0a9; background: #fffbed; }
+.staff-akun-impor-hasil .staff-panel-heading { margin-bottom: 5px; }
+.staff-akun-impor-hasil-aksi { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.staff-akun-impor-hasil-aksi .staff-akun-ubah { display: inline-flex; align-items: center; gap: 5px; }
+.staff-akun-kredensial { min-width: 650px; margin-top: 10px; }
+.staff-akun-kredensial code { user-select: all; }
+.staff-akun-impor-gagal { margin-top: 14px; color: #8e2d31; font-size: 10px; }
+.staff-akun-impor-gagal h3 { margin: 0 0 5px; font-size: 11px; }
+.staff-akun-impor-gagal ul { max-height: 180px; overflow: auto; margin: 0; padding-left: 20px; line-height: 1.6; }
+@media (max-width: 620px) {
+  .staff-akun-impor .staff-panel-heading, .staff-akun-impor-hasil .staff-panel-heading { align-items: stretch; flex-direction: column; }
+  .staff-akun-impor-form { align-items: stretch; flex-direction: column; }
+  .staff-akun-impor-form .staff-profile-save, .staff-akun-batal-impor { width: 100%; justify-content: center; }
+  .staff-akun-impor-hasil-aksi { justify-content: flex-start; }
+}
 .staff-activity-check.perhatian { color: #b9651b; background: #fff7eb; }

@@ -1,9 +1,9 @@
-import { useState } from 'react'
-import { AlertCircle, CheckCircle2, ChevronLeft, ChevronRight, KeyRound, Pencil, RefreshCw, Search, UserCheck, X } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { AlertCircle, CheckCircle2, ChevronLeft, ChevronRight, Download, FileSpreadsheet, KeyRound, Pencil, RefreshCw, Search, Trash2, Upload, UserCheck, X } from 'lucide-react'
 import { useDataServer } from '../../hooks/useDataServer.js'
 import { usePesanOtomatis } from '../../hooks/usePesanOtomatis.js'
-import { aktifkanAkunRequest, bacaHasil, daftarAkunRequest, resetSandiAkunRequest, ubahAkunRequest } from '../../services/api.js'
-import { bacaNim } from '../../utils/nim.js'
+import { aktifkanAkunRequest, bacaHasil, daftarAkunRequest, imporAkunRequest, resetSandiAkunRequest, ubahAkunRequest, unduhHasilImporAkunRequest, unduhTemplateAkunRequest } from '../../services/api.js'
+import { bacaNim, prodiDariNim } from '../../utils/nim.js'
 import { ROLE_LABELS, normalizeRole } from '../../utils/roles.js'
 
 const PAGE_SIZE = 10
@@ -47,8 +47,7 @@ const keteranganStatus = (status) => {
   return null
 }
 
-// Manajemen Data dan Akun (#131): daftar akun beserta status studi, perbaikan data identitas mahasiswa,
-// tanda lulus, perpanjangan masa studi karena cuti, dan pengaktifan kembali akun yang dinonaktifkan manual.
+// Manajemen Data dan Akun: daftar akun beserta status studi, perbaikan data mahasiswa, dan impor akun mahasiswa.
 // Status akun mahasiswa dihitung server (utils/statusStudi.js). Akun peran lain hanya ditampilkan.
 export function ManajemenAkunPage() {
   const [akun, muatAkun] = useDataServer(daftarAkunRequest)
@@ -60,6 +59,9 @@ export function ManajemenAkunPage() {
   const [menyimpan, setMenyimpan] = useState(false)
   const [pesan, setPesan] = useState(null) // { jenis: 'success' | 'error', teks }
   const [sandiSementara, setSandiSementara] = useState(null) // { nama, identifier, sandi }; hanya di memori halaman
+  const [hasilImpor, setHasilImpor] = useState(null)
+  const [memprosesImpor, setMemprosesImpor] = useState(false)
+  const formImporRef = useRef(null)
   usePesanOtomatis(pesan, () => setPesan(null), pesan?.jenis === 'success')
 
   const kataKunci = cari.trim().toLowerCase()
@@ -72,6 +74,7 @@ export function ManajemenAkunPage() {
   const tampil = tersaring.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
   const jumlahTertutup = akun.data.filter((item) => item.role === 'mahasiswa' && !['aktif', 'masa_tenggang'].includes(item.status_studi.kode)).length
   const dariNim = sunting ? bacaNim(sunting.isian.identifier) : null
+  const prodiDari = sunting ? prodiDariNim(sunting.isian.identifier) : null
 
   const ubahFilter = (setter) => (event) => { setter(event.target.value); setPage(1) }
   const ubahIsian = (kolom) => (event) => setSunting((lama) => ({ ...lama, isian: { ...lama.isian, [kolom]: event.target.value } }))
@@ -130,6 +133,75 @@ export function ManajemenAkunPage() {
     }
   }
 
+  const unduhTemplate = async () => {
+    setPesan(null)
+    try {
+      const response = await unduhTemplateAkunRequest()
+      if (!response.ok) await bacaHasil(response)
+      const url = URL.createObjectURL(await response.blob())
+      const link = document.createElement('a')
+      link.href = url
+      link.download = 'template_akun_mahasiswa.xlsx'
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 1000)
+    } catch (galat) {
+      setPesan({ jenis: 'error', teks: galat.message })
+    }
+  }
+
+  const unduhHasilImpor = async () => {
+    if (!hasilImpor?.dibuat.length) return
+    try {
+      const response = await unduhHasilImporAkunRequest(hasilImpor.dibuat)
+      if (!response.ok) await bacaHasil(response)
+      const url = URL.createObjectURL(await response.blob())
+      const link = document.createElement('a')
+      link.href = url
+      link.download = 'hasil_impor_akun_mahasiswa.xlsx'
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 1000)
+    } catch (galat) {
+      setPesan({ jenis: 'error', teks: galat.message })
+    }
+  }
+
+  const bersihkanImpor = () => {
+    formImporRef.current?.reset()
+    setHasilImpor(null)
+    setPesan(null)
+  }
+
+  const impor = async (event) => {
+    event.preventDefault()
+    const form = event.currentTarget
+    const file = form.elements.namedItem('file').files[0]
+    if (!file) return
+    setMemprosesImpor(true)
+    setMenyimpan(true)
+    setPesan(null)
+    setSandiSementara(null)
+    setHasilImpor(null)
+    try {
+      const hasil = await bacaHasil(await imporAkunRequest(file))
+      setHasilImpor(hasil)
+      setPesan({
+        jenis: 'success',
+        teks: `Impor selesai: ${hasil.dibuat.length} akun dibuat, ${hasil.dilewati.length} baris dilewati.`,
+      })
+      form.reset()
+      muatAkun()
+    } catch (galat) {
+      setPesan({ jenis: 'error', teks: galat.message })
+    } finally {
+      setMemprosesImpor(false)
+      setMenyimpan(false)
+    }
+  }
+
   const akunDisunting = sunting && akun.data.find((item) => item.id === sunting.id)
 
   return (
@@ -139,6 +211,31 @@ export function ManajemenAkunPage() {
         <h1>Manajemen Data dan Akun</h1>
         <p>Periksa dan perbaiki data mahasiswa. Akun mahasiswa ditutup otomatis 30 hari setelah lulus, atau bila masa studi melewati {MAKS_SEMESTER} semester tanpa perpanjangan.</p>
       </div>
+
+      <section className="staff-panel staff-akun-impor">
+        <div className="staff-panel-heading">
+          <div>
+            <h2><FileSpreadsheet size={15} /> Impor Akun Mahasiswa</h2>
+            <p>Unduh template, isi data mahasiswa, lalu unggah kembali. Maksimal 100 baris data per file.</p>
+          </div>
+          <button type="button" className="staff-review-button staff-akun-ubah" onClick={unduhTemplate} disabled={memprosesImpor}>
+            <Download size={14} /> Unduh Template
+          </button>
+        </div>
+        <form ref={formImporRef} className="staff-akun-impor-form" onSubmit={impor}>
+          <label className="staff-profile-input" htmlFor="akun-template">
+            <span>File template (.xlsx)</span>
+            <input id="akun-template" name="file" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required disabled={memprosesImpor} />
+          </label>
+          <button type="submit" className="staff-profile-save" disabled={memprosesImpor}>
+            <Upload size={14} /> {memprosesImpor ? 'Memproses...' : 'Impor Akun'}
+          </button>
+          <button type="button" className="staff-clear-filters staff-akun-batal-impor" onClick={bersihkanImpor} disabled={memprosesImpor}>
+            <Trash2 size={13} /> Hapus pilihan / batal
+          </button>
+        </form>
+        <p className="staff-akun-catatan">NIM, nama, dan email wajib diisi. Program studi, angkatan, dan jenjang S1 dibaca dari NIM; baris dengan kode prodi tak dikenal akan dilewati. Sandi sementara dibuat sistem, dapat diunduh pada hasil impor, dan harus disampaikan secara pribadi kepada mahasiswa; sandi wajib diganti saat login pertama.</p>
+      </section>
 
       {pesan && (
         <div className={`staff-notice ${pesan.jenis}`} role={pesan.jenis === 'error' ? 'alert' : 'status'}>
@@ -158,6 +255,40 @@ export function ManajemenAkunPage() {
             <button type="button" className="staff-akun-tutup" onClick={() => setSandiSementara(null)} aria-label="Tutup kata sandi sementara"><X size={15} /></button>
           </div>
           <code className="staff-akun-sandi-teks">{sandiSementara.sandi}</code>
+        </section>
+      )}
+
+      {hasilImpor && (
+        <section className="staff-panel staff-akun-impor-hasil" aria-label="Hasil impor akun">
+          <div className="staff-panel-heading">
+            <div>
+              <h2>Hasil Impor</h2>
+              <p>{hasilImpor.dibuat.length} akun dibuat · {hasilImpor.dilewati.length} baris dilewati.</p>
+            </div>
+            <div className="staff-akun-impor-hasil-aksi">
+              {hasilImpor.dibuat.length > 0 && <button type="button" className="staff-review-button staff-akun-ubah" onClick={unduhHasilImpor}><Download size={13} /> Unduh hasil + sandi</button>}
+              <button type="button" className="staff-review-button staff-akun-ubah staff-akun-hapus-hasil" onClick={bersihkanImpor}><Trash2 size={13} /> Hapus hasil / impor ulang</button>
+            </div>
+          </div>
+          {hasilImpor.dibuat.length > 0 && (
+            <>
+              <p className="staff-akun-catatan">Sandi sementara hanya tersedia di halaman ini dan file hasil unduhan. Simpan dengan aman, sampaikan melalui jalur pribadi, lalu hapus hasil setelah selesai.</p>
+              <div className="staff-table-wrap">
+                <table className="staff-submission-table staff-akun-kredensial">
+                  <thead><tr><th>Nama</th><th>NIM</th><th>Email</th><th>Program Studi</th><th>Sandi sementara</th></tr></thead>
+                  <tbody>{hasilImpor.dibuat.map((item) => (
+                    <tr key={item.baris}><td>{item.nama}</td><td>{item.identifier}</td><td>{item.email}</td><td>{item.prodi}</td><td><code>{item.kata_sandi_sementara}</code></td></tr>
+                  ))}</tbody>
+                </table>
+              </div>
+            </>
+          )}
+          {hasilImpor.dilewati.length > 0 && (
+            <div className="staff-akun-impor-gagal">
+              <h3>Baris yang dilewati</h3>
+              <ul>{hasilImpor.dilewati.map((item) => <li key={`${item.baris}-${item.alasan}`}>Baris {item.baris}: {item.alasan}</li>)}</ul>
+            </div>
+          )}
         </section>
       )}
 
@@ -188,8 +319,8 @@ export function ManajemenAkunPage() {
                 <input id="akun-hp" type="tel" maxLength={20} value={sunting.isian.no_hp} onChange={ubahIsian('no_hp')} />
               </label>
               <label className="staff-profile-input" htmlFor="akun-prodi">
-                <span>Program studi</span>
-                <input id="akun-prodi" maxLength={100} value={sunting.isian.prodi} onChange={ubahIsian('prodi')} />
+                <span>Program studi{prodiDari ? ' (otomatis dari NIM)' : ''}</span>
+                <input id="akun-prodi" maxLength={100} value={prodiDari || sunting.isian.prodi} readOnly={Boolean(prodiDari)} onChange={ubahIsian('prodi')} />
               </label>
               <label className="staff-profile-input" htmlFor="akun-jenjang">
                 <span>Jenjang{dariNim?.jenjang ? ' (dari NIM)' : ''}</span>

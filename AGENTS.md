@@ -220,10 +220,6 @@ Pengguna tanpa login selalu diarahkan ke halaman login. Penolakan akses memakai 
 - Mekanisme TTE sungguhan (Internal Engine atau BSrE) dan masa retensi arsip.
 - Status "S1 reguler" untuk Permohonan Penyesuaian UKT belum disimpan di database (saat ini hanya
   jenjang S1 yang diperiksa).
-- Cara akun mahasiswa sungguhan dibuat: SSO akun Unand, daftar sendiri dengan email
-  `@student.unand.ac.id`, atau impor daftar mahasiswa (CSV) oleh Staf Akademik. Saat ini akun hanya dibuat
-  lewat seed.
-
 Sudah diputuskan (24 November 2026): pemetaan status di `docs/alur-status.md` (ENUM database ke label
 antarmuka) dan penyimpanan status draf di `surat_resmi.status_draf` (migrasi 002).
 Pembuat PDF memakai **PDFKit** (pembuat QR: `qrcode`).
@@ -234,8 +230,13 @@ ditolak, atau perlu perbaikan) dikerjakan belakangan.
 Status akun mahasiswa (27 November 2026, migrasi 007): akun ditutup otomatis 30 hari setelah lulus
 (tanggal lulus terisi saat Surat Keterangan Lulus terbit, atau diisi staf) atau bila masa studi melewati
 14 semester tanpa perpanjangan (cuti). Mahasiswa yang masih aktif kuliah tidak boleh dinonaktifkan. NIM FTI 10
-digit: digit 1-2 tahun masuk, digit 3 jenjang (1 = S1), digit 4-5 fakultas (15). Rincian di `docs/data.md`.
+digit: digit 1-2 tahun masuk, digit 3 jenjang (1 = S1), digit 4-5 fakultas (15), dan digit 5-6 kode program
+(51 = Teknik Komputer, 52 = Sistem Informasi, 53 = Informatika). Rincian di `docs/data.md`.
 QR surat berisi tautan ke halaman `/verifikasi` (ALAMAT_VERIFIKASI di `server/.env`).
 Sesi dan kata sandi (27 November 2026, migrasi 008): logout dan ganti kata sandi mencabut semua token akun
 (`users.versi_token`); lupa kata sandi ditangani Staf Akademik lewat Reset Sandi di Manajemen Akun (kata sandi
 sementara wajib diganti saat login). Reset lewat email menunggu fitur pengiriman email.
+Impor akun mahasiswa (1 Desember 2026): Staf Akademik mengunduh dan mengunggah template Excel `.xlsx` dari
+Manajemen Akun. Baris tidak valid atau duplikat dilewati; program studi otomatis dipetakan dari digit ke-5–6
+NIM (51 = Teknik Komputer, 52 = Sistem Informasi, 53 = Informatika). Sandi sementara dibuat acak, hanya
+ditampilkan pada hasil impor dan wajib diganti saat login pertama.

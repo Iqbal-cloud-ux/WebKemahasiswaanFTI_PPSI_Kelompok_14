@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const { bacaNim, masalahNimFti } = require('../src/utils/nim');
+const { bacaNim, masalahNimFti, prodiDariNim } = require('../src/utils/nim');
 const { statusStudi } = require('../src/utils/statusStudi');
 
 const NOV_2026 = new Date(2026, 10, 27);
@@ -17,6 +17,13 @@ test('hanya NIM 10 digit milik FTI (kode 15) yang diterima', () => {
   assert.equal(masalahNimFti('2311599001', NOV_2026), null);
   assert.match(masalahNimFti('2310999001', NOV_2026), /bukan NIM Fakultas Teknologi Informasi/);
   assert.match(masalahNimFti('99', NOV_2026), /10 digit/);
+});
+
+test('kode prodi NIM digit 5-6 dipetakan untuk tiga program studi FTI', () => {
+  assert.equal(prodiDariNim('2311513022'), 'Teknik Komputer');
+  assert.equal(prodiDariNim('2311523022'), 'Sistem Informasi');
+  assert.equal(prodiDariNim('2311533022'), 'Informatika');
+  assert.equal(prodiDariNim('2311593022'), null);
 });
 
 test('mahasiswa sampai semester 14 aktif; angkatan 2020 masih aktif pada November 2026', () => {
