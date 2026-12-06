@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Check, Eye, EyeOff, GraduationCap, KeyRound, ShieldAlert, X } from 'lucide-react'
+import { Check, Eye, EyeOff, KeyRound, ShieldAlert, X } from 'lucide-react'
 import { bacaHasil, simpanTokenBaru, ubahKataSandiRequest } from '../../services/api.js'
 
 // Aturan sama dengan server (controllers/profilController.js, masalahKataSandi).
@@ -60,8 +60,8 @@ export function GantiSandiAwalPage({ user, onSelesai, onLogout }) {
     <main className="login-page">
       <section className="login-card">
         <div className="brand-row">
-          <div className="brand-mark"><GraduationCap size={19} /></div>
-          <div><strong>Layanan Kemahasiswaan FTI</strong><span>Universitas Andalas - Padang</span></div>
+          <img className="brand-logo" src="/silma-ikon.png" alt="" />
+          <div><strong>SILMA</strong><span>Sistem Informasi Layanan Mahasiswa · FTI Unand</span></div>
         </div>
         <div className="divider" />
         <header className="login-heading">

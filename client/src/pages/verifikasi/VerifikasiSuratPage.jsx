@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { BadgeCheck, GraduationCap, ShieldAlert } from 'lucide-react'
+import { BadgeCheck, ShieldAlert } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
 import { bacaHasil, verifikasiSuratRequest } from '../../services/api.js'
 
@@ -88,8 +88,8 @@ export function VerifikasiSuratPage() {
     <main className="login-page verifikasi-page">
       <section className="login-card verifikasi-card">
         <div className="brand-row">
-          <div className="brand-mark"><GraduationCap size={19} /></div>
-          <div><strong>Layanan Kemahasiswaan FTI</strong><span>Universitas Andalas - Padang</span></div>
+          <img className="brand-logo" src="/silma-ikon.png" alt="" />
+          <div><strong>SILMA</strong><span>Sistem Informasi Layanan Mahasiswa · FTI Unand</span></div>
         </div>
         <div className="divider" />
         <header className="login-heading verifikasi-heading">

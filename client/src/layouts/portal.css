@@ -84,3 +84,8 @@ img.staff-avatar { display: block; object-fit: cover; }
   .pratinjau-overlay { padding: 0; }
   .pratinjau-kotak { height: 100vh; border-radius: 0; }
 }
+
+/* Logo SILMA di sidebar (7 Desember 2026). */
+.staff-brand-logo { width: 38px; height: 38px; flex: 0 0 38px; object-fit: contain; }
+.staff-sidebar-brand strong small { display: block; margin-top: 2px; color: #64727e; font-size: 9px; font-weight: 500; letter-spacing: 0; }
+.staff-sidebar-brand strong { font-size: 16px; letter-spacing: .4px; line-height: 1.15; }

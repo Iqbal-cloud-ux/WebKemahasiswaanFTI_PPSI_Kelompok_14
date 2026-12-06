@@ -38,3 +38,92 @@
 .sandi-syarat { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 4px 12px; margin: 4px 0 14px; padding: 0; list-style: none; color: #a52e32; font-size: 11px; }
 .sandi-syarat li { display: flex; align-items: center; gap: 5px; }
 .sandi-syarat li.terpenuhi { color: #126d3a; }
+
+/* Halaman Login dua sisi (7 Desember 2026): panel identitas di kiri, formulir di kanan.
+   Semua aturan diawali .masuk agar halaman lain yang memakai .login-card tidak berubah. */
+.notice.info { color: #1d4f7a; background: #eef6ff; border: 1px solid #cfe2f7; }
+.masuk { min-height: 100vh; display: grid; grid-template-columns: minmax(380px, 1.05fr) minmax(0, 1fr); background: #f6faf8; }
+.masuk-hero { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; gap: 28px; padding: 40px 48px 28px; color: #fff; background: linear-gradient(150deg, #0a4524 0%, #0f6233 48%, #1b8a4b 100%); }
+.masuk-hero::before { content: ""; position: absolute; inset: 0; z-index: -1; background-image: radial-gradient(rgb(255 255 255 / 10%) 1px, transparent 1px); background-size: 22px 22px; mask-image: linear-gradient(180deg, #000 0%, transparent 85%); }
+.masuk-hero::after { content: ""; position: absolute; right: -140px; bottom: -160px; z-index: -1; width: 460px; height: 460px; border-radius: 50%; background: radial-gradient(circle, rgb(255 255 255 / 16%) 0%, rgb(255 255 255 / 0%) 68%); }
+.masuk-merek { display: flex; align-items: center; gap: 12px; }
+.masuk-logo { width: 46px; height: 46px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 50%; background: #fff; box-shadow: 0 6px 18px rgb(0 0 0 / 18%); }
+.masuk-logo img { width: 36px; height: 36px; object-fit: contain; }
+.masuk-merek strong, .masuk-merek span { display: block; }
+.masuk-merek strong { font-size: 14px; letter-spacing: -.1px; }
+.masuk-merek span { margin-top: 3px; color: rgb(255 255 255 / 75%); font-size: 10px; }
+.masuk-hero-isi { max-width: 470px; margin: auto 0; }
+.masuk-hero h2 { margin: 0; font-size: 32px; line-height: 1.18; letter-spacing: -.8px; }
+.masuk-hero-isi > p { margin: 14px 0 0; color: rgb(255 255 255 / 82%); font-size: 12px; line-height: 1.65; }
+.masuk-fitur { display: grid; gap: 12px; margin: 28px 0 0; padding: 0; list-style: none; }
+.masuk-fitur li { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border: 1px solid rgb(255 255 255 / 14%); border-radius: 10px; background: rgb(255 255 255 / 7%); backdrop-filter: blur(4px); }
+.masuk-fitur i { width: 32px; height: 32px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 8px; color: #0f6233; background: #d9f7e5; }
+.masuk-fitur strong, .masuk-fitur span { display: block; }
+.masuk-fitur strong { font-size: 11px; }
+.masuk-fitur span { margin-top: 3px; color: rgb(255 255 255 / 74%); font-size: 10px; line-height: 1.5; }
+.masuk-verifikasi { display: inline-flex; align-items: center; gap: 7px; margin-top: 24px; padding: 9px 14px; border: 1px solid rgb(255 255 255 / 40%); border-radius: 999px; color: #fff; font-size: 11px; font-weight: 600; text-decoration: none; transition: background .15s, border-color .15s; }
+.masuk-verifikasi:hover { border-color: #fff; background: rgb(255 255 255 / 12%); }
+.masuk-verifikasi:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.masuk-hak-cipta { color: rgb(255 255 255 / 60%); font-size: 9px; }
+
+.masuk-panel { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 40px 24px; }
+.masuk-kartu { width: min(100%, 400px); padding: 32px 30px; border: 1px solid #e3ebe7; border-radius: 16px; background: #fff; box-shadow: 0 20px 50px rgb(16 72 41 / 8%), 0 2px 6px rgb(16 72 41 / 4%); animation: masuk-muncul .35s ease-out both; }
+.masuk-sapaan { display: inline-block; padding: 4px 10px; border-radius: 999px; color: #126d3a; background: #e8f8ef; font-size: 10px; font-weight: 700; }
+.masuk-kartu h1 { margin: 12px 0 0; color: #10231a; font-size: 24px; letter-spacing: -.5px; }
+.masuk-pengantar { margin: 8px 0 0; color: #5d6d78; font-size: 11px; line-height: 1.6; }
+.masuk .notice { margin-top: 18px; padding: 10px 12px; border-radius: 8px; font-size: 10px; line-height: 1.5; }
+.masuk .notice svg { flex: 0 0 auto; margin-top: 1px; }
+.masuk form { display: grid; gap: 16px; margin-top: 22px; }
+.masuk-kolom label { margin-bottom: 7px; color: #22313d; font-size: 10px; }
+.masuk-label-baris { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.masuk .forgot-button { margin: 0; padding: 0; color: #16763f; font-size: 10px; font-weight: 600; }
+.masuk .forgot-button:hover { text-decoration: underline; }
+.masuk-input { position: relative; display: flex; align-items: center; }
+.masuk-input > svg { position: absolute; left: 13px; color: #8696a1; pointer-events: none; }
+.masuk-input input { height: 44px; padding: 0 14px 0 39px; border-color: #dce5e1; border-radius: 9px; background: #fbfdfc; font-size: 11px; transition: border-color .15s, box-shadow .15s, background .15s; }
+.masuk-input input:focus { border-color: #1b8a4b; background: #fff; box-shadow: 0 0 0 4px rgb(27 138 75 / 12%); }
+.masuk-input:focus-within > svg { color: #16763f; }
+.masuk-input input#password { padding-right: 44px; }
+.masuk .icon-button { top: 50%; right: 6px; width: 34px; height: 34px; border-radius: 7px; transform: translateY(-50%); }
+.masuk .icon-button:hover { color: #16763f; background: #eef7f2; }
+.masuk .field-error { margin-top: 6px; font-size: 9px; }
+.masuk-tombol { height: 46px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; margin: 4px 0 0; border-radius: 9px; background: linear-gradient(180deg, #16803f, #0f6233); box-shadow: 0 8px 18px rgb(15 98 51 / 24%); font-size: 12px; }
+.masuk-tombol:hover:not(:disabled) { background: linear-gradient(180deg, #13733a, #0b5229); box-shadow: 0 10px 22px rgb(15 98 51 / 30%); }
+.masuk-putar { width: 14px; height: 14px; border: 2px solid rgb(255 255 255 / 40%); border-top-color: #fff; border-radius: 50%; animation: masuk-putar .7s linear infinite; }
+.masuk .login-uji { margin-top: 20px; border-radius: 9px; }
+.masuk .login-uji p { font-size: 9px; }
+.masuk .login-uji button { padding: 7px 4px; border-radius: 6px; font-size: 9px; }
+.masuk-bantuan { margin: 0; color: #71818c; font-size: 10px; text-align: center; }
+@keyframes masuk-muncul { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes masuk-putar { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .masuk-kartu { animation: none; }
+  .masuk-putar { animation-duration: 2s; }
+}
+@media (max-width: 980px) {
+  .masuk { grid-template-columns: minmax(320px, .9fr) minmax(0, 1fr); }
+  .masuk-hero { padding: 32px 30px 24px; }
+  .masuk-hero h2 { font-size: 26px; }
+}
+/* Layar sempit: panel hijau menjadi spanduk ringkas di atas formulir. */
+@media (max-width: 760px) {
+  .masuk { display: flex; flex-direction: column; }
+  .masuk-hero { gap: 16px; padding: 22px 20px 54px; }
+  .masuk-hero-isi { margin: 0; }
+  .masuk-hero h2 { font-size: 21px; letter-spacing: -.4px; }
+  .masuk-hero-isi > p { margin-top: 8px; font-size: 11px; }
+  .masuk-fitur, .masuk-hak-cipta { display: none; }
+  .masuk-verifikasi { margin-top: 14px; padding: 7px 12px; font-size: 10px; }
+  .masuk-panel { justify-content: flex-start; margin-top: -36px; padding: 0 16px 28px; }
+  .masuk-kartu { padding: 24px 20px; border-radius: 14px; }
+  .masuk-kartu h1 { font-size: 21px; }
+}
+
+/* Logo SILMA (7 Desember 2026): ikon di kartu kecil dan logo lengkap di kartu Login. */
+.brand-logo { width: 30px; height: 30px; flex: 0 0 auto; object-fit: contain; }
+.masuk-wordmark { display: block; width: 210px; max-width: 100%; height: auto; margin: -6px auto 16px; }
+.masuk-merek .masuk-logo { display: grid; margin: 0; }
+.masuk-logo img { width: 38px; height: 38px; }
+@media (max-width: 760px) {
+  .masuk-wordmark { width: 180px; margin-bottom: 12px; }
+}

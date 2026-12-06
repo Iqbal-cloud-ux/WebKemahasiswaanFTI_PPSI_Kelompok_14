@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Bell, ChevronDown, FilePlus2, GraduationCap, History, Home, LogOut, Menu, UserRound, X } from 'lucide-react'
+import { Bell, ChevronDown, FilePlus2, History, Home, LogOut, Menu, UserRound, X } from 'lucide-react'
 
 // Kerangka halaman mahasiswa: sidebar kiri + topbar, sama dengan halaman staf
 // (memakai kelas CSS staff-* di layouts/portal.css agar tampilan dan perilaku HP identik).
@@ -26,8 +26,8 @@ export function StudentLayout({ user, activeView, unreadCount, sidebarOpen, setS
     <main className="staff-dashboard-page student-dashboard-page">
       <aside className={`staff-sidebar${sidebarOpen ? ' is-open' : ''}`} aria-label="Navigasi mahasiswa">
         <div className="staff-sidebar-brand">
-          <div className="staff-brand-mark"><GraduationCap size={20} /></div>
-          <strong>Layanan<br />Kemahasiswaan FTI</strong>
+          <img className="staff-brand-logo" src="/silma-ikon.png" alt="" />
+          <strong>SILMA<small>Layanan Mahasiswa FTI Unand</small></strong>
           <button type="button" className="staff-sidebar-close" onClick={() => setSidebarOpen(false)} aria-label="Tutup menu"><X size={18} /></button>
         </div>
         <div className="staff-workspace-label">PORTAL</div>

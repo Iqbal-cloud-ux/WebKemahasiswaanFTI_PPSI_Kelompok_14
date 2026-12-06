@@ -56,6 +56,9 @@ dimulai, dan tugas milik pengguna yang sedang bertanya.
 
 ## Tentang proyek
 
+Nama aplikasi: **SILMA** (Sistem Informasi Layanan Mahasiswa FTI Unand). Logo ada di `client/public/`:
+`silma-logo.webp` (logo lengkap), `silma-ikon.png` (ikon S, juga untuk sidebar dan kartu), `favicon-silma.png` (favicon).
+
 Platform web untuk mendigitalkan layanan surat akademik di Fakultas Teknologi Informasi (FTI)
 Universitas Andalas. Sebelumnya prosesnya terpisah-pisah (Google Form, tanda tangan basah, arsip PDF
 di komputer staf, WhatsApp). Sistem ini menyatukan: pengajuan, unggah berkas, verifikasi, pembuatan

@@ -9,6 +9,7 @@ Halaman Login (NIM atau email + kata sandi) [A3].
 Login berhasil: masuk ke Beranda sesuai peran [A3].
 Login gagal: tetap di Login dengan pesan kesalahan [A3].
 Pengguna belum login yang membuka halaman lain: diarahkan ke Login [A3].
+Tampilan Login (7 Desember 2026, tanpa perubahan alur): dua sisi, panel identitas layanan di kiri (logo, tiga keunggulan layanan, tautan Periksa keaslian surat ke /verifikasi) dan formulir di kanan; di layar sempit panel menjadi spanduk di atas formulir. Pesan Lupa kata sandi tampil sebagai informasi (biru), bukan galat.
 Logout mengakhiri sesi; tombol Back peramban tidak boleh membuka halaman terproteksi lagi [A3]. Token dicabut di server, sehingga sesi di perangkat lain ikut berakhir; begitu juga setelah ganti kata sandi.
 Lupa kata sandi: mahasiswa menghubungi Staf Akademik, yang mereset kata sandi di Manajemen Akun dan menyampaikan kata sandi sementara secara langsung. Setelah login dengan kata sandi sementara, hanya halaman Ganti Kata Sandi yang tampil sampai kata sandi baru disimpan.
 Batas percobaan login: 5 kali gagal per akun dan IP, serta 30 kali gagal per IP, dalam 15 menit.

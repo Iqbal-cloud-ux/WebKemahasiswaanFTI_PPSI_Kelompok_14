@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Archive, BarChart3, Bell, ChevronDown, FilePlus2, FileText, GraduationCap, Home, Inbox, LogOut, Menu, UserRound, Users, X } from 'lucide-react'
+import { Archive, BarChart3, Bell, ChevronDown, FilePlus2, FileText, Home, Inbox, LogOut, Menu, UserRound, Users, X } from 'lucide-react'
 
 // Kerangka halaman staf: sidebar kiri + bar atas. Gaya ada di layouts/portal.css.
 const NAVIGATION = [
@@ -19,8 +19,8 @@ export function StaffLayout({ staffName, initials, photoUrl, activePage, sidebar
     <main className={`staff-dashboard-page${activePage === 'Rekapitulasi & Laporan' ? ' staff-report-print-page' : ''}`}>
       <aside className={`staff-sidebar${sidebarOpen ? ' is-open' : ''}`} aria-label="Navigasi staff akademik">
         <div className="staff-sidebar-brand">
-          <div className="staff-brand-mark"><GraduationCap size={20} /></div>
-          <strong>Layanan<br />Kemahasiswaan FTI</strong>
+          <img className="staff-brand-logo" src="/silma-ikon.png" alt="" />
+          <strong>SILMA<small>Layanan Mahasiswa FTI Unand</small></strong>
           <button type="button" className="staff-sidebar-close" onClick={() => setSidebarOpen(false)} aria-label="Tutup menu"><X size={18} /></button>
         </div>
         <div className="staff-workspace-label">RUANG KERJA</div>

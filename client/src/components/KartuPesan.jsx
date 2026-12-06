@@ -1,5 +1,3 @@
-import { GraduationCap } from 'lucide-react'
-
 // Kartu pesan satu layar penuh (gaya halaman Login), untuk halaman di luar portal:
 // 403, 404, dan galat yang membuat seluruh aplikasi gagal.
 export function KartuPesanPenuh({ judul, pesan, tombol, onTombol, alert = false }) {
@@ -7,8 +5,8 @@ export function KartuPesanPenuh({ judul, pesan, tombol, onTombol, alert = false 
     <main className="login-page">
       <section className="login-card" role={alert ? 'alert' : undefined}>
         <div className="brand-row">
-          <div className="brand-mark"><GraduationCap size={19} /></div>
-          <div><strong>Layanan Kemahasiswaan FTI</strong><span>Universitas Andalas - Padang</span></div>
+          <img className="brand-logo" src="/silma-ikon.png" alt="" />
+          <div><strong>SILMA</strong><span>Sistem Informasi Layanan Mahasiswa · FTI Unand</span></div>
         </div>
         <div className="divider" />
         <header className="login-heading"><h1>{judul}</h1><p>{pesan}</p></header>

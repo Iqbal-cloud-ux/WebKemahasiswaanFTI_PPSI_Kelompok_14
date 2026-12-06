@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ChevronDown, GraduationCap, LogOut, Menu, UserRound, X } from 'lucide-react'
+import { ChevronDown, LogOut, Menu, UserRound, X } from 'lucide-react'
 
 // Kerangka halaman pimpinan (Kepala Seksi Umum & Akademik, Kepala Kantor, Wakil Dekan I): sidebar kiri + bar atas.
 // Memakai gaya yang sama dengan portal staf (layouts/portal.css, pages/staf/staf.css).
@@ -12,8 +12,8 @@ export function PimpinanLayout({ nama, peranLabel, photoUrl, navigasi, activePag
     <main className="staff-dashboard-page">
       <aside className={`staff-sidebar${sidebarOpen ? ' is-open' : ''}`} aria-label={`Navigasi ${peranLabel}`}>
         <div className="staff-sidebar-brand">
-          <div className="staff-brand-mark"><GraduationCap size={20} /></div>
-          <strong>Layanan<br />Kemahasiswaan FTI</strong>
+          <img className="staff-brand-logo" src="/silma-ikon.png" alt="" />
+          <strong>SILMA<small>Layanan Mahasiswa FTI Unand</small></strong>
           <button type="button" className="staff-sidebar-close" onClick={() => setSidebarOpen(false)} aria-label="Tutup menu"><X size={18} /></button>
         </div>
         <div className="staff-workspace-label">RUANG KERJA</div>
