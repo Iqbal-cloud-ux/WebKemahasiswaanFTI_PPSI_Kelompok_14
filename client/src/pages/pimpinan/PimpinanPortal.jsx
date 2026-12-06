@@ -10,11 +10,11 @@ import { AntreanParafPage } from './AntreanParafPage.jsx'
 import { DetailPemeriksaanPage } from './DetailPemeriksaanPage.jsx'
 import { RiwayatPengesahanPage } from './RiwayatPengesahanPage.jsx'
 
-// Menu pimpinan (docs/alur-layar.md): Draft Menunggu Pemeriksaan, Riwayat Pengesahan.
+// Menu pimpinan (docs/alur-layar.md): Menunggu Persetujuan, Riwayat Persetujuan.
 // Log Aktivitas hanya untuk Dekan (keputusan tim 27 November 2026).
 const NAVIGASI = [
-  { kunci: 'antrean', label: 'Draft Menunggu Pemeriksaan', icon: ClipboardCheck, path: '' },
-  { kunci: 'riwayat', label: 'Riwayat Pengesahan', icon: History, path: '/riwayat' },
+  { kunci: 'antrean', label: 'Menunggu Persetujuan', icon: ClipboardCheck, path: '' },
+  { kunci: 'riwayat', label: 'Riwayat Persetujuan', icon: History, path: '/riwayat' },
 ]
 
 const halamanAktif = (sisa) => {
@@ -23,15 +23,16 @@ const halamanAktif = (sisa) => {
   return 'antrean'
 }
 
-// Portal Kepala Kantor (/kepala-kantor) dan Wakil Dekan 1 (/wakil-dekan) (#89).
-// Kedua peran memakai halaman yang sama; server yang menentukan tahap paraf masing-masing.
+// Portal Kepala Seksi Umum & Akademik (/kepala-seksi), Kepala Kantor (/kepala-kantor), dan Wakil Dekan I
+// (/wakil-dekan) (#89). Ketiganya memakai halaman yang sama; server menentukan apakah peran ini memaraf atau
+// menandatangani tiap surat (rantai persetujuan, docs/alur-status.md).
 export function PimpinanPortal({ user, onUpdateUser, onLogout }) {
   const location = useLocation()
   const navigate = useNavigate()
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const peran = normalizeRole(user.role)
   const base = ROLE_ROUTES[peran]
-  const peranLabel = peran === 'wakil-dekan' ? 'Wakil Dekan 1' : ROLE_LABELS[peran]
+  const peranLabel = ROLE_LABELS[peran]
   const nama = user.nama || peranLabel
 
   const sisa = location.pathname.replace(base, '').replace(/\/+$/, '')
@@ -58,8 +59,9 @@ export function PimpinanPortal({ user, onUpdateUser, onLogout }) {
       <ErrorBoundary resetKey={location.key}>
         <Routes>
           <Route index element={<AntreanParafPage peranLabel={peranLabel} onPeriksa={(id) => navigate(`${base}/periksa/${id}`)} pesan={location.state?.pesan} />} />
-          <Route path="periksa/:id" element={<DetailPemeriksaanPage peranLabel={peranLabel} onKembali={(pesan) => navigate(base, { state: pesan ? { pesan } : undefined })} />} />
-          <Route path="riwayat" element={<RiwayatPengesahanPage onPeriksa={(id) => navigate(`${base}/periksa/${id}`)} />} />          <Route path="profil" element={<ProfilStafPage user={user} staffName={nama} initials={initials} onUpdateUser={onUpdateUser} />} />
+          <Route path="periksa/:id" element={<DetailPemeriksaanPage peranLabel={peranLabel} peranDb={user.role} onKembali={(pesan) => navigate(base, { state: pesan ? { pesan } : undefined })} />} />
+          <Route path="riwayat" element={<RiwayatPengesahanPage onPeriksa={(id) => navigate(`${base}/periksa/${id}`)} />} />
+          <Route path="profil" element={<ProfilStafPage user={user} staffName={nama} initials={initials} onUpdateUser={onUpdateUser} />} />
           <Route path="*" element={<TidakDitemukanPage dalamPortal beranda={base} />} />
         </Routes>
       </ErrorBoundary>

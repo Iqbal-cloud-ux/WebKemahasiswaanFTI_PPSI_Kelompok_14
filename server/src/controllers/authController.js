@@ -105,6 +105,7 @@ const loginUjiAktif = process.env.NODE_ENV !== 'production' && process.env.LOGIN
 const AKUN_UJI = {
   mahasiswa: 'mahasiswa1@contoh.test',
   staf: 'staf-pintasan@contoh.test',
+  kasi: 'kasi@contoh.test',
   kakor: 'kakor@contoh.test',
   wadek1: 'wadek1@contoh.test',
   dekan: 'dekan@contoh.test',

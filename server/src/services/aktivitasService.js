@@ -4,6 +4,7 @@
 const db = require('../config/db');
 const { GalatAplikasi } = require('../utils/galat');
 const { TAHAP_PIMPINAN } = require('./statusService');
+const { NAMA_PERAN, PERAN_DARI_STATUS } = require('../utils/rantaiPersetujuan');
 
 const JUMLAH_BAWAAN = 8;
 const JUMLAH_MAKS = 30;
@@ -18,11 +19,13 @@ const judulAktivitas = ({ status_sebelumnya: dari, status_baru: ke, no_referensi
   if (ke === 'diajukan') return dari === 'perlu_perbaikan' ? `Perbaikan ${no} dikirim ulang` : `Pengajuan ${no} diterima`;
   if (ke === 'perlu_perbaikan') return `Pengajuan ${no} diminta perbaikan`;
   if (ke === 'diverifikasi') return TAHAP_PIMPINAN.includes(dari) ? `Draf ${no} dikembalikan untuk revisi` : `Pengajuan ${no} diverifikasi`;
-  if (ke === 'pending_kakor') return `Draf ${no} diteruskan ke Kepala Kantor`;
-  if (ke === 'pending_wadek1') return `Draf ${no} diparaf Kepala Kantor`;
-  if (ke === 'pending_dekan') return `Draf ${no} diparaf Wakil Dekan 1`;
+  if (PERAN_DARI_STATUS[ke]) {
+    return PERAN_DARI_STATUS[dari]
+      ? `Draf ${no} diparaf ${NAMA_PERAN[PERAN_DARI_STATUS[dari]]}`
+      : `Draf ${no} diteruskan ke ${NAMA_PERAN[PERAN_DARI_STATUS[ke]]}`;
+  }
   if (ke === 'disetujui') return `Surat ${no} diterbitkan`;
-  if (ke === 'ditolak') return dari === 'pending_dekan' ? `Pengajuan ${no} ditolak Dekan` : `Pengajuan ${no} ditolak`;
+  if (ke === 'ditolak') return PERAN_DARI_STATUS[dari] ? `Pengajuan ${no} ditolak ${NAMA_PERAN[PERAN_DARI_STATUS[dari]]}` : `Pengajuan ${no} ditolak`;
   return `Status ${no} berubah`;
 };
 

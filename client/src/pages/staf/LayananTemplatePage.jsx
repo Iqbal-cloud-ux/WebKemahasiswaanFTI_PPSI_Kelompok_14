@@ -35,6 +35,18 @@ const contohNomor = (format, urut) => {
 }
 const isiContoh = (teks = '', nilai = {}) => String(teks).replace(/\{\{\s*([a-z_]+)\s*\}\}/g, (asli, nama) => nilai[nama] ?? CONTOH_NILAI[nama] ?? asli)
 
+// Rantai persetujuan dari peran penandatangan (sama dengan server: utils/rantaiPersetujuan.js):
+// pejabat dalam rantai Kepala Kantor -> Wakil Dekan I -> Dekan di bawah penandatangan memaraf lebih dulu.
+const RANTAI_PARAF = ['kakor', 'wadek1', 'dekan']
+const NAMA_PERAN = { kasi: 'Kepala Seksi Umum & Akademik', kakor: 'Kepala Kantor', wadek1: 'Wakil Dekan I', dekan: 'Dekan' }
+const teksRantai = (peran, jenisTtd) => {
+  if (!peran) return 'Penanda tangan ini belum punya peran persetujuan; surat tidak bisa diteruskan.'
+  const posisi = RANTAI_PARAF.indexOf(peran)
+  const pemaraf = posisi > 0 ? RANTAI_PARAF.slice(0, posisi).map((p) => NAMA_PERAN[p]) : []
+  const akhir = `${jenisTtd === 'mengetahui' ? 'diketahui' : 'ditandatangani'} ${NAMA_PERAN[peran]}`
+  return pemaraf.length ? `Alur: diparaf ${pemaraf.join(', lalu ')}, lalu ${akhir}.` : `Alur: langsung ${akhir}, tanpa paraf.`
+}
+
 // Kelola jenis layanan, syarat dokumen, dan template surat (#80). Satu layanan punya satu template.
 // Data dari GET /api/layanan/kelola; perubahan langsung berlaku untuk formulir pengajuan mahasiswa.
 export function LayananTemplatePage() {
@@ -54,6 +66,7 @@ export function LayananTemplatePage() {
   const layanan = kelola.data.layanan
   const variabel = kelola.data.variabel
   const penandaNomor = kelola.data.penanda_nomor || {}
+  const daftarPejabat = kelola.data.penanda_tangan || []
   const nomorUrut = kelola.data.nomor_urut
   const [nomorTerakhir, setNomorTerakhir] = useState('')
   const urutBerikutnya = (nomorUrut?.nomor_terakhir || 0) + 1
@@ -130,6 +143,9 @@ export function LayananTemplatePage() {
       footer_surat: item.template?.footer_surat || '',
       format_nomor: item.template?.format_nomor || '',
       tanpa_nomor: Boolean(item.tanpa_nomor),
+      penanda_tangan_id: item.penandatangan?.penanda_tangan_id ? String(item.penandatangan.penanda_tangan_id) : '',
+      atas_nama: item.penandatangan?.atas_nama || '',
+      jenis_ttd: item.penandatangan?.jenis_ttd || 'menandatangani',
     })
   }
 
@@ -169,6 +185,11 @@ export function LayananTemplatePage() {
         body_template: templateEditor.body_template,
         footer_surat: templateEditor.footer_surat,
         format_nomor: templateEditor.format_nomor,
+        penandatangan: {
+          penanda_tangan_id: templateEditor.penanda_tangan_id ? Number(templateEditor.penanda_tangan_id) : null,
+          atas_nama: templateEditor.atas_nama,
+          jenis_ttd: templateEditor.jenis_ttd,
+        },
       }),
       `Template ${templateEditor.nama_layanan} tersimpan. Draf baru akan memakai template ini.`,
       () => setTemplateEditor(null),
@@ -335,6 +356,42 @@ export function LayananTemplatePage() {
                 <span>Sisipkan variabel:</span>
                 {Object.entries(variabel).map(([nama, arti]) => <button type="button" key={nama} title={arti} onClick={() => sisipkanVariabel(nama)}>{`{{${nama}}}`}</button>)}
               </div>
+              <label htmlFor="staff-template-penanda_tangan">Penanda tangan surat</label>
+              <select
+                id="staff-template-penanda_tangan"
+                value={templateEditor.penanda_tangan_id}
+                onChange={(event) => setTemplateEditor((current) => ({ ...current, penanda_tangan_id: event.target.value }))}
+              >
+                <option value="">Belum ditunjuk (surat tidak bisa diteruskan)</option>
+                {daftarPejabat.map((pejabat) => (
+                  <option key={pejabat.id} value={String(pejabat.id)} disabled={!pejabat.peran}>
+                    {pejabat.jabatan} · {pejabat.nama}{pejabat.peran ? '' : ' (belum punya peran persetujuan)'}
+                  </option>
+                ))}
+              </select>
+              <label htmlFor="staff-template-atas_nama">Tulisan &quot;atas nama&quot; (kosongkan bila pejabat menandatangani langsung)</label>
+              <input
+                id="staff-template-atas_nama"
+                maxLength={150}
+                value={templateEditor.atas_nama}
+                onChange={(event) => setTemplateEditor((current) => ({ ...current, atas_nama: event.target.value }))}
+                placeholder="Contoh: a.n. Wakil Dekan I"
+              />
+              <label htmlFor="staff-template-jenis_ttd">Jenis tanda tangan pejabat</label>
+              <select
+                id="staff-template-jenis_ttd"
+                value={templateEditor.jenis_ttd}
+                onChange={(event) => setTemplateEditor((current) => ({ ...current, jenis_ttd: event.target.value }))}
+              >
+                <option value="menandatangani">Menandatangani</option>
+                <option value="mengetahui">Mengetahui (surat pernyataan mahasiswa)</option>
+              </select>
+              <p className="staff-config-helper">
+                {templateEditor.penanda_tangan_id
+                  ? teksRantai(daftarPejabat.find((p) => String(p.id) === templateEditor.penanda_tangan_id)?.peran, templateEditor.jenis_ttd)
+                  : 'Pilih penanda tangan agar draf layanan ini bisa diteruskan.'}
+                {' '}Draf yang sudah tersimpan tetap memakai penanda tangan lama sampai draf disimpan ulang.
+              </p>
               {templateEditor.tanpa_nomor ? (
                 <p className="staff-config-helper">Format nomor surat: layanan ini tidak memakai nomor surat, mengikuti contoh surat resmi.</p>
               ) : (

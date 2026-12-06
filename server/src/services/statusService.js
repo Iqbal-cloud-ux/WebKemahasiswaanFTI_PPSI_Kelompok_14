@@ -4,15 +4,34 @@
 // bersama perubahan lain (misalnya simpan berkas atau terbitkan surat). Lihat utils/transaksi.js.
 const { GalatAplikasi } = require('../utils/galat');
 const { LogAktivitas } = require('../models/logModel');
+const { STATUS_TUNGGU, PERAN_DARI_STATUS, PERAN_PENANDATANGAN, RANTAI_LAMA } = require('../utils/rantaiPersetujuan');
 
-// Perpindahan yang diizinkan: TRANSISI[dari][ke] = peran yang boleh memicunya.
-const TRANSISI = {
+// Perpindahan sebelum draf diteruskan ke pejabat: sama untuk semua surat.
+const TRANSISI_TETAP = {
   diajukan: { diverifikasi: ['staf'], perlu_perbaikan: ['staf'], ditolak: ['staf'] },
   perlu_perbaikan: { diajukan: ['mahasiswa'] },
-  diverifikasi: { pending_kakor: ['staf'] },
-  pending_kakor: { pending_wadek1: ['kakor'], diverifikasi: ['kakor'] },
-  pending_wadek1: { pending_dekan: ['wadek1'], diverifikasi: ['wadek1'] },
-  pending_dekan: { disetujui: ['dekan'], ditolak: ['dekan'], diverifikasi: ['dekan'] },
+};
+
+// Perpindahan yang diizinkan dari status `dari`, sebagai { ke: [peran yang boleh] }, atau null.
+// Sesudah diverifikasi, perpindahan mengikuti rantai persetujuan surat (utils/rantaiPersetujuan.js):
+// - staf meneruskan ke pejabat pertama dalam rantai;
+// - pemaraf meneruskan ke pejabat berikutnya atau mengembalikan; pemaraf tidak bisa menolak;
+// - penandatangan (akhir rantai) menyetujui, menolak, atau mengembalikan.
+// rantai bawaan = alur lama (Kepala Kantor, Wakil Dekan 1, Dekan) untuk pemanggil yang belum mengirim rantai.
+const transisiDari = (dari, rantai = RANTAI_LAMA) => {
+  if (TRANSISI_TETAP[dari]) return TRANSISI_TETAP[dari];
+  if (dari === 'diverifikasi') return { [STATUS_TUNGGU[rantai[0]]]: ['staf'] };
+  const peran = PERAN_DARI_STATUS[dari];
+  const posisi = rantai.indexOf(peran);
+  if (!peran || posisi === -1) return null;
+  if (posisi === rantai.length - 1) return { disetujui: [peran], ditolak: [peran], diverifikasi: [peran] };
+  return { [STATUS_TUNGGU[rantai[posisi + 1]]]: [peran], diverifikasi: [peran] };
+};
+
+const pastikanRantai = (rantai) => {
+  if (!Array.isArray(rantai) || rantai.length === 0 || !rantai.every((peran) => PERAN_PENANDATANGAN.includes(peran))) {
+    throw new Error('Rantai persetujuan tidak valid');
+  }
 };
 
 // Label antarmuka untuk mahasiswa (docs/alur-status.md).
@@ -20,6 +39,7 @@ const LABEL_STATUS = {
   diajukan: 'Diajukan',
   perlu_perbaikan: 'Perlu Perbaikan',
   diverifikasi: 'Diverifikasi',
+  pending_kasi: 'Menunggu Persetujuan',
   pending_kakor: 'Menunggu Persetujuan',
   pending_wadek1: 'Menunggu Persetujuan',
   pending_dekan: 'Menunggu Persetujuan',
@@ -27,15 +47,18 @@ const LABEL_STATUS = {
   ditolak: 'Ditolak',
 };
 
-// Label rinci untuk staf dan pimpinan (mereka boleh melihat tahap paraf).
+// Label rinci untuk staf dan pimpinan: pejabat yang sedang memegang draf. Paraf atau tanda tangan
+// tergantung rantai surat (utils/rantaiPersetujuan.js), jadi labelnya tidak menyebut jenis tindakan.
 const LABEL_TAHAP = {
   ...LABEL_STATUS,
-  pending_kakor: 'Menunggu Paraf Kepala Kantor',
-  pending_wadek1: 'Menunggu Paraf Wakil Dekan 1',
-  pending_dekan: 'Menunggu Keputusan Dekan',
+  pending_kasi: 'Menunggu Kepala Seksi Umum & Akademik',
+  pending_kakor: 'Menunggu Kepala Kantor',
+  pending_wadek1: 'Menunggu Wakil Dekan I',
+  pending_dekan: 'Menunggu Dekan',
 };
 
-const TAHAP_PIMPINAN = ['pending_kakor', 'pending_wadek1', 'pending_dekan'];
+// Semua status tunggu pejabat (urutan tidak bermakna; urutan rantai ada di utils/rantaiPersetujuan.js).
+const TAHAP_PIMPINAN = Object.values(STATUS_TUNGGU);
 
 // Catatan wajib untuk: minta perbaikan, tolak, dan kembalikan draf dari pimpinan ke staf.
 const butuhCatatan = (dari, ke) => ke === 'perlu_perbaikan' || ke === 'ditolak'
@@ -60,7 +83,7 @@ const pesanNotifikasi = (dari, ke, catatan) => {
   return `Status pengajuan Anda berubah menjadi ${LABEL_STATUS[ke] || ke}.`;
 };
 
-const bolehPindah = (dari, ke, role) => Boolean(TRANSISI[dari]?.[ke]?.includes(role));
+const bolehPindah = (dari, ke, role, rantai = RANTAI_LAMA) => Boolean(transisiDari(dari, rantai)?.[ke]?.includes(role));
 
 const tulisRiwayatDanNotifikasi = async (conn, { pengajuan, dari, ke, aktorId, catatan, ipAddress }) => {
   await conn.query(
@@ -87,8 +110,10 @@ const catatPengajuanBaru = (conn, { pengajuan, aktorId, ipAddress }) => tulisRiw
 });
 
 // Memindahkan status satu pengajuan. aktor = { id, role } dari token.
+// rantai = rantai persetujuan surat ini (rantaiPersetujuan(peran penandatangan)); bawaan alur lama.
 // Mengunci baris pengajuan (FOR UPDATE) agar dua orang tidak memindahkan status yang sama bersamaan.
-const ubahStatus = async (conn, { pengajuanId, statusBaru, aktor, catatan = '', ipAddress = null }) => {
+const ubahStatus = async (conn, { pengajuanId, statusBaru, aktor, catatan = '', ipAddress = null, rantai = RANTAI_LAMA }) => {
+  pastikanRantai(rantai);
   const [[pengajuan]] = await conn.query(
     'SELECT id, no_referensi, mahasiswa_id, status FROM pengajuan WHERE id = ? FOR UPDATE',
     [pengajuanId]
@@ -97,13 +122,13 @@ const ubahStatus = async (conn, { pengajuanId, statusBaru, aktor, catatan = '', 
 
   const dari = pengajuan.status;
   const ke = statusBaru;
-  if (!TRANSISI[dari]?.[ke]) {
+  if (!transisiDari(dari, rantai)?.[ke]) {
     throw new GalatAplikasi(
       `Status pengajuan tidak bisa diubah dari "${LABEL_TAHAP[dari] || dari}" menjadi "${LABEL_TAHAP[ke] || ke}"`,
       409
     );
   }
-  if (!bolehPindah(dari, ke, aktor.role)) {
+  if (!bolehPindah(dari, ke, aktor.role, rantai)) {
     throw new GalatAplikasi('Anda tidak berwenang mengubah status pengajuan ini', 403);
   }
   if (aktor.role === 'mahasiswa' && pengajuan.mahasiswa_id !== aktor.id) {
@@ -128,4 +153,4 @@ const ubahStatus = async (conn, { pengajuanId, statusBaru, aktor, catatan = '', 
   return { ...pengajuan, status: ke, statusSebelumnya: dari };
 };
 
-module.exports = { TRANSISI, LABEL_STATUS, LABEL_TAHAP, TAHAP_PIMPINAN, bolehPindah, catatPengajuanBaru, ubahStatus };
+module.exports = { transisiDari, LABEL_STATUS, LABEL_TAHAP, TAHAP_PIMPINAN, bolehPindah, catatPengajuanBaru, ubahStatus };

@@ -9,7 +9,7 @@ router.get('/arsip/:pengajuanId/qr', verifyToken, checkRole('staf'), unduhQrSura
 router.get(
   '/:pengajuanId/pdf',
   verifyToken,
-  checkRole('mahasiswa', 'staf', 'kakor', 'wadek1', 'dekan'),
+  checkRole('mahasiswa', 'staf', 'kasi', 'kakor', 'wadek1', 'dekan'),
   unduhSuratTerbit
 );
 

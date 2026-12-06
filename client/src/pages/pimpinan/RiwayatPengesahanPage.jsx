@@ -5,14 +5,15 @@ import { riwayatParafRequest } from '../../services/api.js'
 import { formatWaktu, statusStaf } from '../../utils/statusPengajuan.js'
 
 const KEPUTUSAN = {
-  approved: { label: 'Diparaf', kelas: 'selesai' },
+  approved: { label: 'Disetujui', kelas: 'selesai' }, // paraf, tanda tangan, atau Mengetahui
   returned: { label: 'Dikembalikan', kelas: 'perlu-perbaikan' },
   rejected: { label: 'Ditolak', kelas: 'ditolak' },
 }
 
-// Riwayat Pengesahan (#89): statistik dan daftar draf yang sudah diperiksa pimpinan yang login.
+// Riwayat Persetujuan (#89): statistik dan daftar surat yang sudah diparaf, disetujui, dikembalikan, atau
+// ditolak pimpinan yang login.
 export function RiwayatPengesahanPage({ onPeriksa }) {
-  const [riwayat] = useDataServer(riwayatParafRequest, { statistik: { total: 0, diparaf: 0, dikembalikan: 0 }, riwayat: [] })
+  const [riwayat] = useDataServer(riwayatParafRequest, { statistik: { total: 0, diparaf: 0, dikembalikan: 0, ditolak: 0 }, riwayat: [] })
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('')
   const { statistik } = riwayat.data
@@ -23,13 +24,13 @@ export function RiwayatPengesahanPage({ onPeriksa }) {
 
   return (
     <>
-      <div className="staff-breadcrumb">Layanan Kemahasiswaan FTI <span>/</span> Riwayat Pengesahan</div>
-      <div className="staff-dashboard-heading"><h1>Riwayat Pengesahan</h1><p>Draf yang sudah Anda periksa, paraf, atau kembalikan.</p></div>
+      <div className="staff-breadcrumb">Layanan Kemahasiswaan FTI <span>/</span> Riwayat Persetujuan</div>
+      <div className="staff-dashboard-heading"><h1>Riwayat Persetujuan</h1><p>Surat yang sudah Anda paraf, setujui, kembalikan, atau tolak.</p></div>
       {riwayat.status === 'galat' && <div className="staff-notice error" role="alert"><AlertCircle size={16} /><span>{riwayat.pesan}</span></div>}
 
-      <section className="staff-stats-grid pimpinan-stats" aria-label="Statistik pengesahan">
+      <section className="staff-stats-grid pimpinan-stats" aria-label="Statistik persetujuan">
         <article className="staff-stat-card featured"><span>Total Diperiksa</span><ClipboardCheck size={17} /><strong>{angka(statistik.total)}</strong><b>Semua keputusan</b><small>Sejak awal</small></article>
-        <article className="staff-stat-card"><span>Diparaf</span><PenLine size={17} /><strong>{angka(statistik.diparaf)}</strong><b>Diteruskan</b><small>Ke tahap berikutnya</small></article>
+        <article className="staff-stat-card"><span>Disetujui</span><PenLine size={17} /><strong>{angka(statistik.diparaf)}</strong><b>Diparaf atau diterbitkan</b><small>{statistik.ditolak ? `${statistik.ditolak} ditolak` : 'Termasuk Mengetahui'}</small></article>
         <article className="staff-stat-card"><span>Dikembalikan</span><Undo2 size={17} /><strong>{angka(statistik.dikembalikan)}</strong><b>Untuk direvisi</b><small>Ke Staf Akademik</small></article>
       </section>
 
@@ -39,8 +40,9 @@ export function RiwayatPengesahanPage({ onPeriksa }) {
           <span className="staff-search-control"><input type="search" aria-label="Cari riwayat" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari nomor pengajuan, nama, atau NIM" /><Search size={16} /></span>
           <select aria-label="Filter keputusan" value={filter} onChange={(event) => setFilter(event.target.value)}>
             <option value="">Semua keputusan</option>
-            <option value="approved">Diparaf</option>
+            <option value="approved">Disetujui</option>
             <option value="returned">Dikembalikan</option>
+            <option value="rejected">Ditolak</option>
           </select>
         </div>
         <div className="staff-table-wrap">
@@ -58,7 +60,7 @@ export function RiwayatPengesahanPage({ onPeriksa }) {
                 </tr>
               ))}
               {riwayat.status === 'memuat' && <tr><td className="staff-empty-results" colSpan="6">Memuat riwayat...</td></tr>}
-              {riwayat.status === 'siap' && rows.length === 0 && <tr><td className="staff-empty-results" colSpan="6">Belum ada riwayat pengesahan.</td></tr>}
+              {riwayat.status === 'siap' && rows.length === 0 && <tr><td className="staff-empty-results" colSpan="6">Belum ada riwayat persetujuan.</td></tr>}
             </tbody>
           </table>
         </div>

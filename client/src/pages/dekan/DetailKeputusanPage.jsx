@@ -11,7 +11,7 @@ import { tandaiSalah } from '../../utils/validasiForm.js'
 const URUTAN = ['pending_kakor', 'pending_wadek1', 'pending_dekan', 'disetujui']
 const TAHAP = [
   { role: 'kakor', label: 'Kepala Kantor' },
-  { role: 'wadek1', label: 'Wakil Dekan 1' },
+  { role: 'wadek1', label: 'Wakil Dekan I' },
   { role: 'dekan', label: 'Dekan' },
 ]
 const KEPUTUSAN = { approved: 'Disetujui dan diparaf', returned: 'Dikembalikan', rejected: 'Ditolak' }

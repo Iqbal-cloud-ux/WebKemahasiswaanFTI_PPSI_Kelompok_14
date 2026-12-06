@@ -31,6 +31,7 @@ const VARIABEL_TERBIT = ['no_surat', 'tanggal'];
 // jenis 'tanggal' = diisi lewat kalender (YYYY-MM-DD), tidak boleh lewat hari ini, dicetak "24 April 2000".
 // jenis 'angka' = hanya digit (misalnya SKS, NIP); jenis 'desimal' = digit dengan satu titik (misalnya IPK).
 // Isian tidak wajib yang kosong dicetak "-".
+// jenis 'pilihan' = dipilih dari daftar `pilihan` (dropdown); nilai lain ditolak.
 // pola + pesanPola = pemeriksaan format (teks regex, agar bisa dikirim ke tampilan sebagai JSON).
 const ISIAN_LAYANAN = {
   'AKTIF-ORTU': [
@@ -53,6 +54,24 @@ const ISIAN_LAYANAN = {
   'TIDAK-BEASISWA': [
     { nama: 'alamat_rumah', label: 'Alamat rumah', maks: 200 },
     { nama: 'nama_beasiswa', label: 'Nama beasiswa yang diajukan', maks: 150, petunjuk: 'Contoh: Beasiswa ABC Tahun 2026' },
+  ],
+  // Alasan pengunduran diri harus sama dengan yang dicentang dan ditulis mahasiswa di formulir permohonan resmi FTI
+  // yang diunggah sebagai dokumen pendukung (keputusan 6 Desember 2026). Pilihannya disalin persis dari formulir itu.
+  // Staf memeriksa kesamaannya saat verifikasi.
+  'UNDUR-DIRI': [
+    {
+      nama: 'alasan_pengunduran_diri',
+      label: 'Alasan pengunduran diri (sama dengan yang dicentang di formulir permohonan)',
+      jenis: 'pilihan',
+      pilihan: ['Pindah ke Universitas/Akademi lain', 'Lain-lain'],
+      maks: 50,
+    },
+    {
+      nama: 'keterangan_alasan',
+      label: 'Sebutkan (sama dengan yang ditulis di formulir permohonan)',
+      maks: 200,
+      petunjuk: 'Pindah: nama universitas/akademi tujuan. Lain-lain: alasan Anda',
+    },
   ],
 };
 
@@ -120,6 +139,9 @@ const validasiDataIsian = (kodeLayanan, masukan) => {
     if (nilai && isian.jenis === 'angka' && !/^\d+$/.test(nilai)) throw new GalatAplikasi(`${isian.label} hanya boleh berisi angka`, 400);
     if (nilai && isian.jenis === 'desimal' && !/^\d+(\.\d+)?$/.test(nilai)) {
       throw new GalatAplikasi(`${isian.label} hanya boleh berisi angka, dengan titik untuk desimal`, 400);
+    }
+    if (nilai && isian.jenis === 'pilihan' && !isian.pilihan.includes(nilai)) {
+      throw new GalatAplikasi(`${isian.label}: pilih salah satu dari ${isian.pilihan.join(' atau ')}`, 400);
     }
     if (nilai && isian.pola && !new RegExp(isian.pola).test(nilai)) throw new GalatAplikasi(isian.pesanPola || `${isian.label} tidak valid`, 400);
     hasil[isian.nama] = nilai;

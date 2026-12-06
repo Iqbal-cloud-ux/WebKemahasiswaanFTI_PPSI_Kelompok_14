@@ -11,6 +11,7 @@ const { buatPdfSurat } = require('./pdfService');
 const { ubahStatus, TAHAP_PIMPINAN } = require('./statusService');
 const { denganTransaksi } = require('../utils/transaksi');
 const { semesterAkademik } = require('../utils/semester');
+const { rantaiPersetujuan, STATUS_TUNGGU, NAMA_PERAN, tindakanPeran } = require('../utils/rantaiPersetujuan');
 const { bentukNomor } = require('../utils/nomorSurat');
 const { GalatAplikasi } = require('../utils/galat');
 const {
@@ -152,6 +153,25 @@ const ambilDraf = async (pengajuanId) => {
     ada_pdf: Boolean(surat?.file_draf_path),
     draf_updated_at: surat?.updated_at || null,
     pengembalian: surat?.status_draf === 'dikembalikan' && kembali ? kembali : null,
+    penerusan: penerusanDraf(surat?.penanda_tangan, penandaTangan),
+  };
+};
+
+// Pejabat tujuan tombol Teruskan: pejabat pertama dalam rantai surat. Memakai salinan penanda tangan di draf
+// (yang dipakai teruskanDraf); bila salinan belum ada atau belum punya peran (draf lama), memakai penanda tangan
+// layanan saat ini, yang akan ikut tersalin saat draf disimpan. ke = null bila belum bisa diteruskan.
+const penerusanDraf = (salinanTersimpan, penandaTanganLayanan) => {
+  const salinan = bacaSalinanPenandaTangan(salinanTersimpan);
+  const sumber = salinan?.peran ? salinan : penandaTanganLayanan;
+  if (!sumber?.peran) {
+    return { ke: null, pesan: 'Layanan ini belum punya penanda tangan dengan peran persetujuan. Atur penanda tangannya di menu Jenis Layanan & Template.' };
+  }
+  const rantai = rantaiPersetujuan(sumber.peran);
+  return {
+    ke: rantai[0],
+    nama: NAMA_PERAN[rantai[0]],
+    tindakan: tindakanPeran(rantai, rantai[0], sumber.jenis_ttd),
+    penandatangan: NAMA_PERAN[rantai[rantai.length - 1]],
   };
 };
 
@@ -233,18 +253,35 @@ const simpanDraf = async (pengajuanId, isi, aktor) => {
   return { pengajuan_id: pengajuanId, status_draf: 'dibuat' };
 };
 
-// Meneruskan draf ke Kepala Kantor: diverifikasi -> pending_kakor, status_draf -> diteruskan.
+// Rantai persetujuan draf dari salinan penanda tangan yang tersimpan bersama draf (bukan data layanan terbaru),
+// agar penggantian penanda tangan oleh staf tidak memindahkan draf yang sudah disimpan ke pejabat lain.
+const rantaiDraf = (nilaiSalinan) => {
+  const salinan = bacaSalinanPenandaTangan(nilaiSalinan);
+  if (!salinan) {
+    throw new GalatAplikasi('Layanan ini belum punya penanda tangan aktif. Tunjuk penanda tangan di menu Jenis Layanan, simpan ulang draf, lalu teruskan', 409);
+  }
+  if (!salinan.peran) {
+    throw new GalatAplikasi('Penanda tangan pada draf ini belum punya peran persetujuan (atau draf disimpan sebelum aturan penandatangan per surat). Atur peran penanda tangan di menu Jenis Layanan, simpan ulang draf, lalu teruskan', 409);
+  }
+  return rantaiPersetujuan(salinan.peran);
+};
+
+// Meneruskan draf ke pejabat pertama dalam rantai persetujuan surat (docs/alur-status.md):
+// diverifikasi -> pending_<pejabat pertama>, status_draf -> diteruskan.
 const teruskanDraf = (pengajuanId, aktor) => denganTransaksi(async (conn) => {
   const surat = await ambilSurat(conn, pengajuanId, true);
   if (!surat?.isi_draf || !surat.file_draf_path) {
-    throw new GalatAplikasi('Simpan draf terlebih dahulu sebelum meneruskan ke Kepala Kantor', 400);
+    throw new GalatAplikasi('Simpan draf terlebih dahulu sebelum meneruskan', 400);
   }
   // Bagian yang wajib diisi staf (misalnya periode wisuda) harus sudah diganti sebelum diteruskan.
   const belumDiisi = [...surat.isi_draf.matchAll(/\[ISI OLEH STAF:\s*([^\]]*)\]/g)].map((m) => m[1].trim());
   if (belumDiisi.length > 0 || surat.isi_draf.includes(PENANDA_ISI_STAF)) {
     throw new GalatAplikasi(`Lengkapi dulu bagian draf yang ditandai [ISI OLEH STAF]: ${belumDiisi.join(', ') || 'lihat isi draf'}. Simpan, lalu teruskan`, 400);
   }
-  const hasil = await ubahStatus(conn, { pengajuanId, statusBaru: 'pending_kakor', aktor: { id: aktor.id, role: 'staf' }, ipAddress: aktor.ip });
+  const rantai = rantaiDraf(surat.penanda_tangan);
+  const hasil = await ubahStatus(conn, {
+    pengajuanId, statusBaru: STATUS_TUNGGU[rantai[0]], aktor: { id: aktor.id, role: 'staf' }, ipAddress: aktor.ip, rantai,
+  });
   await conn.query("UPDATE surat_resmi SET status_draf = 'diteruskan' WHERE id = ?", [surat.id]);
   return { pengajuan_id: pengajuanId, no_referensi: hasil.no_referensi, status: hasil.status, status_draf: 'diteruskan' };
 });
@@ -318,7 +355,7 @@ const siapkanPdfPenerbitan = async ({ pengajuanId, noSurat, tanggal, executor = 
 
   const surat = await ambilSurat(executor, pengajuanId);
   if (!surat?.isi_draf || !surat.file_draf_path || surat.status_draf !== 'diteruskan') {
-    throw new GalatAplikasi('Draf surat belum diteruskan sampai ke Dekan', 409);
+    throw new GalatAplikasi('Draf surat belum diteruskan sampai ke penandatangan', 409);
   }
 
   const syaratFormulir = formulirMahasiswa(pengajuan);
@@ -353,5 +390,5 @@ const siapkanPdfPenerbitan = async ({ pengajuanId, noSurat, tanggal, executor = 
 
 module.exports = {
   daftarDraf, ambilDraf, pratinjauDraf, simpanDraf, teruskanDraf, lokasiPdfDraf,
-  buatFormulirMahasiswa, siapkanPdfPenerbitan,
+  buatFormulirMahasiswa, siapkanPdfPenerbitan, penerusanDraf,
 };

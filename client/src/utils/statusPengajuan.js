@@ -4,6 +4,7 @@ export const STATUS_MAHASISWA = {
   diajukan: { label: 'Diajukan', tone: 'blue' },
   perlu_perbaikan: { label: 'Perlu Perbaikan', tone: 'orange' },
   diverifikasi: { label: 'Diverifikasi', tone: 'teal' },
+  pending_kasi: { label: 'Menunggu Persetujuan', tone: 'amber' },
   pending_kakor: { label: 'Menunggu Persetujuan', tone: 'amber' },
   pending_wadek1: { label: 'Menunggu Persetujuan', tone: 'amber' },
   pending_dekan: { label: 'Menunggu Persetujuan', tone: 'amber' },
@@ -16,19 +17,33 @@ export const statusMahasiswa = (status) => STATUS_MAHASISWA[status] || { label: 
 // Warna pill dari label (judul notifikasi berbentuk "Pengajuan PGJ-...: <label>").
 export const toneDariLabel = (label) => Object.values(STATUS_MAHASISWA).find((item) => item.label === label)?.tone || 'blue'
 
-// Label untuk staf dan pimpinan (boleh melihat tahap paraf); kelas = akhiran kelas CSS status-<kelas> di staf.css.
+// Label untuk staf dan pimpinan: pejabat yang sedang memegang draf. Paraf atau tanda tangan tergantung
+// penandatangan surat (docs/alur-status.md), jadi label tidak menyebut jenis tindakan.
+// kelas = akhiran kelas CSS status-<kelas> di staf.css.
 export const STATUS_STAF = {
   diajukan: { label: 'Diajukan', kelas: 'diajukan' },
   perlu_perbaikan: { label: 'Perlu Perbaikan', kelas: 'perlu-perbaikan' },
   diverifikasi: { label: 'Diverifikasi', kelas: 'diverifikasi' },
-  pending_kakor: { label: 'Menunggu Paraf Kepala Kantor', kelas: 'menunggu-persetujuan' },
-  pending_wadek1: { label: 'Menunggu Paraf Wakil Dekan 1', kelas: 'menunggu-persetujuan' },
-  pending_dekan: { label: 'Menunggu Keputusan Dekan', kelas: 'menunggu-persetujuan' },
+  pending_kasi: { label: 'Menunggu Kepala Seksi Umum & Akademik', kelas: 'menunggu-persetujuan' },
+  pending_kakor: { label: 'Menunggu Kepala Kantor', kelas: 'menunggu-persetujuan' },
+  pending_wadek1: { label: 'Menunggu Wakil Dekan I', kelas: 'menunggu-persetujuan' },
+  pending_dekan: { label: 'Menunggu Dekan', kelas: 'menunggu-persetujuan' },
   disetujui: { label: 'Selesai', kelas: 'selesai' },
   ditolak: { label: 'Ditolak', kelas: 'ditolak' },
 }
 
 export const statusStaf = (status) => STATUS_STAF[status] || { label: status, kelas: 'diajukan' }
+
+// Rantai persetujuan surat (server: utils/rantaiPersetujuan.js). Nilai = peran database.
+export const NAMA_PEJABAT = { kasi: 'Kepala Seksi Umum & Akademik', kakor: 'Kepala Kantor', wadek1: 'Wakil Dekan I', dekan: 'Dekan' }
+export const STATUS_TUNGGU = { kasi: 'pending_kasi', kakor: 'pending_kakor', wadek1: 'pending_wadek1', dekan: 'pending_dekan' }
+
+// Tindakan pejabat pada satu surat: 'paraf', 'tanda_tangan', atau 'mengetahui'.
+export const TINDAKAN = {
+  paraf: { label: 'Paraf', tombol: 'Setujui dan Paraf' },
+  tanda_tangan: { label: 'Tanda Tangan', tombol: 'Setujui dan Terbitkan' },
+  mengetahui: { label: 'Mengetahui', tombol: 'Mengetahui dan Terbitkan' },
+}
 
 // Jumlah hari sejak tanggal tertentu (untuk "lama menunggu").
 export const hariSejak = (nilai) => {

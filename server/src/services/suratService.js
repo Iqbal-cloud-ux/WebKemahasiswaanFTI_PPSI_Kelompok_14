@@ -47,7 +47,7 @@ const ambilSuratTerbit = async (pengajuanId, aktor = null) => {
     throw new GalatAplikasi('Anda tidak berhak mengunduh surat ini', 403);
   }
   if (row.status !== 'disetujui' || row.status_draf !== 'terbit') {
-    throw new GalatAplikasi('Surat belum diterbitkan oleh Dekan', 409);
+    throw new GalatAplikasi('Surat belum diterbitkan', 409);
   }
   return row;
 };
@@ -100,7 +100,7 @@ const qrSuratTerbit = async (pengajuanId, aktor, ipAddress) => {
 
 const suratTerbit = async (pengajuanId, aktor, ipAddress, pratinjau = false) => {
   const row = await ambilSuratTerbit(pengajuanId, aktor);
-  if (!row.file_pdf_path) throw new GalatAplikasi('Surat belum diterbitkan oleh Dekan', 409);
+  if (!row.file_pdf_path) throw new GalatAplikasi('Surat belum diterbitkan', 409);
   const pdf = await bacaBerkasTerbit(row.file_pdf_path, '.pdf', 'PDF surat');
   await LogAktivitas.create({
     userId: aktor.id,

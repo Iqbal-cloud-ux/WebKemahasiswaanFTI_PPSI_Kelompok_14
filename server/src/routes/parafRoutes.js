@@ -1,16 +1,18 @@
 const express = require('express');
 const router = express.Router();
-const { antrean, riwayat, detail, setujui, kembalikan } = require('../controllers/parafController');
+const { antrean, riwayat, detail, setujui, kembalikan, tolak } = require('../controllers/parafController');
 const { verifyToken, checkRole } = require('../middlewares/authMiddleware');
 
-// Paraf berjenjang (#88): khusus Kepala Kantor dan Wakil Dekan 1.
-// Tahap yang boleh diproses tiap peran diperiksa statusService (kakor: pending_kakor, wadek1: pending_wadek1).
-const pimpinan = [verifyToken, checkRole('kakor', 'wadek1')];
+// Portal pimpinan (#88): Kepala Seksi Umum & Akademik, Kepala Kantor, dan Wakil Dekan I.
+// Tahap yang boleh diproses tiap peran mengikuti rantai persetujuan surat (statusService dan penerbitanService):
+// pemaraf hanya meneruskan atau mengembalikan; penandatangan menyetujui, mengembalikan, atau menolak.
+const pimpinan = [verifyToken, checkRole('kasi', 'kakor', 'wadek1')];
 
 router.get('/antrean', ...pimpinan, antrean);
 router.get('/riwayat', ...pimpinan, riwayat);
 router.get('/:pengajuanId', ...pimpinan, detail);
 router.post('/:pengajuanId/setujui', ...pimpinan, setujui);
 router.post('/:pengajuanId/kembalikan', ...pimpinan, kembalikan);
+router.post('/:pengajuanId/tolak', ...pimpinan, tolak);
 
 module.exports = router;

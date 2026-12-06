@@ -47,6 +47,7 @@ const daftarKelola = async (req, res) => {
       variabel: VARIABEL,
       penanda_nomor: PENANDA_NOMOR,
       nomor_urut: await layananService.ambilNomorUrut(db),
+      penanda_tangan: await Layanan.daftarPenandaTangan(),
     });
   } catch (error) {
     return tanganiGalat(res, error, 'Daftar Kelola Layanan');
@@ -78,7 +79,8 @@ const ubahLayanan = aksi('Ubah Layanan', 'Layanan berhasil disimpan', (id, req) 
 const ubahStatusLayanan = aksi('Ubah Status Layanan', 'Status layanan berhasil diubah', (id, req) => layananService.ubahStatusLayanan(id, Boolean(req.body.is_active), aktorDari(req)));
 // DELETE /api/layanan/:id
 const hapusLayanan = aksi('Hapus Layanan', 'Layanan berhasil dihapus', (id, req) => layananService.hapusLayanan(id, aktorDari(req)));
-// PUT /api/layanan/:id/template  { header_surat, body_template, footer_surat, format_nomor }
+// PUT /api/layanan/:id/template  { header_surat, body_template, footer_surat, format_nomor,
+//   penandatangan?: { penanda_tangan_id, atas_nama, jenis_ttd } }
 const simpanTemplate = aksi('Simpan Template', 'Template surat berhasil disimpan', (id, req) => layananService.simpanTemplate(id, req.body, aktorDari(req)));
 // PUT /api/layanan/nomor-surat  { nomor_terakhir }: nomor urut surat terakhir tahun berjalan.
 const aturNomorUrut = aksi('Atur Nomor Urut Surat', 'Nomor urut surat berhasil disimpan', (id, req) => layananService.aturNomorUrut(req.body, aktorDari(req)));

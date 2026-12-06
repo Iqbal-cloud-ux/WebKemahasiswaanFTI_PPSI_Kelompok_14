@@ -1,41 +1,48 @@
-// Paraf berjenjang oleh Kepala Kantor lalu Wakil Dekan 1 (#88, docs/alur-status.md).
-// - Setujui dan Paraf: pending_kakor -> pending_wadek1, atau pending_wadek1 -> pending_dekan.
-// - Kembalikan (wajib catatan): kembali ke diverifikasi, draf berstatus "dikembalikan" untuk direvisi staf.
-// Setiap keputusan dicatat satu baris di tabel persetujuan. Keputusan Dekan ada di #91 (terpisah).
+// Portal pimpinan (#88, #89): Kepala Seksi Umum & Akademik, Kepala Kantor, dan Wakil Dekan I.
+// Setiap surat punya rantai persetujuan sendiri (keputusan 6 Desember 2026, docs/alur-status.md):
+// - pemaraf: Setujui dan Paraf (draf pindah ke pejabat berikutnya dalam rantai) atau Kembalikan;
+// - penandatangan: Setujui atau Mengetahui (surat terbit, lewat penerbitanService), Kembalikan, atau Tolak.
+// Setiap tindakan dicatat satu baris di tabel persetujuan. Halaman Dekan memakai penerbitanService yang sama.
 const db = require('../config/db');
 const Pengajuan = require('../models/pengajuanModel');
 const { LogAktivitas } = require('../models/logModel');
 const { ubahStatus } = require('./statusService');
+const penerbitan = require('./penerbitanService');
 const { denganTransaksi } = require('../utils/transaksi');
 const { GalatAplikasi } = require('../utils/galat');
+const { STATUS_TUNGGU, NAMA_PERAN, rantaiDariSalinan, tindakanPeran } = require('../utils/rantaiPersetujuan');
 
-const TAHAP = { kakor: 'pending_kakor', wadek1: 'pending_wadek1' };
-const BERIKUTNYA = { kakor: 'pending_wadek1', wadek1: 'pending_dekan' };
-const NAMA_PERAN = { kakor: 'Kepala Kantor', wadek1: 'Wakil Dekan 1', dekan: 'Dekan' };
-const CATATAN_MAKS = 1000;
+// Peran yang memakai portal pimpinan (Dekan punya halaman sendiri).
+const PERAN_PORTAL = ['kasi', 'kakor', 'wadek1'];
+const { teksCatatan, catatPersetujuan } = penerbitan;
 
-// Antrean draf yang menunggu paraf peran ini, yang paling lama menunggu lebih dulu.
+// Antrean surat yang sedang dipegang peran ini (untuk diparaf atau ditandatangani), yang paling lama
+// menunggu lebih dulu. tindakan = 'paraf', 'tanda_tangan', atau 'mengetahui' menurut rantai surat.
 const antrean = async (role) => {
   const [rows] = await db.query(
     `SELECT p.id, p.no_referensi, p.status, p.created_at, p.updated_at, j.nama_layanan,
-       u.nama AS mahasiswa_nama, u.identifier AS mahasiswa_nim, s.updated_at AS draf_updated_at
+       u.nama AS mahasiswa_nama, u.identifier AS mahasiswa_nim, s.updated_at AS draf_updated_at, s.penanda_tangan
      FROM pengajuan p
      JOIN jenis_layanan j ON j.id = p.jenis_layanan_id
      JOIN users u ON u.id = p.mahasiswa_id
      LEFT JOIN surat_resmi s ON s.pengajuan_id = p.id
      WHERE p.status = ?
      ORDER BY p.updated_at, p.id`,
-    [TAHAP[role]]
+    [STATUS_TUNGGU[role]]
   );
-  return rows.map((row) => ({
-    pengajuan_id: row.id,
-    no_referensi: row.no_referensi,
-    status: row.status,
-    nama_layanan: row.nama_layanan,
-    mahasiswa: { nama: row.mahasiswa_nama, nim: row.mahasiswa_nim },
-    created_at: row.created_at,
-    masuk_tahap_at: row.updated_at,
-  }));
+  return rows.map((row) => {
+    const salinan = typeof row.penanda_tangan === 'string' ? JSON.parse(row.penanda_tangan) : row.penanda_tangan;
+    return {
+      pengajuan_id: row.id,
+      no_referensi: row.no_referensi,
+      status: row.status,
+      nama_layanan: row.nama_layanan,
+      mahasiswa: { nama: row.mahasiswa_nama, nim: row.mahasiswa_nim },
+      created_at: row.created_at,
+      masuk_tahap_at: row.updated_at,
+      tindakan: tindakanPeran(rantaiDariSalinan(row.penanda_tangan), role, salinan?.jenis_ttd),
+    };
+  });
 };
 
 const daftarPersetujuan = async (pengajuanId, executor = db) => {
@@ -54,51 +61,57 @@ const detail = async (pengajuanId) => {
   if (!pengajuan) throw new GalatAplikasi('Pengajuan tidak ditemukan', 404);
   const [[surat]] = await db.query('SELECT status_draf, isi_draf, file_draf_path, updated_at FROM surat_resmi WHERE pengajuan_id = ?', [pengajuanId]);
   if (!surat?.isi_draf) throw new GalatAplikasi('Pengajuan ini belum memiliki draf surat', 404);
+  const { rantai, salinan } = await penerbitan.rantaiSurat(db, pengajuanId);
   const [berkas, persetujuan] = await Promise.all([Pengajuan.daftarBerkas(pengajuanId), daftarPersetujuan(pengajuanId)]);
   return {
     pengajuan,
     berkas,
     persetujuan,
     draf: { status_draf: surat.status_draf, ada_pdf: Boolean(surat.file_draf_path), updated_at: surat.updated_at },
+    // rantai: peran berurutan; elemen terakhir penandatangan. jenis_ttd: 'menandatangani' atau 'mengetahui'.
+    persetujuan_surat: { rantai, penandatangan: rantai[rantai.length - 1], jenis_ttd: salinan?.jenis_ttd || 'menandatangani' },
   };
 };
 
-const teksCatatan = (catatan) => {
-  const teks = typeof catatan === 'string' ? catatan.trim() : '';
-  if (teks.length > CATATAN_MAKS) throw new GalatAplikasi(`Catatan maksimal ${CATATAN_MAKS} karakter`, 400);
-  return teks;
+const pastikanPeranPortal = (aktor) => {
+  if (!PERAN_PORTAL.includes(aktor?.role)) throw new GalatAplikasi('Peran ini tidak memproses surat di portal pimpinan', 403);
 };
 
-const catatPersetujuan = (conn, { pengajuanId, aktor, status, catatan }) => conn.query(
-  'INSERT INTO persetujuan (pengajuan_id, pimpinan_id, role_pimpinan, status, catatan) VALUES (?, ?, ?, ?, ?)',
-  [pengajuanId, aktor.id, aktor.role, status, catatan || null]
-);
-
-// Setujui dan Paraf. ubahStatus memastikan pengajuan sedang di tahap peran ini.
-const setujui = ({ pengajuanId, aktor, catatan, ipAddress }) => {
-  if (!BERIKUTNYA[aktor.role]) throw new GalatAplikasi('Peran ini tidak memberi paraf', 403);
+// Setujui: bila peran ini penandatangan surat, surat terbit; bila pemaraf, draf diteruskan ke pejabat berikutnya.
+// Catatan paraf bersifat internal: disimpan di persetujuan saja, tidak di riwayat_status yang dibaca mahasiswa.
+const setujui = async ({ pengajuanId, aktor, catatan, ipAddress }) => {
+  pastikanPeranPortal(aktor);
   const teks = teksCatatan(catatan);
+  const { rantai } = await penerbitan.rantaiSurat(db, pengajuanId);
+  if (rantai[rantai.length - 1] === aktor.role) {
+    return { ...(await penerbitan.terbitkan({ pengajuanId, aktor, catatan: teks, ipAddress })), tindakan: 'terbit' };
+  }
   return denganTransaksi(async (conn) => {
-    // Catatan paraf bersifat internal: disimpan di persetujuan saja, tidak di riwayat_status yang dibaca mahasiswa.
-    const hasil = await ubahStatus(conn, { pengajuanId, statusBaru: BERIKUTNYA[aktor.role], aktor, ipAddress });
+    // Rantai dibaca ulang di dalam transaksi (terkunci) agar sama dengan yang dipakai ubahStatus.
+    const { rantai: rantaiTerkunci } = await penerbitan.rantaiSurat(conn, pengajuanId, true);
+    const posisi = rantaiTerkunci.indexOf(aktor.role);
+    if (posisi === -1 || posisi === rantaiTerkunci.length - 1) {
+      throw new GalatAplikasi('Anda tidak memaraf surat ini', 403);
+    }
+    const hasil = await ubahStatus(conn, {
+      pengajuanId, statusBaru: STATUS_TUNGGU[rantaiTerkunci[posisi + 1]], aktor, ipAddress, rantai: rantaiTerkunci,
+    });
     await catatPersetujuan(conn, { pengajuanId, aktor, status: 'approved', catatan: teks });
     await LogAktivitas.create({ userId: aktor.id, action: 'paraf', description: `${NAMA_PERAN[aktor.role]} memaraf draf pengajuan ${hasil.no_referensi}`, ipAddress }, conn);
-    return { pengajuan_id: hasil.id, no_referensi: hasil.no_referensi, status: hasil.status };
+    return { pengajuan_id: hasil.id, no_referensi: hasil.no_referensi, status: hasil.status, tindakan: 'paraf' };
   });
 };
 
 // Kembalikan dengan catatan: pengajuan kembali ke diverifikasi dan draf ditandai "dikembalikan".
-const kembalikan = ({ pengajuanId, aktor, catatan, ipAddress }) => {
-  if (!TAHAP[aktor.role]) throw new GalatAplikasi('Peran ini tidak memberi paraf', 403);
-  const teks = teksCatatan(catatan);
-  if (!teks) throw new GalatAplikasi('Tuliskan catatan revisi untuk Staf Akademik', 400);
-  return denganTransaksi(async (conn) => {
-    const hasil = await ubahStatus(conn, { pengajuanId, statusBaru: 'diverifikasi', aktor, catatan: teks, ipAddress });
-    await catatPersetujuan(conn, { pengajuanId, aktor, status: 'returned', catatan: teks });
-    await conn.query("UPDATE surat_resmi SET status_draf = 'dikembalikan' WHERE pengajuan_id = ?", [pengajuanId]);
-    await LogAktivitas.create({ userId: aktor.id, action: 'kembalikan_draf', description: `${NAMA_PERAN[aktor.role]} mengembalikan draf pengajuan ${hasil.no_referensi}`, ipAddress }, conn);
-    return { pengajuan_id: hasil.id, no_referensi: hasil.no_referensi, status: hasil.status };
-  });
+const kembalikan = async (data) => {
+  pastikanPeranPortal(data.aktor);
+  return penerbitan.kembalikan(data);
+};
+
+// Tolak: hanya bila peran ini penandatangan surat (diperiksa penerbitanService dan statusService).
+const tolak = async (data) => {
+  pastikanPeranPortal(data.aktor);
+  return penerbitan.tolak(data);
 };
 
 // Riwayat Pengesahan: keputusan yang pernah diambil pimpinan ini, beserta statistiknya.
@@ -130,9 +143,10 @@ const riwayat = async (pimpinanId) => {
       total: data.length,
       diparaf: data.filter((d) => d.keputusan === 'approved').length,
       dikembalikan: data.filter((d) => d.keputusan === 'returned').length,
+      ditolak: data.filter((d) => d.keputusan === 'rejected').length,
     },
     riwayat: data,
   };
 };
 
-module.exports = { antrean, detail, setujui, kembalikan, riwayat };
+module.exports = { antrean, detail, setujui, kembalikan, tolak, riwayat };

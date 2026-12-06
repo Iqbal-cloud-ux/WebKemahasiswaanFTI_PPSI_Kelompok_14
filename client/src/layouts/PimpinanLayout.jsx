@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ChevronDown, GraduationCap, LogOut, Menu, UserRound, X } from 'lucide-react'
 
-// Kerangka halaman pimpinan (Kepala Kantor, Wakil Dekan 1): sidebar kiri + bar atas.
+// Kerangka halaman pimpinan (Kepala Seksi Umum & Akademik, Kepala Kantor, Wakil Dekan I): sidebar kiri + bar atas.
 // Memakai gaya yang sama dengan portal staf (layouts/portal.css, pages/staf/staf.css).
 // navigasi = [{ kunci, label, icon }], activePage = kunci menu yang aktif.
 export function PimpinanLayout({ nama, peranLabel, photoUrl, navigasi, activePage, sidebarOpen, setSidebarOpen, onOpenPage, onLogout, children }) {

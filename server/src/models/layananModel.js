@@ -31,6 +31,7 @@ const Layanan = {
   daftarKelola: async (executor = db) => {
     const [layanan] = await executor.query(
       `SELECT j.id, j.kode_layanan, j.nama_layanan, j.deskripsi, j.is_active, j.created_at,
+         j.penanda_tangan_id, j.atas_nama, j.jenis_ttd,
          t.header_surat, t.body_template, t.footer_surat, t.format_nomor, t.updated_at AS template_updated_at,
          (SELECT COUNT(*) FROM pengajuan p WHERE p.jenis_layanan_id = j.id) AS jumlah_pengajuan
        FROM jenis_layanan j LEFT JOIN template_surat t ON t.jenis_layanan_id = j.id
@@ -49,6 +50,8 @@ const Layanan = {
       created_at: item.created_at,
       jumlah_pengajuan: item.jumlah_pengajuan,
       syarat: item.syarat.map((s) => ({ ...s, dipakai: dipakai.get(s.id) || 0 })),
+      // Penunjukan penanda tangan surat layanan ini (migrasi 004 dan 009).
+      penandatangan: { penanda_tangan_id: item.penanda_tangan_id, atas_nama: item.atas_nama || '', jenis_ttd: item.jenis_ttd || 'menandatangani' },
       template: item.body_template === null ? null : {
         header_surat: item.header_surat,
         body_template: item.body_template,
@@ -69,14 +72,25 @@ const Layanan = {
   },
 
   // Penanda tangan aktif yang ditunjuk untuk layanan, beserta baris "atas nama"; null bila belum ada.
+  // peran = peran akun yang menyetujui surat (migrasi 009; null bila belum diatur staf);
+  // jenis_ttd = 'menandatangani' atau 'mengetahui'. Keduanya ikut disalin ke draf (surat_resmi.penanda_tangan).
   ambilPenandaTangan: async (layananId, executor = db) => {
     const [[row]] = await executor.query(
-      `SELECT pt.nama, pt.nip, pt.pangkat_golongan, pt.jabatan, j.atas_nama
+      `SELECT pt.nama, pt.nip, pt.pangkat_golongan, pt.jabatan, pt.peran, j.atas_nama, j.jenis_ttd
        FROM jenis_layanan j JOIN penanda_tangan pt ON pt.id = j.penanda_tangan_id AND pt.is_active = 1
        WHERE j.id = ?`,
       [layananId]
     );
     return row || null;
+  },
+
+  // Pejabat penanda tangan yang aktif, untuk pilihan penunjukan di menu Jenis Layanan & Template.
+  // peran = peran akun yang menyetujui surat atas jabatan itu (null = belum diatur, tidak bisa dipakai meneruskan).
+  daftarPenandaTangan: async (executor = db) => {
+    const [rows] = await executor.query(
+      'SELECT id, nama, jabatan, peran FROM penanda_tangan WHERE is_active = 1 ORDER BY jabatan, nama'
+    );
+    return rows;
   },
 
   // Satu layanan aktif beserta syaratnya; undefined bila tidak ada atau nonaktif.

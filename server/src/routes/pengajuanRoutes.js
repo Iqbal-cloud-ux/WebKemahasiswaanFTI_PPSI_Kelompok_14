@@ -12,7 +12,7 @@ router.get('/', verifyToken, checkRole('staf'), daftarSemuaPengajuan);
 router.get('/saya', verifyToken, checkRole('mahasiswa'), daftarPengajuanSaya);
 // Didaftarkan sebelum '/:id' agar "aktivitas" tidak dibaca sebagai id pengajuan.
 router.get('/aktivitas', verifyToken, checkRole('staf'), aktivitasTerbaru);
-router.get('/:id', verifyToken, checkRole('mahasiswa', 'staf', 'kakor', 'wadek1', 'dekan'), detailPengajuan);
+router.get('/:id', verifyToken, checkRole('mahasiswa', 'staf', 'kasi', 'kakor', 'wadek1', 'dekan'), detailPengajuan);
 router.post('/:id/pemeriksaan', verifyToken, checkRole('staf'), periksa);
 router.put('/:id/ajukan-ulang', verifyToken, checkRole('mahasiswa'), terimaBerkasPersyaratan, ajukanUlangPengajuan);
 

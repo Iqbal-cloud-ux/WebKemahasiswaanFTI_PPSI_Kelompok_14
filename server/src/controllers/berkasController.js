@@ -9,7 +9,7 @@ const { tanganiGalat } = require('../utils/galat');
 
 const FOLDER_UPLOADS = path.resolve(__dirname, '../../uploads');
 const TIPE_KONTEN = { '.pdf': 'application/pdf', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png' };
-const PERAN_PEMERIKSA = ['staf', 'kakor', 'wadek1', 'dekan'];
+const PERAN_PEMERIKSA = ['staf', 'kasi', 'kakor', 'wadek1', 'dekan'];
 
 // GET /api/berkas/:id
 const bukaBerkas = async (req, res) => {

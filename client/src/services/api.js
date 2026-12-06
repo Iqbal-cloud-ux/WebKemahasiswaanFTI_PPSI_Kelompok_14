@@ -129,7 +129,7 @@ export const teruskanDrafRequest = (pengajuanId) => fetch(`/api/draf/${encodeURI
 
 export const pdfDrafRequest = (pengajuanId) => fetch(`/api/draf/${encodeURIComponent(pengajuanId)}/pdf`, { headers: authHeader() })
 
-// Kepala Kantor dan Wakil Dekan 1: paraf berjenjang (#88, #89).
+// Kepala Seksi Umum & Akademik, Kepala Kantor, dan Wakil Dekan I: paraf atau tanda tangan menurut rantai surat (#88, #89).
 export const antreanParafRequest = () => fetch('/api/paraf/antrean', { headers: authHeader() })
 
 export const riwayatParafRequest = () => fetch('/api/paraf/riwayat', { headers: authHeader() })
@@ -139,6 +139,9 @@ export const detailParafRequest = (pengajuanId) => fetch(`/api/paraf/${encodeURI
 export const setujuiParafRequest = (pengajuanId, catatan) => kirimJson(`/api/paraf/${encodeURIComponent(pengajuanId)}/setujui`, 'POST', { catatan })
 
 export const kembalikanParafRequest = (pengajuanId, catatan) => kirimJson(`/api/paraf/${encodeURIComponent(pengajuanId)}/kembalikan`, 'POST', { catatan })
+
+// Hanya penandatangan surat yang boleh menolak (server menolak pemaraf).
+export const tolakParafRequest = (pengajuanId, catatan) => kirimJson(`/api/paraf/${encodeURIComponent(pengajuanId)}/tolak`, 'POST', { catatan })
 
 export const detailPengajuanRequest = (id) => fetch(`/api/pengajuan/${encodeURIComponent(id)}`, { headers: authHeader() })
 
@@ -160,7 +163,7 @@ export const pengaturanTteRequest = () => fetch('/api/dekan/pengaturan-tte', { h
 
 export const simpanPengaturanTteRequest = (data) => kirimJson('/api/dekan/pengaturan-tte', 'PUT', data)
 
-// Surat final ber-QR hanya tersedia setelah persetujuan Dekan.
+// Surat final ber-QR hanya tersedia setelah disetujui penandatangan surat.
 export const pdfSuratTerbitRequest = (pengajuanId) => fetch(`/api/surat/${encodeURIComponent(pengajuanId)}/pdf`, { headers: authHeader() })
 
 export const pratinjauSuratTerbitRequest = (pengajuanId) => fetch(`/api/surat/${encodeURIComponent(pengajuanId)}/pdf?mode=pratinjau`, { headers: authHeader() })

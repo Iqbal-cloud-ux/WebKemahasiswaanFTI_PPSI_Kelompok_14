@@ -17,11 +17,13 @@ const STATUS_DRAF = {
   dikembalikan: { label: 'Dikembalikan untuk Revisi', kelas: 'dikembalikan-untuk-revisi' },
   diteruskan: { label: 'Diteruskan ke Pimpinan', kelas: 'diteruskan' },
 }
-const NAMA_PIMPINAN = { kakor: 'Kepala Kantor', wadek1: 'Wakil Dekan 1', dekan: 'Dekan' }
+const NAMA_PIMPINAN = { kasi: 'Kepala Seksi Umum & Akademik', kakor: 'Kepala Kantor', wadek1: 'Wakil Dekan I', dekan: 'Dekan' }
+// Tindakan pejabat pertama dalam rantai surat (dari server: penerusan.tindakan).
+const TINDAKAN_TERUSKAN = { paraf: 'paraf', tanda_tangan: 'tanda tangan', mengetahui: 'persetujuan (Mengetahui)' }
 const TABS = ['Semua Draf', ...Object.keys(STATUS_DRAF)]
 
 // Draf surat dari pengajuan terverifikasi (#82): buat atau sunting draf dari template, pratinjau PDF,
-// simpan, lalu teruskan ke Kepala Kantor. Data dari GET /api/draf.
+// simpan, lalu teruskan ke pejabat pertama dalam rantai surat (penerusan dari server). Data dari GET /api/draf.
 export function DrafSuratPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const draftAwalId = searchParams.get('buat')
@@ -131,7 +133,7 @@ export function DrafSuratPage() {
     try {
       await bacaHasil(await simpanDrafRequest(editor.ringkas.pengajuan_id, editor.isi))
       setEditor((current) => ({ ...current, tersimpan: current.isi, data: { ...current.data, status_draf: 'dibuat', ada_pdf: true } }))
-      setNotice(`Draf ${editor.ringkas.no_referensi} tersimpan. Periksa PDF-nya, lalu teruskan ke Kepala Kantor.`)
+      setNotice(`Draf ${editor.ringkas.no_referensi} tersimpan. Periksa PDF-nya, lalu teruskan ke ${editor.data.penerusan?.nama || 'pejabat penandatangan'}.`)
       muatDaftar()
     } catch (galat) {
       setEditorError(galat.message)
@@ -145,8 +147,8 @@ export function DrafSuratPage() {
     setBusy('teruskan')
     setEditorError('')
     try {
-      await bacaHasil(await teruskanDrafRequest(editor.ringkas.pengajuan_id))
-      setNotice(`Draf ${editor.ringkas.no_referensi} diteruskan ke Kepala Kantor. Mahasiswa sudah menerima notifikasi.`)
+      const hasil = await bacaHasil(await teruskanDrafRequest(editor.ringkas.pengajuan_id))
+      setNotice(`Draf ${editor.ringkas.no_referensi} diteruskan (${statusStaf(hasil.status).label}). Mahasiswa sudah menerima notifikasi.`)
       setEditor(null)
       muatDaftar()
     } catch (galat) {
@@ -171,7 +173,7 @@ export function DrafSuratPage() {
       <div className="staff-drafts-heading">
         <div className="staff-breadcrumb">Layanan Kemahasiswaan FTI <span>/</span> Draf Surat</div>
         <h1>Draf Surat</h1>
-        <p>Susun draf dari pengajuan yang telah diverifikasi, lalu teruskan kepada Kepala Kantor untuk pemeriksaan.</p>
+        <p>Susun draf dari pengajuan yang telah diverifikasi, lalu teruskan kepada pejabat sesuai penandatangan surat untuk diparaf atau ditandatangani.</p>
       </div>
 
       {notice && <div className="staff-notice success staff-draft-notice" role="status"><CheckCircle2 size={16} /><span>{notice}</span><button type="button" onClick={() => setNotice('')} aria-label="Tutup notifikasi"><X size={15} /></button></div>}
@@ -254,14 +256,15 @@ export function DrafSuratPage() {
                 <p className="staff-editor-note">{bisaDiubah && editor.data.formulir_mahasiswa
                   ? 'Layanan ini memakai pernyataan bermeterai yang diunggah mahasiswa. Tekan Pratinjau untuk melihat pindaiannya, Simpan, lalu Teruskan.'
                   : bisaDiubah
-                  ? <>{'{{no_surat}}'} dan {'{{tanggal}}'} biarkan apa adanya; keduanya diisi otomatis saat Dekan menyetujui.{belumDisimpan ? ' Ada perubahan yang belum disimpan.' : ''}</>
+                  ? <>{'{{no_surat}}'} dan {'{{tanggal}}'} biarkan apa adanya; keduanya diisi otomatis saat penandatangan menyetujui.{belumDisimpan ? ' Ada perubahan yang belum disimpan.' : ''}</>
                   : `Draf sedang dalam proses persetujuan (${statusStaf(editor.data.pengajuan.status).label}) dan tidak bisa diubah.`}</p>
+                {bisaDiubah && !editor.data.penerusan?.ke && <p className="staff-editor-error" role="alert">{editor.data.penerusan?.pesan || 'Layanan ini belum punya penanda tangan dengan peran persetujuan.'}</p>}
                 {editorError && <p className="staff-editor-error" role="alert">{editorError}</p>}
                 <div className="staff-editor-actions">
                   <button type="button" className="staff-editor-cancel" onClick={() => setEditor(null)}>Tutup</button>
                   <button type="button" className="staff-editor-cancel" disabled={!editor.isi.trim() || (!bisaDiubah && !editor.data.ada_pdf)} onClick={lihatPratinjau}><Eye size={13} /> Pratinjau PDF</button>
                   {bisaDiubah && <button type="submit" className="staff-editor-save" disabled={Boolean(busy) || !belumDisimpan}>{busy === 'simpan' ? 'Menyimpan...' : 'Simpan Draf'}</button>}
-                  {bisaDiubah && <button type="button" className="staff-editor-save" disabled={Boolean(busy) || belumDisimpan || editor.tersimpan === null} onClick={() => setKonfirmasiTeruskan(true)}><Send size={13} /> {busy === 'teruskan' ? 'Meneruskan...' : 'Teruskan ke Kepala Kantor'}</button>}
+                  {bisaDiubah && <button type="button" className="staff-editor-save" disabled={Boolean(busy) || belumDisimpan || editor.tersimpan === null || !editor.data.penerusan?.ke} onClick={() => setKonfirmasiTeruskan(true)}><Send size={13} /> {busy === 'teruskan' ? 'Meneruskan...' : `Teruskan ke ${editor.data.penerusan?.nama || 'Pejabat'}`}</button>}
                 </div>
               </form>
             )}
@@ -274,13 +277,14 @@ export function DrafSuratPage() {
           <section className="staff-draft-forward-confirm" role="alertdialog" aria-modal="true" aria-labelledby="staff-draft-forward-title" aria-describedby="staff-draft-forward-description">
             <div className="staff-draft-forward-icon"><AlertCircle size={20} /></div>
             <span className="staff-draft-forward-label">KONFIRMASI PENERUSAN</span>
-            <h2 id="staff-draft-forward-title">Teruskan draf ke Kepala Kantor?</h2>
+            <h2 id="staff-draft-forward-title">Teruskan draf ke {editor.data.penerusan?.nama}?</h2>
             <p id="staff-draft-forward-description">
               Draf <strong>{editor.ringkas.no_referensi}</strong> akan masuk ke antrean pemeriksaan. Setelah diteruskan, draf tidak bisa diubah sampai dikembalikan untuk revisi.
             </p>
             <div className="staff-draft-forward-next">
               <span>Tahap berikutnya</span>
-              <strong>Menunggu pemeriksaan Kepala Kantor</strong>
+              <strong>Menunggu {TINDAKAN_TERUSKAN[editor.data.penerusan?.tindakan] || 'pemeriksaan'} {editor.data.penerusan?.nama}</strong>
+              {editor.data.penerusan?.tindakan === 'paraf' && <span>Setelah diparaf, surat ditandatangani {editor.data.penerusan.penandatangan}.</span>}
             </div>
             <div className="staff-draft-forward-actions">
               <button type="button" className="staff-editor-cancel" disabled={Boolean(busy)} onClick={() => setKonfirmasiTeruskan(false)}>Kembali ke Draf</button>

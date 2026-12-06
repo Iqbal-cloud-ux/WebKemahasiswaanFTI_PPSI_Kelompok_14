@@ -59,7 +59,9 @@ dimulai, dan tugas milik pengguna yang sedang bertanya.
 Platform web untuk mendigitalkan layanan surat akademik di Fakultas Teknologi Informasi (FTI)
 Universitas Andalas. Sebelumnya prosesnya terpisah-pisah (Google Form, tanda tangan basah, arsip PDF
 di komputer staf, WhatsApp). Sistem ini menyatukan: pengajuan, unggah berkas, verifikasi, pembuatan
-surat dari template, paraf berjenjang, persetujuan Dekan, kode verifikasi (QR + hash), arsip, dan unduhan.
+surat dari template, persetujuan oleh pejabat penandatangan yang berbeda per jenis surat, kode verifikasi
+(QR + hash), arsip, dan unduhan. Penandatangan tiap jenis surat ada di `docs/alur-status.md`
+("Penandatangan per jenis surat"); tidak semua surat ditandatangani Dekan.
 
 Jenis layanan (surat):
 
@@ -94,7 +96,8 @@ client/   Frontend: Vite + React (JavaScript, bukan TypeScript)
     pages/staf/             StafPortal.jsx (cek akses + rute /staf/...) dan satu file per halaman,
                             termasuk ManajemenAkunPage.jsx (#131)
     pages/galat/            AksesDitolakPage.jsx (403) dan TidakDitemukanPage.jsx (404)
-    pages/pimpinan/         PimpinanPortal.jsx (rute /kepala-kantor/... dan /wakil-dekan/...): antrean paraf,
+    pages/pimpinan/         PimpinanPortal.jsx (rute /kepala-seksi/..., /kepala-kantor/..., /wakil-dekan/...): antrean paraf
+                            atau tanda tangan menurut rantai surat,
                             detail pemeriksaan, riwayat pengesahan + pimpinan.css (juga dipakai halaman Dekan)
     pages/dekan/            DekanPortal.jsx (rute /dekan/...): beranda, antrean keputusan, tinjau surat,
                             riwayat keputusan, log aktivitas (khusus Dekan)
@@ -129,7 +132,8 @@ server/   Backend: Node.js + Express (REST API)
                             pengajuan.status (riwayat + notifikasi + log dalam satu transaksi)
     utils/                  responseHandler.js (format respons), galat.js (GalatAplikasi),
                             transaksi.js (denganTransaksi), semester.js, token.js (buat token login),
-                            statusStudi.js (status akun mahasiswa), nim.js, nomorSurat.js, templateSurat.js
+                            statusStudi.js (status akun mahasiswa), nim.js, nomorSurat.js, templateSurat.js,
+                            rantaiPersetujuan.js (rantai paraf dan penandatangan per surat)
     app.js                  konfigurasi Express (rute, CORS, penanganan galat JSON)
   test/                     tes unit dengan database tiruan: npm test
   database/schema.sql       struktur tabel (tanpa data), diimpor lewat phpMyAdmin
@@ -142,7 +146,8 @@ server/   Backend: Node.js + Express (REST API)
 ```
 
 - Database: **MySQL/MariaDB** (XAMPP). Detail tabel di `docs/data.md`. Nilai `users.role`:
-  `mahasiswa`, `staf`, `kakor` (Kepala Kantor), `wadek1` (Wakil Dekan 1), `dekan`.
+  `mahasiswa`, `staf`, `kakor` (Kepala Kantor), `wadek1` (Wakil Dekan 1), `dekan`, dan `kasi`
+  (Kepala Seksi Umum & Akademik, ditambahkan di migrasi 009).
 - Autentikasi: login dengan NIM/email dan kata sandi; sandi disimpan dalam bentuk hash; sesi/token
   berakhir otomatis bila tidak aktif (usulan 30 menit). `[BELUM FINAL: mekanisme token]`
 - Library tambahan (CSS framework, pembuat PDF, pembuat QR, dll.): cek `client/package.json` dan
@@ -158,15 +163,27 @@ server/   Backend: Node.js + Express (REST API)
 2. Database MySQL berjalan lokal lewat XAMPP (phpMyAdmin); buat database sesuai `DB_NAME` di `.env`.
 3. `npm install` di `server/` dan di `client/`, lalu jalankan keduanya sesuai skrip di `package.json`.
 
-## Lima peran pengguna
+## Peran pengguna
 
-| Peran                                        | Yang boleh dilakukan (ringkas)                                                                                     |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Mahasiswa                                    | Mengajukan layanan, unggah berkas, memantau status, perbaiki dan ajukan ulang, unduh surat miliknya, kelola profil |
-| Staf Akademik (juga bertindak sebagai admin) | Verifikasi berkas, susun draf surat dari template, kelola jenis layanan dan template, arsip, rekap dan laporan     |
-| Kepala Kantor                                | Periksa dan paraf draf surat (tahap pertama), atau kembalikan dengan catatan                                       |
-| Wakil Dekan (Wakil Dekan 1)                  | Periksa dan paraf draf surat (tahap kedua), atau kembalikan dengan catatan                                         |
-| Dekan                                        | Keputusan akhir: setujui (pengesahan elektronik), kembalikan, atau tolak; kelola Pengaturan TTE                    |
+Penandatangan surat berbeda per jenis surat (keputusan rancangan 6 Desember 2026, mengikuti lima contoh
+surat resmi FTI). Tabel di bawah adalah rancangan baru; kode saat ini masih menjalankan alur lama (paraf
+Kepala Kantor, paraf Wakil Dekan 1, lalu keputusan Dekan untuk semua surat) sampai perubahan kode disetujui.
+
+| Peran                                                  | Yang boleh dilakukan (ringkas)                                                                                                                                                                                                                |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Mahasiswa                                              | Mengajukan layanan, unggah berkas, memantau status, perbaiki dan ajukan ulang, unduh surat miliknya, kelola profil. Juga **penandatangan** dokumennya sendiri: Pernyataan Tidak Menerima Beasiswa (bermeterai) dan formulir permohonan Pengunduran Diri, lewat cetak, tanda tangan basah, pindai, unggah |
+| Staf Akademik (juga bertindak sebagai admin)           | Verifikasi berkas, susun draf surat dari template, kelola jenis layanan, template, dan penanda tangan per layanan, arsip, rekap dan laporan                                                                                                  |
+| Kepala Seksi Umum & Akademik (peran `kasi`)            | Menandatangani Surat Keterangan Aktif Kuliah Keperluan Orang Tua a.n. Wakil Dekan I (tanpa paraf), atau kembalikan; kelola Pengaturan TTE miliknya                                                                                              |
+| Kepala Kantor (Kepala Kantor Sekretariat)              | Menandatangani Surat Keterangan Aktif Kuliah Keperluan Pribadi a.n. Wakil Dekan I; memaraf surat yang ditandatangani Wakil Dekan I atau Dekan; kembalikan dengan catatan; kelola Pengaturan TTE miliknya                                   |
+| Wakil Dekan (Wakil Dekan 1)                            | Menandatangani surat Pengunduran Diri a.n. Dekan; "Mengetahui" Pernyataan Tidak Menerima Beasiswa; memaraf surat yang ditandatangani Dekan; kembalikan dengan catatan; kelola Pengaturan TTE miliknya                                     |
+| Dekan                                                  | Menandatangani langsung surat tertentu (dari contoh resmi: Surat Keterangan Lulus) setelah paraf Kepala Kantor dan Wakil Dekan I, atau kembalikan/tolak; satu-satunya yang membaca Log Aktivitas; kelola Pengaturan TTE miliknya            |
+
+Aturan paraf (6 Desember 2026): surat diparaf berurutan oleh pejabat dalam rantai Kepala Kantor -> Wakil
+Dekan I -> Dekan yang berada di bawah penandatangannya, lalu ditandatangani penandatangan. Kepala Seksi Umum
+& Akademik tidak masuk rantai paraf. Hanya penandatangan yang boleh menolak; pemaraf hanya
+memaraf atau mengembalikan. Penandatangan Permohonan Penyesuaian UKT, Pengembalian UKT, dan Pendaftaran
+Wisuda/Kliring Fakultas belum punya contoh surat: `[BELUM FINAL]`, diatur Staf Akademik per layanan. Nama dan
+NIP pejabat disimpan sebagai data di aplikasi (tabel `penanda_tangan`), tidak ditulis di kode atau dokumen.
 
 Aturan akses: setiap pengguna hanya melihat dan mengubah data sesuai perannya (RBAC). Mahasiswa A
 tidak boleh melihat pengajuan, berkas, atau surat Mahasiswa B, baik lewat menu maupun URL langsung.
@@ -180,15 +197,21 @@ Pengguna tanpa login selalu diarahkan ke halaman login. Penolakan akses memakai 
    publik; unduhan harus melewati pemeriksaan hak akses, dan pembukaan berkas dicatat di log.
 2. **Status pengajuan** hanya boleh berpindah mengikuti aturan di `docs/alur-status.md`. Setiap
    perpindahan wajib mencatat satu baris `Riwayat_Status` dan memicu `Notifikasi` ke mahasiswa.
-3. **Kode verifikasi surat:** setelah Dekan setuju, sistem menghitung hash SHA-256 isi surat,
+3. **Kode verifikasi surat:** setelah pejabat penandatangan surat itu menyetujui (bukan selalu Dekan;
+   lihat `docs/alur-status.md`), sistem menghitung hash SHA-256 isi surat,
    membuat QR yang memuat nomor surat dan hash, lalu menempelkannya di PDF final. Halaman verifikasi
    publik (tanpa login) memeriksa keaslian surat dan hanya menampilkan nomor, jenis, tanggal, dan
    status, tanpa data pribadi berlebih.
 4. **Jangan menyatakan surat "bertanda tangan elektronik tersertifikasi" atau "berkekuatan hukum"**
    di teks mana pun, kecuali FTI/Unand sudah mengonfirmasi mekanismenya. Sebelum itu, tampilkan
-   sebagai "persetujuan elektronik beserta kode verifikasi". Penyedia pengesahan dipilih Dekan di
-   Pengaturan TTE: _Internal Engine_ atau _External BSrE API_. Kunci rahasia penyedia disimpan
-   terenkripsi dan tidak pernah ditampilkan kembali.
+   sebagai "persetujuan elektronik beserta kode verifikasi". Ini berlaku juga untuk "Mengetahui"
+   Wakil Dekan I pada Pernyataan Tidak Menerima Beasiswa (usulan kalimat: "Diketahui melalui persetujuan
+   elektronik beserta kode verifikasi."). QR ditempel di bagian tanda tangan pejabat penandatangan. Penyedia
+   pengesahan (_Internal Engine_ atau _External BSrE API_) dipilih di Pengaturan TTE; rancangan baru
+   (6 Desember 2026): setiap pejabat penandatangan mengelola Pengaturan TTE miliknya sendiri, sedangkan
+   kode saat ini masih satu pengaturan yang dikelola Dekan. Kunci rahasia penyedia
+   disimpan terenkripsi dan tidak pernah ditampilkan kembali. Tanda tangan dan stempel asli dari surat
+   contoh tidak boleh disalin ke repositori.
 5. **Log aktivitas tidak bisa diubah atau dihapus** lewat antarmuka pengguna (login, pembukaan
    dokumen, paraf, keputusan, penerbitan, unduhan surat, perubahan pengaturan TTE).
 6. **Performa (target):** halaman utama dimuat 3 detik atau kurang pada 95% permintaan (50 pengguna
@@ -209,7 +232,8 @@ Pengguna tanpa login selalu diarahkan ke halaman login. Penolakan akses memakai 
 ## Peta dokumentasi
 
 - `docs/alur-layar.md`: layar demi layar per peran, tombol, dan tujuan perpindahannya.
-- `docs/alur-status.md`: status pengajuan, aturan perpindahan, siapa yang boleh, efek samping.
+- `docs/alur-status.md`: penandatangan per jenis surat, status pengajuan, aturan perpindahan, siapa yang
+  boleh, efek samping, alur khusus Pernyataan Beasiswa dan Pengunduran Diri, pola nomor surat.
 - `docs/data.md`: tabel database, kolom, dan relasi.
 - `docs/persyaratan-layanan.md`: tujuh layanan (delapan jenis layanan di sistem) dan dokumen yang
   diwajibkan untuk tiap layanan.
@@ -220,6 +244,21 @@ Pengguna tanpa login selalu diarahkan ke halaman login. Penolakan akses memakai 
 - Mekanisme TTE sungguhan (Internal Engine atau BSrE) dan masa retensi arsip.
 - Status "S1 reguler" untuk Permohonan Penyesuaian UKT belum disimpan di database (saat ini hanya
   jenjang S1 yang diperiksa).
+- Penandatangan per jenis surat (rincian di `docs/alur-status.md`). Masih terbuka: penandatangan layanan
+  Penyesuaian UKT, Pengembalian UKT, dan Kliring/Wisuda (belum ada contoh); kalimat "Mengetahui" di surat terbit (usulan); arti baris "Tanggal" di Surat Keterangan Lulus
+  (dugaan: tanggal yudisium); pindah mahasiswa lewat alasan di formulir Pengunduran Diri (usulan); dan arti
+  kode pada nomor surat.
+  Sudah diputuskan (6 Desember 2026): Kepala Kantor = Kepala Kantor Sekretariat; peran baru `kasi` (Kepala
+  Seksi Umum & Akademik, migrasi 009) di luar rantai paraf; hanya penandatangan yang boleh menolak; satu status tunggu per peran
+  (tambah `pending_kasi`); paraf berurutan sampai sebelum penandatangan; Log Aktivitas tetap khusus Dekan;
+  Pengaturan TTE milik setiap pejabat penandatangan; tanda tangan mahasiswa lewat cetak, tanda tangan basah,
+  (meterai), pindai, unggah; QR di bagian tanda tangan pejabat, dan posisinya bisa digeser pejabat
+  penandatangan di pratinjau sebelum menyetujui; formulir permohonan Pengunduran Diri disediakan sistem
+  (semua kolom diisi mahasiswa, pilihan alasan sama persis dengan formulir resmi) dan digabung ke PDF final
+  sebagai lampiran; penutup Pernyataan Beasiswa memakai "surat pernyataan" (bukan "surat rekomendasi");
+  pola nomor surat dari contoh resmi dipakai sekarang.
+  Folder `template-resmi/` (contoh surat resmi dan formulir permohonan Pengunduran Diri) sengaja tidak masuk
+  Git; jangan menyalin isinya (nama, NIP, tanda tangan, stempel, data mahasiswa) ke file yang dilacak Git.
 Sudah diputuskan (24 November 2026): pemetaan status di `docs/alur-status.md` (ENUM database ke label
 antarmuka) dan penyimpanan status draf di `surat_resmi.status_draf` (migrasi 002).
 Pembuat PDF memakai **PDFKit** (pembuat QR: `qrcode`).

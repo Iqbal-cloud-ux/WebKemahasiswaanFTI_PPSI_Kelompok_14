@@ -199,7 +199,7 @@ export function PengajuanPage({ user, layanan, initialLayananId = null, onCancel
                 <label htmlFor="purpose">Keperluan Surat *</label>
                 <textarea id="purpose" maxLength={500} value={keperluan} onChange={(event) => setKeperluan(event.target.value)} placeholder="Contoh: pengajuan Beasiswa ABC Tahun 2026" />
               </>}
-            {daftarIsian.length > 0 && <p className="muted-copy">Data berikut dicetak di surat. Isi sesuai dokumen pendukung; Staf Akademik akan memeriksanya.</p>}
+            {daftarIsian.length > 0 && <p className="muted-copy">Isi data berikut sesuai dokumen pendukung; Staf Akademik akan memeriksanya.</p>}
             {daftarIsian.map((item) => (
               <div key={item.nama}>
                 <label htmlFor={`isian-${item.nama}`}>{item.label}{item.wajib !== false ? ' *' : ''}</label>

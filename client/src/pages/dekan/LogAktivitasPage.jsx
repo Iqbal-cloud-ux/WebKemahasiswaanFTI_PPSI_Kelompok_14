@@ -44,8 +44,8 @@ const LABEL_AKSI = {
   ubah_pengaturan_tte: 'Ubah pengaturan TTE',
 }
 const labelAksi = (aksi) => LABEL_AKSI[aksi] || aksi
-const PERAN = ['mahasiswa', 'staf', 'kakor', 'wadek1', 'dekan']
-const labelPeran = (role) => (role === 'wadek1' ? 'Wakil Dekan 1' : ROLE_LABELS[normalizeRole(role)] || role)
+const PERAN = ['mahasiswa', 'staf', 'kasi', 'kakor', 'wadek1', 'dekan']
+const labelPeran = (role) => ROLE_LABELS[normalizeRole(role)] || role
 const FILTER_KOSONG = { cari: '', peran: '', aksi: '', mulai: '', sampai: '' }
 const AWAL = { log: [], total: 0, halaman: 1, per_halaman: 25, daftar_aksi: [] }
 

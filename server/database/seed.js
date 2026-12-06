@@ -1,5 +1,5 @@
 // Seed data awal untuk pengembangan dan pengujian: 8 jenis layanan, syaratnya, satu template per
-// layanan, penanda tangan uji, dan akun uji untuk 5 peran. Jalankan dari folder server: npm run seed
+// layanan, penanda tangan uji, dan akun uji untuk 6 peran. Jalankan dari folder server: npm run seed
 //
 // - Semua data akun PALSU (nama, NIM/NIP, email @contoh.test). Jangan ganti dengan data asli mahasiswa.
 // - Kata sandi akun uji diambil dari SEED_PASSWORD di server/.env, tidak pernah ditulis di repo.
@@ -59,6 +59,8 @@ const LAYANAN = [
     syarat: [
       ['Surat pernyataan bermeterai yang sudah ditandatangani (hasil pindai)', 1, 'pdf'],
     ],
+    // Mahasiswa yang menandatangani; Wakil Dekan I hanya "Mengetahui" (migrasi 009, docs/alur-status.md).
+    jenisTtd: 'mengetahui',
     // Template: database/templateResmi.js
   },
   {
@@ -90,7 +92,11 @@ const LAYANAN = [
     kode: 'UNDUR-DIRI',
     nama: 'Pengunduran Diri atau Pindah Mahasiswa',
     deskripsi: 'Permohonan pengunduran diri sebagai mahasiswa Fakultas Teknologi Informasi.',
-    syarat: [],
+    // Lampiran surat dinas: formulir permohonan resmi FTI yang ditandatangani mahasiswa, Ketua Departemen
+    // (Mengetahui), dan Orang Tua/Wali, lalu dipindai (keputusan 6 Desember 2026, docs/persyaratan-layanan.md).
+    syarat: [
+      ['Surat permohonan pengunduran diri yang sudah ditandatangani (hasil pindai)', 1, 'pdf'],
+    ],
     // Template: database/templateResmi.js (surat pengantar fakultas kepada Wakil Rektor I)
   },
   {
@@ -108,6 +114,7 @@ const LAYANAN = [
 
 // Penanda tangan uji (PALSU, migrasi 004). Nama dan NIP bukan pejabat sungguhan; staf mengganti dengan
 // data pejabat yang berlaku lewat aplikasi. NIP berawalan 99 agar tidak sama dengan nomor asli.
+// Kunci objek = peran akun yang menyetujui surat atas jabatan itu (penanda_tangan.peran, migrasi 009).
 const PENANDA_TANGAN = {
   kakor: { nama: 'Pejabat Uji Kepala Kantor, S.Kom', nip: '990000000000000101', pangkat_golongan: 'Penata Tk. I / III/d', jabatan: 'Kepala Kantor Sekretariat' },
   kasi: { nama: 'Pejabat Uji Kepala Seksi, S.E., M.M.', nip: '990000000000000102', pangkat_golongan: 'Penata Tk. I / III/d', jabatan: 'Kepala Seksi Umum & Akademik' },
@@ -136,13 +143,23 @@ const AKUN = [
   { identifier: '1811599004', nama: 'Mahasiswa Uji Lewat Masa Studi', email: 'mahasiswa4@contoh.test', role: 'mahasiswa', prodi: 'Sistem Informasi', jenjang: 'S1', angkatan: 2018, no_hp: '080000000004', is_active: 1 },
   { identifier: '990000000000000001', nama: 'Staf Akademik Uji', email: 'staf@contoh.test', role: 'staf', is_active: 1 },
   { identifier: '990000000000000005', nama: 'Staf Akademik Uji Pintasan', email: 'staf-pintasan@contoh.test', role: 'staf', is_active: 1 },
+  { identifier: '990000000000000006', nama: 'Kepala Seksi Umum dan Akademik Uji', email: 'kasi@contoh.test', role: 'kasi', is_active: 1 },
   { identifier: '990000000000000002', nama: 'Kepala Kantor Uji', email: 'kakor@contoh.test', role: 'kakor', is_active: 1 },
   { identifier: '990000000000000003', nama: 'Wakil Dekan 1 Uji', email: 'wadek1@contoh.test', role: 'wadek1', is_active: 1 },
   { identifier: '990000000000000004', nama: 'Dekan Uji', email: 'dekan@contoh.test', role: 'dekan', is_active: 1 },
 ];
 
-// Seed butuh kolom dari migrasi 002 sampai 005; beri pesan jelas bila belum dijalankan.
+// Seed butuh kolom dari migrasi 002 sampai 005 dan 009; beri pesan jelas bila belum dijalankan.
 const pastikanMigrasi = async (conn) => {
+  const [kolom009] = await conn.query(
+    `SELECT COLUMN_NAME FROM information_schema.COLUMNS
+     WHERE TABLE_SCHEMA = DATABASE()
+       AND ((TABLE_NAME = 'penanda_tangan' AND COLUMN_NAME = 'peran')
+         OR (TABLE_NAME = 'jenis_layanan' AND COLUMN_NAME = 'jenis_ttd'))`
+  );
+  if (kolom009.length < 2) {
+    throw new Error('Kolom penanda_tangan.peran dan jenis_layanan.jenis_ttd belum ada. Jalankan migrasi 009 lebih dulu.');
+  }
   const [kolomNomor] = await conn.query(
     `SELECT COLUMN_NAME FROM information_schema.COLUMNS
      WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'template_surat' AND COLUMN_NAME = 'format_nomor'`
@@ -171,8 +188,8 @@ const seedLayanan = async (conn) => {
 
   for (const layanan of LAYANAN) {
     const [hasil] = await conn.query(
-      'INSERT IGNORE INTO jenis_layanan (kode_layanan, nama_layanan, deskripsi, is_active) VALUES (?, ?, ?, 1)',
-      [layanan.kode, layanan.nama, layanan.deskripsi]
+      'INSERT IGNORE INTO jenis_layanan (kode_layanan, nama_layanan, deskripsi, is_active, jenis_ttd) VALUES (?, ?, ?, 1, ?)',
+      [layanan.kode, layanan.nama, layanan.deskripsi, layanan.jenisTtd || 'menandatangani']
     );
     layananBaru += hasil.affectedRows;
     const [[{ id }]] = await conn.query('SELECT id FROM jenis_layanan WHERE kode_layanan = ?', [layanan.kode]);
@@ -211,10 +228,12 @@ const seedPenandaTangan = async (conn) => {
   const idTtd = {};
   for (const [kunci, pt] of Object.entries(PENANDA_TANGAN)) {
     const [hasil] = await conn.query(
-      'INSERT IGNORE INTO penanda_tangan (nama, nip, pangkat_golongan, jabatan) VALUES (?, ?, ?, ?)',
-      [pt.nama, pt.nip, pt.pangkat_golongan, pt.jabatan]
+      'INSERT IGNORE INTO penanda_tangan (nama, nip, pangkat_golongan, jabatan, peran) VALUES (?, ?, ?, ?, ?)',
+      [pt.nama, pt.nip, pt.pangkat_golongan, pt.jabatan, kunci]
     );
     baru += hasil.affectedRows;
+    // Penanda tangan uji dari seed lama belum punya peran; isi hanya bila masih kosong.
+    await conn.query('UPDATE penanda_tangan SET peran = ? WHERE nip = ? AND peran IS NULL', [kunci, pt.nip]);
     const [[{ id }]] = await conn.query('SELECT id FROM penanda_tangan WHERE nip = ?', [pt.nip]);
     idTtd[kunci] = id;
   }

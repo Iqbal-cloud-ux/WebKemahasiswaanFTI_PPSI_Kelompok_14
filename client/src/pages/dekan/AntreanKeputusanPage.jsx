@@ -19,7 +19,7 @@ export function AntreanKeputusanPage({ onTinjau, pesan }) {
   return (
     <>
       <div className="staff-breadcrumb">Layanan Kemahasiswaan FTI <span>/</span> Menunggu Keputusan</div>
-      <div className="staff-dashboard-heading"><h1>Menunggu Keputusan</h1><p>Tinjau surat yang telah diparaf Kepala Kantor dan Wakil Dekan 1, lalu setujui, kembalikan, atau tolak.</p></div>
+      <div className="staff-dashboard-heading"><h1>Menunggu Keputusan</h1><p>Tinjau surat yang Anda tandatangani (misalnya Surat Keterangan Lulus) setelah diparaf Kepala Kantor dan Wakil Dekan I, lalu setujui, kembalikan, atau tolak.</p></div>
 
       {notice && <div className="staff-notice success" role="status"><CheckCircle2 size={16} /><span>{notice}</span><button type="button" className="pimpinan-tutup" onClick={() => setNotice('')} aria-label="Tutup pesan"><X size={15} /></button></div>}
       {antrean.status === 'galat' && <div className="staff-notice error" role="alert"><AlertCircle size={16} /><span>{antrean.pesan}</span></div>}

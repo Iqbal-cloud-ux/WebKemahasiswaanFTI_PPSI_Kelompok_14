@@ -153,6 +153,7 @@ const simpanTemplate = (id, input, aktor) => {
     throw new GalatAplikasi(`Variabel tidak dikenal: ${asing.map((v) => `{{${v}}}`).join(', ')}. Gunakan variabel yang tersedia`, 400);
   }
   const formatNomor = validasiFormatNomor(input.format_nomor);
+  const penunjukan = input.penandatangan === undefined ? null : validasiPenunjukan(input.penandatangan);
   return denganTransaksi(async (conn) => {
     const [[layanan]] = await conn.query('SELECT kode_layanan FROM jenis_layanan WHERE id = ?', [id]);
     if (!layanan) throw new GalatAplikasi('Layanan tidak ditemukan', 404);
@@ -163,8 +164,40 @@ const simpanTemplate = (id, input, aktor) => {
       [id, header || null, body, footer || null, formatNomor]
     );
     await log(conn, aktor, 'ubah_template', `Mengubah template surat layanan ${layanan.kode_layanan}`);
+    if (penunjukan) await simpanPenunjukan(conn, id, layanan.kode_layanan, penunjukan, aktor);
     return { id };
   });
+};
+
+// Penunjukan penanda tangan per layanan (docs/alur-status.md "Penandatangan per jenis surat"):
+// pejabat (penanda_tangan_id, boleh kosong), tulisan "a.n." (boleh kosong), dan jenis tanda tangan.
+const JENIS_TTD = ['menandatangani', 'mengetahui'];
+const validasiPenunjukan = (input) => {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) throw new GalatAplikasi('Format penanda tangan tidak valid', 400);
+  const idPejabat = input.penanda_tangan_id === null || input.penanda_tangan_id === '' ? null : Number(input.penanda_tangan_id);
+  if (idPejabat !== null && (!Number.isInteger(idPejabat) || idPejabat <= 0)) throw new GalatAplikasi('Penanda tangan tidak valid', 400);
+  const atasNama = teks(input.atas_nama);
+  if (atasNama.length > 150) throw new GalatAplikasi('Tulisan "atas nama" maksimal 150 karakter', 400);
+  const jenisTtd = input.jenis_ttd || 'menandatangani';
+  if (!JENIS_TTD.includes(jenisTtd)) throw new GalatAplikasi('Jenis tanda tangan harus Menandatangani atau Mengetahui', 400);
+  return { idPejabat, atasNama: atasNama || null, jenisTtd };
+};
+
+// Draf yang sudah disimpan tetap memakai salinan penanda tangan lamanya sampai disimpan ulang (surat_resmi.penanda_tangan).
+const simpanPenunjukan = async (conn, id, kode, { idPejabat, atasNama, jenisTtd }, aktor) => {
+  let pejabat = null;
+  if (idPejabat !== null) {
+    [[pejabat]] = await conn.query('SELECT id, jabatan, peran FROM penanda_tangan WHERE id = ? AND is_active = 1', [idPejabat]);
+    if (!pejabat) throw new GalatAplikasi('Penanda tangan tidak ditemukan atau sudah nonaktif', 404);
+    if (!pejabat.peran) {
+      throw new GalatAplikasi(`Penanda tangan ${pejabat.jabatan} belum punya peran persetujuan, sehingga surat tidak bisa diteruskan. Pilih penanda tangan lain`, 400);
+    }
+  }
+  await conn.query(
+    'UPDATE jenis_layanan SET penanda_tangan_id = ?, atas_nama = ?, jenis_ttd = ? WHERE id = ?',
+    [idPejabat, atasNama, jenisTtd, id]
+  );
+  await log(conn, aktor, 'ubah_penanda_tangan', `Penanda tangan layanan ${kode}: ${pejabat ? pejabat.jabatan : 'belum ditunjuk'}${atasNama ? ` (${atasNama})` : ''}, ${jenisTtd}`);
 };
 
 // Nomor urut surat terakhir tahun berjalan (satu urutan untuk semua surat). Surat berikutnya memakai nomor ini + 1.

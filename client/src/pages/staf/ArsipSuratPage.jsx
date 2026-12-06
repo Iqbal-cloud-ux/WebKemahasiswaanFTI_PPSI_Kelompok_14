@@ -119,7 +119,7 @@ export function ArsipSuratPage() {
       <div className="staff-archives-heading">
         <div className="staff-breadcrumb">Layanan Kemahasiswaan FTI <span>/</span> Arsip Surat</div>
         <h1>Arsip Surat</h1>
-        <p>Surat yang telah diterbitkan setelah persetujuan Dekan.</p>
+        <p>Surat yang telah diterbitkan setelah disetujui penandatangannya.</p>
       </div>
 
       {(notice || downloadError) && (

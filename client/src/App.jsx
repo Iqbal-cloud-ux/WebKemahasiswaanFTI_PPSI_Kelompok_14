@@ -12,8 +12,8 @@ import { StafPortal } from './pages/staf/StafPortal.jsx'
 import { VerifikasiSuratPage } from './pages/verifikasi/VerifikasiSuratPage.jsx'
 import { ROLE_ROUTES, homeRouteFor, normalizeRole } from './utils/roles.js'
 
-// Kepala Kantor dan Wakil Dekan 1 memakai portal pimpinan yang sama (#89).
-const PERAN_PIMPINAN = ['kepala-kantor', 'wakil-dekan']
+// Kepala Seksi Umum & Akademik, Kepala Kantor, dan Wakil Dekan I memakai portal pimpinan yang sama (#89).
+const PERAN_PIMPINAN = ['kepala-seksi', 'kepala-kantor', 'wakil-dekan']
 
 // App hanya mendaftarkan rute. Setiap kelompok rute dijaga PenjagaPeran (#58):
 // belum login -> Login, peran lain -> 403. Halaman tiap peran ada di pages/<peran>/.

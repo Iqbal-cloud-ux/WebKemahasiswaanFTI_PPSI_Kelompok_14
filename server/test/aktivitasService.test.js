@@ -21,10 +21,13 @@ test('setiap perpindahan status punya judul yang mudah dibaca', () => {
   assert.equal(judul('pending_wadek1', 'diverifikasi'), 'Draf PGJ-2026-00001 dikembalikan untuk revisi');
   assert.equal(judul('diverifikasi', 'pending_kakor'), 'Draf PGJ-2026-00001 diteruskan ke Kepala Kantor');
   assert.equal(judul('pending_kakor', 'pending_wadek1'), 'Draf PGJ-2026-00001 diparaf Kepala Kantor');
-  assert.equal(judul('pending_wadek1', 'pending_dekan'), 'Draf PGJ-2026-00001 diparaf Wakil Dekan 1');
+  assert.equal(judul('pending_wadek1', 'pending_dekan'), 'Draf PGJ-2026-00001 diparaf Wakil Dekan I');
   assert.equal(judul('pending_dekan', 'disetujui'), 'Surat PGJ-2026-00001 diterbitkan');
   assert.equal(judul('pending_dekan', 'ditolak'), 'Pengajuan PGJ-2026-00001 ditolak Dekan');
   assert.equal(judul('diajukan', 'ditolak'), 'Pengajuan PGJ-2026-00001 ditolak');
+  // Rantai penandatangan per surat: Kepala Seksi dan penolakan oleh penandatangan selain Dekan.
+  assert.equal(judul('diverifikasi', 'pending_kasi'), 'Draf PGJ-2026-00001 diteruskan ke Kepala Seksi Umum & Akademik');
+  assert.equal(judul('pending_kasi', 'ditolak'), 'Pengajuan PGJ-2026-00001 ditolak Kepala Seksi Umum & Akademik');
 });
 
 test('keterangan memuat pelaku, layanan, dan catatan yang dipotong', async () => {

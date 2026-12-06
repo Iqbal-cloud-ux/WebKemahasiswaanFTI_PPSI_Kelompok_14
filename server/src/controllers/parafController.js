@@ -46,15 +46,22 @@ const keputusan = (jalankan, pesan, konteks) => async (req, res) => {
       catatan: req.body.catatan,
       ipAddress: req.ip,
     });
-    return sendSuccess(res, pesan, hasil);
+    return sendSuccess(res, typeof pesan === 'function' ? pesan(hasil) : pesan, hasil);
   } catch (error) {
     return tanganiGalat(res, error, konteks);
   }
 };
 
 // POST /api/paraf/:pengajuanId/setujui  { catatan? }
-const setujui = keputusan(parafService.setujui, 'Draf diparaf dan diteruskan ke tahap berikutnya', 'Setujui Paraf');
+// Pemaraf: draf diteruskan; penandatangan: surat terbit (hasil.tindakan = 'paraf' atau 'terbit').
+const setujui = keputusan(
+  parafService.setujui,
+  (hasil) => (hasil.tindakan === 'terbit' ? 'Surat disetujui dan berhasil diterbitkan' : 'Draf diparaf dan diteruskan ke tahap berikutnya'),
+  'Setujui Paraf'
+);
 // POST /api/paraf/:pengajuanId/kembalikan  { catatan }
 const kembalikan = keputusan(parafService.kembalikan, 'Draf dikembalikan ke Staf Akademik untuk direvisi', 'Kembalikan Draf');
+// POST /api/paraf/:pengajuanId/tolak  { catatan } (hanya penandatangan surat)
+const tolak = keputusan(parafService.tolak, 'Pengajuan ditolak', 'Tolak Pengajuan');
 
-module.exports = { antrean, riwayat, detail, setujui, kembalikan };
+module.exports = { antrean, riwayat, detail, setujui, kembalikan, tolak };

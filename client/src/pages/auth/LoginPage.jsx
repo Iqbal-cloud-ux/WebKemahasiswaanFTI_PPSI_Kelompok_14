@@ -8,8 +8,9 @@ const LOGIN_PINTASAN = import.meta.env.DEV
 const PERAN_UJI = [
   { role: 'mahasiswa', label: 'Mahasiswa' },
   { role: 'staf', label: 'Staf Akademik' },
+  { role: 'kasi', label: 'Kepala Seksi' },
   { role: 'kakor', label: 'Kepala Kantor' },
-  { role: 'wadek1', label: 'Wakil Dekan 1' },
+  { role: 'wadek1', label: 'Wakil Dekan I' },
   { role: 'dekan', label: 'Dekan' },
 ]
 
