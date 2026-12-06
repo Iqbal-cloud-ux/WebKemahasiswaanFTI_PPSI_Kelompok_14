@@ -5,7 +5,7 @@ import { acceptUntuk, periksaBerkas, teksTipe, ukuranTampil } from '../../utils/
 import { StatusMuat } from './BerandaMahasiswaPage.jsx'
 import { tandaiSalah } from '../../utils/validasiForm.js'
 import { InputIsian } from '../../components/InputIsian.jsx'
-import { tampilIsian } from '../../utils/isian.js'
+import { fokusKolom, periksaIsian, pesanIsian, tampilIsian } from '../../utils/isian.js'
 
 const LANGKAH = ['Pilih Layanan', 'Isi Formulir & Unggah Dokumen', 'Tinjau & Kirim']
 
@@ -28,6 +28,8 @@ export function PengajuanPage({ user, layanan, initialLayananId = null, onCancel
   const [error, setError] = useState('')
   const [result, setResult] = useState(null)
   const [tandaiKurang, setTandaiKurang] = useState(false) // kotak dokumen wajib yang kosong diberi warna merah
+  const [galatIsian, setGalatIsian] = useState({}) // nama isian -> pesan di bawah kolom
+  const [galatKeperluan, setGalatKeperluan] = useState('')
 
   const selected = layanan.data.find((item) => item.id === selectedId)
   const selectedAllowed = selected && selected.kelayakan?.boleh !== false
@@ -38,7 +40,34 @@ export function PengajuanPage({ user, layanan, initialLayananId = null, onCancel
   // Layanan dengan keperluan tetap (misalnya Aktif Kuliah Orang Tua) tidak menampilkan kolom Keperluan.
   const keperluanTetap = selected?.keperluan_tetap || null
   const daftarIsian = selected?.isian || []
-  const isianKosong = daftarIsian.filter((item) => item.wajib !== false && !(isian[item.nama] || '').trim())
+
+  // Memeriksa Keperluan (bila diminta) dan isian tambahan. Kolom yang belum benar diberi pesan di bawahnya,
+  // lalu layar digulir ke kolom pertama. Mengembalikan true bila semuanya sudah benar.
+  const periksaFormulir = (denganKeperluan) => {
+    const pesanKeperluan = denganKeperluan && !keperluanTetap && !keperluan.trim() ? 'Keperluan surat wajib diisi.' : ''
+    const hasil = periksaIsian(daftarIsian, isian)
+    setGalatKeperluan(pesanKeperluan)
+    setGalatIsian(hasil)
+    const isianPertama = daftarIsian.find((item) => hasil[item.nama])
+    const pertama = pesanKeperluan ? 'purpose' : isianPertama && `isian-${isianPertama.nama}`
+    if (!pertama) return true
+    setError('')
+    fokusKolom(pertama)
+    return false
+  }
+
+  // Saat kolom yang sudah bermasalah diubah, pesannya diperbarui atau dihapus bila isinya sudah benar.
+  const ubahIsian = (item) => (nilai) => {
+    setIsian((current) => ({ ...current, [item.nama]: nilai }))
+    if (!galatIsian[item.nama]) return
+    setGalatIsian((current) => {
+      const next = { ...current }
+      const pesan = pesanIsian(item, nilai)
+      if (pesan) next[item.nama] = pesan
+      else delete next[item.nama]
+      return next
+    })
+  }
 
   const chooseFile = (item, file) => {
     if (!file) return
@@ -68,6 +97,8 @@ export function PengajuanPage({ user, layanan, initialLayananId = null, onCancel
       setFileErrors({})
       setIsian({})
       setTandaiKurang(false)
+      setGalatIsian({})
+      setGalatKeperluan('')
     }
     setSelectedId(item.id)
     setError('')
@@ -77,13 +108,8 @@ export function PengajuanPage({ user, layanan, initialLayananId = null, onCancel
   // Langkah 2 tidak menonaktifkan tombol Lanjut, agar mahasiswa mendapat pesan apa yang masih kurang.
   const canContinue = Boolean(selectedAllowed)
   const goNext = () => {
-    // Kolom kosong cukup ditandai merah dan difokuskan; dokumen yang kurang tetap disebutkan namanya.
-    if (step === 2 && !keperluanTetap && !keperluan.trim()) { setError(''); return tandaiSalah(document.getElementById('purpose')) }
-    if (step === 2 && isianKosong.length > 0) {
-      setError('')
-      isianKosong.forEach((item, index) => tandaiSalah(document.getElementById(`isian-${item.nama}`), index === 0))
-      return
-    }
+    // Kolom yang belum benar diberi pesan di bawahnya; dokumen yang kurang tetap disebutkan namanya.
+    if (step === 2 && !periksaFormulir(true)) return
     if (step === 2 && missingRequired.length > 0) {
       setTandaiKurang(true)
       document.getElementById(`syarat-${missingRequired[0].id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
@@ -96,11 +122,7 @@ export function PengajuanPage({ user, layanan, initialLayananId = null, onCancel
   // Layanan dengan formulir unduhan (Tidak Menerima Beasiswa, Pengunduran Diri): formulir dibuat server dari data
   // profil dan isian di atas, lalu dicetak, ditandatangani (dan diberi meterai bila diminta), dipindai, dan diunggah.
   const unduhFormulir = async () => {
-    if (isianKosong.length > 0) {
-      setError('')
-      isianKosong.forEach((item, index) => tandaiSalah(document.getElementById(`isian-${item.nama}`), index === 0))
-      return
-    }
+    if (!periksaFormulir(false)) return
     setMengunduh(true)
     setError('')
     try {
@@ -197,13 +219,14 @@ export function PengajuanPage({ user, layanan, initialLayananId = null, onCancel
               ? <p className="muted-copy">Keperluan: {keperluanTetap}</p>
               : <>
                 <label htmlFor="purpose">Keperluan Surat *</label>
-                <textarea id="purpose" maxLength={500} value={keperluan} onChange={(event) => setKeperluan(event.target.value)} placeholder="Contoh: pengajuan Beasiswa ABC Tahun 2026" />
+                <textarea id="purpose" maxLength={500} value={keperluan} onChange={(event) => { setKeperluan(event.target.value); if (event.target.value.trim()) setGalatKeperluan('') }} placeholder="Contoh: pengajuan Beasiswa ABC Tahun 2026" aria-invalid={galatKeperluan ? true : undefined} aria-describedby={galatKeperluan ? 'purpose-galat' : undefined} />
+                {galatKeperluan && <small id="purpose-galat" className="isian-galat" role="alert">{galatKeperluan}</small>}
               </>}
             {daftarIsian.length > 0 && <p className="muted-copy">Isi data berikut sesuai dokumen pendukung; Staf Akademik akan memeriksanya.</p>}
             {daftarIsian.map((item) => (
               <div key={item.nama}>
                 <label htmlFor={`isian-${item.nama}`}>{item.label}{item.wajib !== false ? ' *' : ''}</label>
-                <InputIsian item={item} id={`isian-${item.nama}`} value={isian[item.nama] || ''} onChange={(nilai) => setIsian((current) => ({ ...current, [item.nama]: nilai }))} />
+                <InputIsian item={item} id={`isian-${item.nama}`} value={isian[item.nama] || ''} onChange={ubahIsian(item)} galat={galatIsian[item.nama]} />
               </div>
             ))}
             <label htmlFor="phone">Nomor Telepon/WhatsApp</label>

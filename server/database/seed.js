@@ -15,7 +15,8 @@ const { TEMPLATE_RESMI } = require('./templateResmi');
 const TIPE_FILE = 'pdf,jpg,png';
 
 // Kepala dan kaki surat bawaan dipakai bersama dengan server (src/utils/templateSurat.js).
-const pembuka = (judul) => `${judul}\nNomor: {{no_surat}}\n\nDekan Fakultas Teknologi Informasi Universitas Andalas dengan ini menerangkan bahwa:\n\nNama: {{nama}}\nNIM: {{nim}}\nProgram Studi: {{prodi}}\n\n`;
+// Pembuka isi bawaan layanan tanpa contoh surat resmi; jabatan dari penanda tangan layanan (templateSurat.js KAKI_SURAT).
+const pembuka = (judul) => `${judul}\nNomor: {{no_surat}}\n\nYang bertanda tangan di bawah ini, {{ttd_jabatan}} Fakultas Teknologi Informasi Universitas Andalas, menerangkan bahwa:\n\nNama: {{nama}}\nNIM: {{nim}}\nProgram Studi: {{prodi}}\n\n`;
 
 const LAYANAN = [
   {

@@ -3,8 +3,8 @@ import { useParams } from 'react-router-dom'
 import { AlertCircle, CheckCircle2, ChevronRight, Upload } from 'lucide-react'
 import { ajukanUlangRequest, bacaHasil, detailPengajuanRequest } from '../../services/api.js'
 import { acceptUntuk, periksaBerkas, ukuranTampil } from '../../utils/berkas.js'
-import { tandaiSalah } from '../../utils/validasiForm.js'
 import { InputIsian } from '../../components/InputIsian.jsx'
+import { fokusKolom, periksaIsian, pesanIsian } from '../../utils/isian.js'
 
 // Perbaiki dan ajukan ulang (#77): mahasiswa membaca catatan staf, mengganti berkas yang Tidak Sesuai
 // (berkas lain boleh ikut diganti), lalu mengajukan ulang. Status kembali ke Diajukan.
@@ -19,6 +19,8 @@ export function PerbaikanPage({ onSelesai, onOpenHistory }) {
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
   const [result, setResult] = useState(null)
+  const [galatIsian, setGalatIsian] = useState({}) // nama isian -> pesan di bawah kolom
+  const [galatKeperluan, setGalatKeperluan] = useState('')
 
   useEffect(() => {
     let aktif = true
@@ -81,16 +83,33 @@ export function PerbaikanPage({ onSelesai, onOpenHistory }) {
   }
 
   const daftarIsian = data.isian || []
-  const isianKosong = daftarIsian.filter((item) => item.wajib !== false && !(isian[item.nama] || '').trim())
   const isianBerubah = daftarIsian.some((item) => (isian[item.nama] || '').trim() !== ((data.data_isian || {})[item.nama] || ''))
+
+  // Saat kolom yang sudah bermasalah diubah, pesannya diperbarui atau dihapus bila isinya sudah benar.
+  const ubahIsian = (item) => (nilai) => {
+    setIsian((current) => ({ ...current, [item.nama]: nilai }))
+    if (!galatIsian[item.nama]) return
+    setGalatIsian((current) => {
+      const next = { ...current }
+      const pesan = pesanIsian(item, nilai)
+      if (pesan) next[item.nama] = pesan
+      else delete next[item.nama]
+      return next
+    })
+  }
 
   const submit = async () => {
     const belum = wajibDiganti.filter((b) => !files[b.syarat_layanan_id])
-    if (!data.keperluan_tetap && !keperluan.trim()) { setError(''); return tandaiSalah(document.getElementById('perbaikan-keperluan')) }
-    if (isianKosong.length > 0) {
+    // Kolom yang belum benar diberi pesan di bawahnya, lalu layar digulir ke kolom pertama.
+    const pesanKeperluan = !data.keperluan_tetap && !keperluan.trim() ? 'Keperluan surat wajib diisi.' : ''
+    const hasilIsian = periksaIsian(daftarIsian, isian)
+    setGalatKeperluan(pesanKeperluan)
+    setGalatIsian(hasilIsian)
+    const isianPertama = daftarIsian.find((item) => hasilIsian[item.nama])
+    const kolomPertama = pesanKeperluan ? 'perbaikan-keperluan' : isianPertama && `perbaikan-isian-${isianPertama.nama}`
+    if (kolomPertama) {
       setError('')
-      isianKosong.forEach((item, index) => tandaiSalah(document.getElementById(`perbaikan-isian-${item.nama}`), index === 0))
-      return
+      return fokusKolom(kolomPertama)
     }
     if (belum.length > 0) {
       document.getElementById(`berkas-${belum[0].id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
@@ -127,12 +146,13 @@ export function PerbaikanPage({ onSelesai, onOpenHistory }) {
           ? <p className="muted-copy">Keperluan: {data.keperluan_tetap}</p>
           : <>
             <label htmlFor="perbaikan-keperluan">Keperluan Surat *</label>
-            <textarea id="perbaikan-keperluan" maxLength={500} value={keperluan} onChange={(event) => setKeperluan(event.target.value)} />
+            <textarea id="perbaikan-keperluan" maxLength={500} value={keperluan} onChange={(event) => { setKeperluan(event.target.value); if (event.target.value.trim()) setGalatKeperluan('') }} aria-invalid={galatKeperluan ? true : undefined} aria-describedby={galatKeperluan ? 'perbaikan-keperluan-galat' : undefined} />
+            {galatKeperluan && <small id="perbaikan-keperluan-galat" className="isian-galat" role="alert">{galatKeperluan}</small>}
           </>}
         {daftarIsian.map((item) => (
           <div key={item.nama}>
             <label htmlFor={`perbaikan-isian-${item.nama}`}>{item.label}{item.wajib !== false ? ' *' : ''}</label>
-            <InputIsian item={item} id={`perbaikan-isian-${item.nama}`} value={isian[item.nama] || ''} onChange={(nilai) => setIsian((current) => ({ ...current, [item.nama]: nilai }))} />
+            <InputIsian item={item} id={`perbaikan-isian-${item.nama}`} value={isian[item.nama] || ''} onChange={ubahIsian(item)} galat={galatIsian[item.nama]} />
           </div>
         ))}
       </section>

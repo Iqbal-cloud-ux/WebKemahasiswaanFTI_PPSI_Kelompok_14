@@ -27,3 +27,5 @@ button:focus-visible { outline: 2px solid #16804380; outline-offset: 2px; }
 }
 footer { width: 100%; margin-top: auto; padding: 17px; border-top: 1px solid #edf0f2; color: #71818c; text-align: center; font-size: 7px; line-height: 1.5; background: #fff; }
 footer span { color: #87949d; }
+/* Teks sementara saat berkas JS portal sedang diunduh (App.jsx, Suspense). */
+.halaman-memuat { margin: 0; padding: 40px 16px; color: #71818c; text-align: center; font-size: 10px; }

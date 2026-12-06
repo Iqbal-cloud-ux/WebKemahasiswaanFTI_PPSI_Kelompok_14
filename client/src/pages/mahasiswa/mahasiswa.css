@@ -332,6 +332,7 @@
 .isian-pilihan { width: 100%; height: 30px; padding: 0 9px; border: 1px solid #dfe7ec; border-radius: 4px; color: #172033; background: #fff; font: inherit; font-size: 8px; outline: none; }
 .isian-pilihan:focus { border-color: #168043; box-shadow: 0 0 0 2px #1680431a; }
 .isian-tanggal { position: relative; display: block; }
+.isian-galat { display: block; margin-top: 4px; color: #a52e32; font-size: 8px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
 .isian-tanggal input { padding-right: 32px; cursor: pointer; }
 .isian-tanggal input::-webkit-calendar-picker-indicator { opacity: 0; position: absolute; right: 0; width: 32px; height: 100%; cursor: pointer; }
 .isian-tanggal svg { position: absolute; top: 50%; right: 10px; transform: translateY(-50%); color: #71808b; pointer-events: none; }

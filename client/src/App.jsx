@@ -1,16 +1,22 @@
+import { Suspense, lazy } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { PenjagaPeran } from './components/PenjagaPeran.jsx'
 import { useSession } from './hooks/useSession.js'
 import { GantiSandiAwalPage } from './pages/auth/GantiSandiAwalPage.jsx'
 import { LoginPage } from './pages/auth/LoginPage.jsx'
 import { TidakDitemukanPage } from './pages/galat/TidakDitemukanPage.jsx'
-import { DekanPortal } from './pages/dekan/DekanPortal.jsx'
-import { MahasiswaPortal } from './pages/mahasiswa/MahasiswaPortal.jsx'
-import { PimpinanPortal } from './pages/pimpinan/PimpinanPortal.jsx'
 import { PeranBelumTersediaPage } from './pages/PeranBelumTersediaPage.jsx'
-import { StafPortal } from './pages/staf/StafPortal.jsx'
-import { VerifikasiSuratPage } from './pages/verifikasi/VerifikasiSuratPage.jsx'
 import { ROLE_ROUTES, homeRouteFor, normalizeRole } from './utils/roles.js'
+
+// Portal tiap peran dan halaman verifikasi dimuat terpisah (berkas JS sendiri) saat pertama dibuka,
+// supaya Login dan portal mahasiswa tidak ikut mengunduh kode halaman peran lain. CSS tetap diimpor
+// di main.jsx karena urutannya penting.
+const muatHalaman = (impor, nama) => lazy(() => impor().then((modul) => ({ default: modul[nama] })))
+const MahasiswaPortal = muatHalaman(() => import('./pages/mahasiswa/MahasiswaPortal.jsx'), 'MahasiswaPortal')
+const StafPortal = muatHalaman(() => import('./pages/staf/StafPortal.jsx'), 'StafPortal')
+const PimpinanPortal = muatHalaman(() => import('./pages/pimpinan/PimpinanPortal.jsx'), 'PimpinanPortal')
+const DekanPortal = muatHalaman(() => import('./pages/dekan/DekanPortal.jsx'), 'DekanPortal')
+const VerifikasiSuratPage = muatHalaman(() => import('./pages/verifikasi/VerifikasiSuratPage.jsx'), 'VerifikasiSuratPage')
 
 // Kepala Seksi Umum & Akademik, Kepala Kantor, dan Wakil Dekan I memakai portal pimpinan yang sama (#89).
 const PERAN_PIMPINAN = ['kepala-seksi', 'kepala-kantor', 'wakil-dekan']
@@ -37,26 +43,28 @@ function App() {
   }
 
   return (
-    <Routes>
-      <Route path="/" element={halamanAwal} />
-      <Route path="/verifikasi" element={<VerifikasiSuratPage />} />
-      <Route element={<PenjagaPeran user={user} peran="mahasiswa" />}>
-        <Route path="/mahasiswa/*" element={<MahasiswaPortal user={user} onUpdateUser={updateUser} onLogout={logout} />} />
-      </Route>
-      <Route element={<PenjagaPeran user={user} peran="staf" />}>
-        <Route path="/staf/*" element={<StafPortal user={user} onUpdateUser={updateUser} onLogout={logout} />} />
-      </Route>
-      {PERAN_PIMPINAN.map((peran) => (
-        <Route key={peran} element={<PenjagaPeran user={user} peran={peran} />}>
-          <Route path={`${ROLE_ROUTES[peran]}/*`} element={<PimpinanPortal user={user} onUpdateUser={updateUser} onLogout={logout} />} />
+    <Suspense fallback={<p className="halaman-memuat" role="status">Memuat halaman...</p>}>
+      <Routes>
+        <Route path="/" element={halamanAwal} />
+        <Route path="/verifikasi" element={<VerifikasiSuratPage />} />
+        <Route element={<PenjagaPeran user={user} peran="mahasiswa" />}>
+          <Route path="/mahasiswa/*" element={<MahasiswaPortal user={user} onUpdateUser={updateUser} onLogout={logout} />} />
         </Route>
-      ))}
-      <Route element={<PenjagaPeran user={user} peran="dekan" />}>
-        <Route path={`${ROLE_ROUTES.dekan}/*`} element={<DekanPortal user={user} onUpdateUser={updateUser} onLogout={logout} />} />
-      </Route>
-      {/* Alamat tidak dikenal: belum login -> Login (docs/alur-layar.md), sudah login -> 404. */}
-      <Route path="*" element={user ? <TidakDitemukanPage beranda={home} /> : <Navigate to="/" replace />} />
-    </Routes>
+        <Route element={<PenjagaPeran user={user} peran="staf" />}>
+          <Route path="/staf/*" element={<StafPortal user={user} onUpdateUser={updateUser} onLogout={logout} />} />
+        </Route>
+        {PERAN_PIMPINAN.map((peran) => (
+          <Route key={peran} element={<PenjagaPeran user={user} peran={peran} />}>
+            <Route path={`${ROLE_ROUTES[peran]}/*`} element={<PimpinanPortal user={user} onUpdateUser={updateUser} onLogout={logout} />} />
+          </Route>
+        ))}
+        <Route element={<PenjagaPeran user={user} peran="dekan" />}>
+          <Route path={`${ROLE_ROUTES.dekan}/*`} element={<DekanPortal user={user} onUpdateUser={updateUser} onLogout={logout} />} />
+        </Route>
+        {/* Alamat tidak dikenal: belum login -> Login (docs/alur-layar.md), sudah login -> 404. */}
+        <Route path="*" element={user ? <TidakDitemukanPage beranda={home} /> : <Navigate to="/" replace />} />
+      </Routes>
+    </Suspense>
   )
 }
 

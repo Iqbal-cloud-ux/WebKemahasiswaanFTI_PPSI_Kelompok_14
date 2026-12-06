@@ -151,7 +151,8 @@ Cara pengajuan di aturan lama (diserahkan langsung, lewat pos, atau lewat email)
   surat. Keputusan tim 24 November 2026 menetapkan alur paraf Kepala Kantor, Wakil Dekan 1, lalu Dekan;
   sejak 6 Desember 2026 penandatangan dan alur persetujuan layanan ini `[BELUM FINAL]` (belum ada contoh
   surat resmi) dan diatur Staf Akademik. Template sekarang hanya contoh: isinya surat dari mahasiswa, tetapi
-  kakinya mencantumkan Dekan.
+  kakinya memuat blok tanda tangan pejabat yang ditunjuk staf (sejak 6 Desember 2026 tidak lagi tertulis
+  "Dekan"). Isi template perlu disesuaikan setelah ada contoh surat resmi.
 - Dokumen yang diunggah: bukti pembayaran UKT (salinan digital cukup), SK Rektor tentang penyesuaian UKT
   yang memuat nama pemohon, dan fotokopi buku tabungan.
 - Layanan ini terkait dengan layanan nomor 4: pemohon harus sudah punya SK penyesuaian UKT.

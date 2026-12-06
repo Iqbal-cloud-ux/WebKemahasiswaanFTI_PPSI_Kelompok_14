@@ -192,10 +192,18 @@ const KEPALA_SURAT = [
   'Kampus Universitas Andalas, Limau Manis, Padang',
 ].join('\n');
 
+// Kaki dan isi bawaan untuk layanan tanpa contoh surat resmi (Penyesuaian UKT, Pengembalian UKT,
+// Kliring/Wisuda) dan layanan baru buatan staf. Jabatan dan nama diambil dari penanda tangan yang ditunjuk
+// staf untuk layanan itu ({{ttd_...}}), bukan ditulis "Dekan", karena penandatangan berbeda per surat
+// (docs/alur-status.md). Akibatnya draf baru bisa dibuat setelah layanan punya penanda tangan aktif.
 // Kalimat pengesahan mengikuti AGENTS.md aturan 4: jangan menyebut "tersertifikasi" atau "berkekuatan hukum".
 const KAKI_SURAT = [
   'Padang, {{tanggal}}',
-  'Dekan Fakultas Teknologi Informasi',
+  '{{ttd_atas_nama}}',
+  '{{ttd_jabatan}}',
+  '[[ttd]]',
+  '**{{ttd_nama}}**',
+  'NIP {{ttd_nip}}',
   '',
   'Dokumen ini disahkan melalui persetujuan elektronik beserta kode verifikasi.',
   'Keaslian dokumen dapat diperiksa dengan memindai kode QR pada surat ini.',
@@ -205,7 +213,7 @@ const isiBawaan = (namaLayanan) => [
   namaLayanan.toUpperCase(),
   'Nomor: {{no_surat}}',
   '',
-  'Dekan Fakultas Teknologi Informasi Universitas Andalas dengan ini menerangkan bahwa:',
+  'Yang bertanda tangan di bawah ini, {{ttd_jabatan}} Fakultas Teknologi Informasi Universitas Andalas, menerangkan bahwa:',
   '',
   'Nama: {{nama}}',
   'NIM: {{nim}}',

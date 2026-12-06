@@ -89,7 +89,8 @@ Monorepo dengan dua aplikasi terpisah:
 ```
 client/   Frontend: Vite + React (JavaScript, bukan TypeScript)
   src/
-    App.jsx                 daftar rute per peran (React Router); jangan menaruh halaman di sini
+    App.jsx                 daftar rute per peran (React Router); jangan menaruh halaman di sini. Portal tiap
+                            peran dan /verifikasi dimuat terpisah (React.lazy); CSS tetap diimpor di main.jsx
     main.jsx                titik masuk, BrowserRouter, impor CSS (urutan impor CSS penting)
     pages/auth/             LoginPage.jsx, GantiSandiAwalPage.jsx (wajib ganti kata sandi sementara) + login.css
     pages/mahasiswa/        MahasiswaPortal.jsx (rute /mahasiswa/... + state bersama) dan satu file per halaman
