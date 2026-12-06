@@ -45,6 +45,7 @@ const keputusan = (jalankan, pesan, konteks) => async (req, res) => {
       aktor: { id: req.user.id, role: req.user.role },
       catatan: req.body.catatan,
       ipAddress: req.ip,
+      posisiQr: req.body.posisi_qr || null,
     });
     return sendSuccess(res, typeof pesan === 'function' ? pesan(hasil) : pesan, hasil);
   } catch (error) {
@@ -52,7 +53,29 @@ const keputusan = (jalankan, pesan, konteks) => async (req, res) => {
   }
 };
 
-// POST /api/paraf/:pengajuanId/setujui  { catatan? }
+// POST /:pengajuanId/pratinjau-qr  { posisi? }: PDF draf dengan QR contoh di posisi itu (tidak menyimpan apa pun).
+// Header X-Jumlah-Halaman dan X-Posisi-Qr (JSON posisi yang dipakai, termasuk bawaan) untuk editor posisi.
+const pratinjauQr = async (req, res) => {
+  try {
+    const id = idDari(req);
+    if (!id) return sendError(res, 'Pengajuan tidak ditemukan', 404);
+    const hasil = await parafService.pratinjauQr({ pengajuanId: id, aktor: { id: req.user.id, role: req.user.role }, posisi: req.body.posisi || null });
+    res.set({
+      'Content-Type': 'application/pdf',
+      'Content-Length': hasil.pdf.length,
+      'Content-Disposition': 'inline; filename="pratinjau-posisi-qr.pdf"',
+      'Cache-Control': 'private, no-store',
+      'X-Content-Type-Options': 'nosniff',
+      'X-Jumlah-Halaman': String(hasil.jumlahHalaman),
+      'X-Posisi-Qr': JSON.stringify(hasil.posisi),
+    });
+    return res.end(hasil.pdf);
+  } catch (error) {
+    return tanganiGalat(res, error, 'Pratinjau Posisi QR');
+  }
+};
+
+// POST /api/paraf/:pengajuanId/setujui  { catatan?, posisi_qr? }
 // Pemaraf: draf diteruskan; penandatangan: surat terbit (hasil.tindakan = 'paraf' atau 'terbit').
 const setujui = keputusan(
   parafService.setujui,
@@ -64,4 +87,4 @@ const kembalikan = keputusan(parafService.kembalikan, 'Draf dikembalikan ke Staf
 // POST /api/paraf/:pengajuanId/tolak  { catatan } (hanya penandatangan surat)
 const tolak = keputusan(parafService.tolak, 'Pengajuan ditolak', 'Tolak Pengajuan');
 
-module.exports = { antrean, riwayat, detail, setujui, kembalikan, tolak };
+module.exports = { antrean, riwayat, detail, setujui, pratinjauQr, kembalikan, tolak };

@@ -32,7 +32,12 @@ const pasangTiruan = (relatif, isi) => {
 pasangTiruan('../src/config/db', { query: conn.query, getConnection: async () => conn });
 // Pembuatan PDF dan nomor surat diuji di tempat lain; di sini cukup tiruannya.
 pasangTiruan('../src/services/drafService', {
-  siapkanPdfPenerbitan: async () => ({ pdfSumber: Buffer.from('%PDF-uji'), formulir: false, buatPdfDenganQr: async () => Buffer.from('%PDF-final') }),
+  siapkanPdfPenerbitan: async () => {
+    const { PDFDocument } = require('pdf-lib');
+    const dokumen = await PDFDocument.create();
+    dokumen.addPage([595.28, 841.89]);
+    return { pdfSumber: Buffer.from(await dokumen.save()), formulir: false, buatPdfDenganQr: async () => Buffer.from('%PDF-final') };
+  },
 });
 pasangTiruan('../src/utils/nomorSurat', { buatNomorSurat: async () => 'B/1/UJI/2026' });
 
@@ -151,4 +156,30 @@ test('antrean pimpinan menyebut tindakan peran pada tiap surat', async () => {
   keadaan.antrean = [baris(5, 'wadek1', 'mengetahui')];
   assert.equal((await parafService.antrean('wadek1'))[0].tindakan, 'mengetahui');
   keadaan.antrean = [];
+});
+
+test('posisi QR pilihan penandatangan disimpan bersama surat terbit', async () => {
+  atur({ status: 'pending_kakor', peran: 'kakor' });
+  const posisi = { halaman: 1, x: 0.5, y: 0.6, ukuran: 0.12 };
+  await parafService.setujui({ pengajuanId: 5, aktor: aktor('kakor'), posisiQr: posisi });
+  const simpan = kueri.find((k) => k.sql.includes("SET status_draf = 'terbit'"));
+  assert.deepEqual(JSON.parse(simpan.parameter[5]), posisi);
+});
+
+test('posisi QR yang tidak valid menggagalkan penerbitan tanpa mengubah status', async () => {
+  atur({ status: 'pending_kakor', peran: 'kakor' });
+  await assert.rejects(parafService.setujui({ pengajuanId: 5, aktor: aktor('kakor'), posisiQr: { halaman: 3, x: 0.5, y: 0.6, ukuran: 0.12 } }), { status: 400 });
+  assert.deepEqual(statusTertulis(), []);
+});
+
+test('tanpa posisi, surat template memakai ruang tanda tangan dan posisi_qr kosong', async () => {
+  atur({ status: 'pending_kakor', peran: 'kakor' });
+  await parafService.setujui({ pengajuanId: 5, aktor: aktor('kakor') });
+  const simpan = kueri.find((k) => k.sql.includes("SET status_draf = 'terbit'"));
+  assert.equal(simpan.parameter[5], null);
+});
+
+test('hanya penandatangan surat yang boleh melihat pratinjau posisi QR', async () => {
+  atur({ status: 'pending_kakor', peran: 'wadek1' });
+  await assert.rejects(parafService.pratinjauQr({ pengajuanId: 5, aktor: aktor('kakor') }), { status: 403 });
 });

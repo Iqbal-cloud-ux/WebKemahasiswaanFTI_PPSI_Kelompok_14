@@ -6,6 +6,7 @@ const {
   VARIABEL, ISIAN_LAYANAN, KEPERLUAN_TETAP, FORMULIR_MAHASISWA, LAYANAN_TANPA_NOMOR,
 } = require('../utils/templateSurat');
 const { buatFormulirMahasiswa } = require('../services/drafService');
+const { FORMULIR_LAMPIRAN, PETUNJUK_FORMULIR } = require('../utils/formulirLampiran');
 const { PENANDA_NOMOR } = require('../utils/nomorSurat');
 const db = require('../config/db');
 const { sendSuccess, sendError } = require('../utils/responseHandler');
@@ -22,7 +23,9 @@ const daftarLayanan = async (req, res) => {
       isian: ISIAN_LAYANAN[item.kode_layanan] || [],
       keperluan_tetap: KEPERLUAN_TETAP[item.kode_layanan] || null,
       // Nama syarat tempat mengunggah formulir yang sudah ditandatangani, bila layanan memakai formulir unduhan.
-      formulir_syarat: FORMULIR_MAHASISWA[item.kode_layanan] || null,
+      formulir_syarat: FORMULIR_MAHASISWA[item.kode_layanan] || FORMULIR_LAMPIRAN[item.kode_layanan] || null,
+      // Judul dan langkah petunjuk formulir unduhan (utils/formulirLampiran.js), atau null.
+      formulir_petunjuk: PETUNJUK_FORMULIR[item.kode_layanan] || null,
     }));
     if (req.user.role !== 'mahasiswa') {
       return sendSuccess(res, 'Daftar layanan', layanan);
@@ -94,7 +97,7 @@ const unduhFormulir = async (req, res) => {
     res.set({
       'Content-Type': 'application/pdf',
       'Content-Length': pdf.length,
-      'Content-Disposition': 'attachment; filename="formulir-pernyataan.pdf"',
+      'Content-Disposition': 'attachment; filename="formulir.pdf"',
       'Cache-Control': 'private, no-store',
       'X-Content-Type-Options': 'nosniff',
     });

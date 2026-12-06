@@ -113,6 +113,15 @@ export const statusLayananRequest = (id, aktif) => kirimJson(`/api/layanan/${enc
 export const hapusLayananRequest = (id) => fetch(`/api/layanan/${encodeURIComponent(id)}`, { method: 'DELETE', headers: authHeader() })
 
 export const simpanTemplateRequest = (id, data) => kirimJson(`/api/layanan/${encodeURIComponent(id)}/template`, 'PUT', data)
+
+// Staf: kelola pejabat penanda tangan surat. data = { nama, nip, pangkat_golongan, jabatan, peran }
+export const daftarPenandaTanganRequest = () => fetch('/api/layanan/penanda-tangan', { headers: authHeader() })
+
+export const tambahPenandaTanganRequest = (data) => kirimJson('/api/layanan/penanda-tangan', 'POST', data)
+
+export const ubahPenandaTanganRequest = (id, data) => kirimJson(`/api/layanan/penanda-tangan/${encodeURIComponent(id)}`, 'PUT', data)
+
+export const statusPenandaTanganRequest = (id, aktif) => kirimJson(`/api/layanan/penanda-tangan/${encodeURIComponent(id)}/status`, 'PATCH', { is_active: aktif })
 // Nomor urut surat terakhir tahun berjalan (satu urutan untuk semua surat). Surat berikutnya = nomor ini + 1.
 export const aturNomorUrutRequest = (nomorTerakhir) => kirimJson('/api/layanan/nomor-surat', 'PUT', { nomor_terakhir: nomorTerakhir })
 
@@ -136,7 +145,11 @@ export const riwayatParafRequest = () => fetch('/api/paraf/riwayat', { headers: 
 
 export const detailParafRequest = (pengajuanId) => fetch(`/api/paraf/${encodeURIComponent(pengajuanId)}`, { headers: authHeader() })
 
-export const setujuiParafRequest = (pengajuanId, catatan) => kirimJson(`/api/paraf/${encodeURIComponent(pengajuanId)}/setujui`, 'POST', { catatan })
+// posisiQr (opsional, hanya untuk penandatangan) = { halaman, x, y, ukuran } dari editor posisi QR.
+export const setujuiParafRequest = (pengajuanId, catatan, posisiQr = null) => kirimJson(`/api/paraf/${encodeURIComponent(pengajuanId)}/setujui`, 'POST', { catatan, posisi_qr: posisiQr })
+
+// PDF draf dengan QR contoh di posisi itu. Header X-Jumlah-Halaman dan X-Posisi-Qr (posisi yang dipakai).
+export const pratinjauQrParafRequest = (pengajuanId, posisi = null) => kirimJson(`/api/paraf/${encodeURIComponent(pengajuanId)}/pratinjau-qr`, 'POST', { posisi })
 
 export const kembalikanParafRequest = (pengajuanId, catatan) => kirimJson(`/api/paraf/${encodeURIComponent(pengajuanId)}/kembalikan`, 'POST', { catatan })
 
@@ -152,7 +165,9 @@ export const riwayatDekanRequest = () => fetch('/api/dekan/riwayat', { headers: 
 
 export const detailDekanRequest = (pengajuanId) => fetch(`/api/dekan/${encodeURIComponent(pengajuanId)}`, { headers: authHeader() })
 
-export const setujuiKeputusanDekanRequest = (pengajuanId, catatan) => kirimJson(`/api/dekan/${encodeURIComponent(pengajuanId)}/setujui`, 'POST', { catatan })
+export const setujuiKeputusanDekanRequest = (pengajuanId, catatan, posisiQr = null) => kirimJson(`/api/dekan/${encodeURIComponent(pengajuanId)}/setujui`, 'POST', { catatan, posisi_qr: posisiQr })
+
+export const pratinjauQrDekanRequest = (pengajuanId, posisi = null) => kirimJson(`/api/dekan/${encodeURIComponent(pengajuanId)}/pratinjau-qr`, 'POST', { posisi })
 
 export const kembalikanKeputusanDekanRequest = (pengajuanId, catatan) => kirimJson(`/api/dekan/${encodeURIComponent(pengajuanId)}/kembalikan`, 'POST', { catatan })
 

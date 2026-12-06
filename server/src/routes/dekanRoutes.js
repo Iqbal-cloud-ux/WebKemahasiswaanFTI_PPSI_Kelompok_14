@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { antrean, riwayat, detail, setujui, kembalikan, tolak } = require('../controllers/dekanController');
+const { antrean, riwayat, detail, setujui, pratinjauQr, kembalikan, tolak } = require('../controllers/dekanController');
 const pengaturanTte = require('../controllers/pengaturanTteController');
 const { verifyToken, checkRole } = require('../middlewares/authMiddleware');
 
@@ -11,6 +11,7 @@ router.put('/pengaturan-tte', ...dekan, pengaturanTte.simpan);
 router.get('/antrean', ...dekan, antrean);
 router.get('/riwayat', ...dekan, riwayat);
 router.get('/:pengajuanId', ...dekan, detail);
+router.post('/:pengajuanId/pratinjau-qr', ...dekan, pratinjauQr);
 router.post('/:pengajuanId/setujui', ...dekan, setujui);
 router.post('/:pengajuanId/kembalikan', ...dekan, kembalikan);
 router.post('/:pengajuanId/tolak', ...dekan, tolak);

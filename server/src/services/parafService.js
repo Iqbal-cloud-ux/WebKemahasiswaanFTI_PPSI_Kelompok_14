@@ -11,6 +11,7 @@ const penerbitan = require('./penerbitanService');
 const { denganTransaksi } = require('../utils/transaksi');
 const { GalatAplikasi } = require('../utils/galat');
 const { STATUS_TUNGGU, NAMA_PERAN, rantaiDariSalinan, tindakanPeran } = require('../utils/rantaiPersetujuan');
+const { FORMULIR_MAHASISWA } = require('../utils/templateSurat');
 
 // Peran yang memakai portal pimpinan (Dekan punya halaman sendiri).
 const PERAN_PORTAL = ['kasi', 'kakor', 'wadek1'];
@@ -69,7 +70,11 @@ const detail = async (pengajuanId) => {
     persetujuan,
     draf: { status_draf: surat.status_draf, ada_pdf: Boolean(surat.file_draf_path), updated_at: surat.updated_at },
     // rantai: peran berurutan; elemen terakhir penandatangan. jenis_ttd: 'menandatangani' atau 'mengetahui'.
-    persetujuan_surat: { rantai, penandatangan: rantai[rantai.length - 1], jenis_ttd: salinan?.jenis_ttd || 'menandatangani' },
+    // formulir: surat berupa pindaian unggahan mahasiswa; posisi QR wajib diatur penandatangan.
+    persetujuan_surat: {
+      rantai, penandatangan: rantai[rantai.length - 1], jenis_ttd: salinan?.jenis_ttd || 'menandatangani',
+      formulir: Boolean(FORMULIR_MAHASISWA[pengajuan.layanan.kode_layanan]),
+    },
   };
 };
 
@@ -79,12 +84,13 @@ const pastikanPeranPortal = (aktor) => {
 
 // Setujui: bila peran ini penandatangan surat, surat terbit; bila pemaraf, draf diteruskan ke pejabat berikutnya.
 // Catatan paraf bersifat internal: disimpan di persetujuan saja, tidak di riwayat_status yang dibaca mahasiswa.
-const setujui = async ({ pengajuanId, aktor, catatan, ipAddress }) => {
+// posisiQr = posisi QR pilihan penandatangan (hanya dipakai bila peran ini penandatangan).
+const setujui = async ({ pengajuanId, aktor, catatan, ipAddress, posisiQr = null }) => {
   pastikanPeranPortal(aktor);
   const teks = teksCatatan(catatan);
   const { rantai } = await penerbitan.rantaiSurat(db, pengajuanId);
   if (rantai[rantai.length - 1] === aktor.role) {
-    return { ...(await penerbitan.terbitkan({ pengajuanId, aktor, catatan: teks, ipAddress })), tindakan: 'terbit' };
+    return { ...(await penerbitan.terbitkan({ pengajuanId, aktor, catatan: teks, ipAddress, posisiQr })), tindakan: 'terbit' };
   }
   return denganTransaksi(async (conn) => {
     // Rantai dibaca ulang di dalam transaksi (terkunci) agar sama dengan yang dipakai ubahStatus.
@@ -106,6 +112,12 @@ const setujui = async ({ pengajuanId, aktor, catatan, ipAddress }) => {
 const kembalikan = async (data) => {
   pastikanPeranPortal(data.aktor);
   return penerbitan.kembalikan(data);
+};
+
+// Pratinjau posisi QR (hanya penandatangan surat; diperiksa penerbitanService).
+const pratinjauQr = async (data) => {
+  pastikanPeranPortal(data.aktor);
+  return penerbitan.pratinjauQr(data);
 };
 
 // Tolak: hanya bila peran ini penandatangan surat (diperiksa penerbitanService dan statusService).
@@ -149,4 +161,4 @@ const riwayat = async (pimpinanId) => {
   };
 };
 
-module.exports = { antrean, detail, setujui, kembalikan, tolak, riwayat };
+module.exports = { antrean, detail, setujui, pratinjauQr, kembalikan, tolak, riwayat };

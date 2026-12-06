@@ -21,7 +21,8 @@
 //   mengganti ukuran huruf bawaan isi dan kaki (bawaan 12, boleh 8 sampai 14).
 // Khusus kaki: baris sebelum baris kosong pertama = blok tanda tangan (di kanan); baris sesudahnya =
 //   keterangan kecil di tengah. Di blok tanda tangan: "kiri || kanan" = dua kolom, [[ttd]] = ruang
-//   tanda tangan (diisi kode QR pada surat final), [[foto]] = pas foto 3x4 di kiri blok tanda tangan.
+//   tanda tangan (diisi kode QR pada surat final), [[foto]] = pas foto 3x4 di kiri blok tanda tangan,
+//   [[garis]] = garis tanda tangan di kolom itu (boleh di kedua kolom: "[[garis]] || [[garis]]").
 //
 // Template lama tanpa aturan di atas tetap dicetak seperti sebelumnya (judul huruf kapital di baris
 // pertama isi otomatis tebal, di tengah, bergaris bawah; QR di bawah blok tanda tangan).
@@ -334,6 +335,13 @@ const gambarQr = (doc, qr, x, y) => {
   }
 };
 
+// Garis tanda tangan untuk kolom [[garis]] di blok tanda tangan (misalnya formulir permohonan Pengunduran Diri):
+// tanda tangan basah di atas garis, keterangan (NIM, NIP, nama) di baris berikutnya.
+const LEBAR_GARIS_TTD = 150;
+const gambarGaris = (doc, x, y) => {
+  doc.save().moveTo(x, y).lineTo(x + LEBAR_GARIS_TTD, y).lineWidth(0.7).stroke().restore();
+};
+
 const gambarFoto = (doc, foto, x, y) => {
   if (foto) {
     doc.image(foto, x, y, { fit: [FOTO.lebar, FOTO.tinggi], align: 'center', valign: 'center' });
@@ -357,7 +365,8 @@ const tulisKaki = (doc, footer, { qr, foto, huruf }) => {
   const barisTeks = blok.filter((b) => !['[[ttd]]', '[[foto]]'].includes(b.trim())).length;
   const adaFoto = blok.some((b) => b.trim() === '[[foto]]');
   const perkiraanTinggi = Math.max(
-    barisTeks * (huruf.ukuran + 3) + (adaTtd ? TINGGI_TTD + 6 : 0) + (qr && !adaTtd ? TINGGI_TTD + 20 : 0),
+    barisTeks * (huruf.ukuran + 3) + blok.filter((b) => b.trim() === '[[ttd]]').length * (TINGGI_TTD + 6)
+      + (qr && !adaTtd ? TINGGI_TTD + 20 : 0),
     adaFoto ? FOTO.tinggi + 3 * (huruf.ukuran + 3) : 0,
   ) + keterangan.length * 10 + 20;
 
@@ -389,6 +398,13 @@ const tulisKaki = (doc, footer, { qr, foto, huruf }) => {
     };
     const [kiri, kanan] = b.teks.includes('||') ? b.teks.split('||').map((s) => kolom(s.trim())) : [null, kolom(b.teks)];
     const y = doc.y;
+    // Baris garis tanda tangan: [[garis]] di salah satu atau kedua kolom; baris ini hanya setinggi garisnya.
+    if (kiri?.teks === '[[garis]]' || kanan?.teks === '[[garis]]') {
+      if (kiri?.teks === '[[garis]]') gambarGaris(doc, MARGIN.left, y + 1);
+      if (kanan?.teks === '[[garis]]') gambarGaris(doc, xKanan, y + 1);
+      doc.y = y + 4;
+      return;
+    }
     let yAkhir = y;
     if (kiri?.teks) {
       tulisMarkah(doc, huruf, kiri.ukuran, kiri.teks, { x: MARGIN.left, y, lebar: lebarKiri });

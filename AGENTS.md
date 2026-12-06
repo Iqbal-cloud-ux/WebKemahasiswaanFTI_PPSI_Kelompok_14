@@ -133,7 +133,8 @@ server/   Backend: Node.js + Express (REST API)
     utils/                  responseHandler.js (format respons), galat.js (GalatAplikasi),
                             transaksi.js (denganTransaksi), semester.js, token.js (buat token login),
                             statusStudi.js (status akun mahasiswa), nim.js, nomorSurat.js, templateSurat.js,
-                            rantaiPersetujuan.js (rantai paraf dan penandatangan per surat)
+                            rantaiPersetujuan.js (rantai paraf dan penandatangan per surat), formulirLampiran.js
+                            (formulir permohonan Pengunduran Diri), gabungPdf.js
     app.js                  konfigurasi Express (rute, CORS, penanganan galat JSON)
   test/                     tes unit dengan database tiruan: npm test
   database/schema.sql       struktur tabel (tanpa data), diimpor lewat phpMyAdmin

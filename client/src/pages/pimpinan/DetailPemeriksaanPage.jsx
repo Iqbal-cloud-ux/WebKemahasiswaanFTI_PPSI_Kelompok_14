@@ -2,8 +2,9 @@ import { useCallback, useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { AlertCircle, Check, ChevronLeft, Clock3, Eye, FileText, PenLine, Undo2, X } from 'lucide-react'
 import { PdfSematan } from '../../components/PdfSematan.jsx'
+import { PengaturPosisiQr } from '../../components/PengaturPosisiQr.jsx'
 import { PratinjauBerkas } from '../../components/PratinjauBerkas.jsx'
-import { bacaHasil, detailParafRequest, kembalikanParafRequest, pdfDrafRequest, setujuiParafRequest, tolakParafRequest } from '../../services/api.js'
+import { bacaHasil, detailParafRequest, kembalikanParafRequest, pdfDrafRequest, pratinjauQrParafRequest, setujuiParafRequest, tolakParafRequest } from '../../services/api.js'
 import { NAMA_PEJABAT, STATUS_TUNGGU, TINDAKAN, formatTanggal, formatWaktu, statusStaf } from '../../utils/statusPengajuan.js'
 import { teksSemester } from '../../utils/semester.js'
 import { tandaiSalah } from '../../utils/validasiForm.js'
@@ -11,7 +12,7 @@ import { tandaiSalah } from '../../utils/validasiForm.js'
 // Rantai bawaan bila server tidak mengirim rantai surat (alur lama: paraf Kepala Kantor, paraf Wakil Dekan I, Dekan).
 const RANTAI_LAMA = ['kakor', 'wadek1', 'dekan']
 const KEPUTUSAN = { approved: 'Disetujui', returned: 'Dikembalikan', rejected: 'Ditolak' }
-const PERMINTAAN = { setujui: setujuiParafRequest, kembalikan: kembalikanParafRequest, tolak: tolakParafRequest }
+const PERMINTAAN = { kembalikan: kembalikanParafRequest, tolak: tolakParafRequest }
 
 // Tindakan satu peran pada surat dengan rantai tertentu (sama dengan server: utils/rantaiPersetujuan.js).
 const tindakanPeran = (rantai, peran, jenisTtd) => {
@@ -33,6 +34,8 @@ export function DetailPemeriksaanPage({ peranLabel, peranDb, onKembali }) {
   const [pratinjau, setPratinjau] = useState(null)
   const tutupPratinjau = useCallback(() => setPratinjau(null), [])
   const muatPdf = useCallback(() => pdfDrafRequest(id), [id])
+  const muatPratinjauQr = useCallback((posisi) => pratinjauQrParafRequest(id, posisi), [id])
+  const [posisiQr, setPosisiQr] = useState(null) // posisi QR pilihan penandatangan; null = posisi bawaan
 
   useEffect(() => {
     let aktif = true
@@ -81,7 +84,9 @@ export function DetailPemeriksaanPage({ peranLabel, peranDb, onKembali }) {
     setSending(true)
     setError('')
     try {
-      const hasil = await bacaHasil(await PERMINTAAN[konfirmasi](pengajuan.id, catatan.trim()))
+      const hasil = await bacaHasil(await (konfirmasi === 'setujui'
+        ? setujuiParafRequest(pengajuan.id, catatan.trim(), sayaPenandatangan ? posisiQr : null)
+        : PERMINTAAN[konfirmasi](pengajuan.id, catatan.trim())))
       if (konfirmasi === 'kembalikan') onKembali(`Draf ${hasil.no_referensi} dikembalikan ke Staf Akademik untuk direvisi.`)
       else if (konfirmasi === 'tolak') onKembali(`Pengajuan ${hasil.no_referensi} ditolak.`)
       else if (hasil.tindakan === 'terbit') onKembali(`Surat ${hasil.no_referensi} sudah Anda ${tindakanSaya === 'mengetahui' ? 'ketahui' : 'setujui'} dan berhasil terbit${hasil.no_surat ? ` dengan nomor ${hasil.no_surat}` : ''}.`)
@@ -118,6 +123,7 @@ export function DetailPemeriksaanPage({ peranLabel, peranDb, onKembali }) {
             <h2>Pratinjau Draf Surat</h2>
             <PdfSematan muat={muatPdf} judul="Pratinjau draf surat" />
           </section>
+          {giliranSaya && sayaPenandatangan && <PengaturPosisiQr muatPratinjau={muatPratinjauQr} wajib={Boolean(suratInfo?.formulir)} onUbah={setPosisiQr} />}
         </div>
 
         <aside className="staff-review-aside">

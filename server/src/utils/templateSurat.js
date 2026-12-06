@@ -59,6 +59,13 @@ const ISIAN_LAYANAN = {
   // yang diunggah sebagai dokumen pendukung (keputusan 6 Desember 2026). Pilihannya disalin persis dari formulir itu.
   // Staf memeriksa kesamaannya saat verifikasi.
   'UNDUR-DIRI': [
+    // Kolom formulir permohonan resmi (utils/formulirLampiran.js); nama, NIM, program studi, dan nomor HP dari profil.
+    { nama: 'alamat_lengkap', label: 'Alamat lengkap', maks: 200 },
+    { nama: 'ipk_terakhir', label: 'IPK terakhir', jenis: 'desimal', maks: 4, pola: '^(4\\.00?|4|[0-3](\\.\\d{1,2})?)$', pesanPola: 'IPK berupa angka 0 sampai 4.00 dengan titik, misalnya 3.10', petunjuk: 'Contoh: 3.10' },
+    { nama: 'jumlah_sks', label: 'Jumlah SKS', jenis: 'angka', maks: 3, pola: '^\\d{1,3}$', pesanPola: 'Jumlah SKS berupa angka, misalnya 84', petunjuk: 'Contoh: 84' },
+    { nama: 'semester_berhenti', label: 'Berhenti terhitung sejak semester', jenis: 'pilihan', pilihan: ['Ganjil', 'Genap'], maks: 10 },
+    { nama: 'tahun_akademik_berhenti', label: 'Tahun akademik', maks: 9, pola: '^\\d{4}/\\d{4}$', pesanPola: 'Tahun akademik ditulis seperti 2026/2027', petunjuk: 'Contoh: 2026/2027' },
+    { nama: 'nama_ortu', label: 'Nama orang tua/wali (yang ikut menandatangani formulir)', maks: 150 },
     {
       nama: 'alasan_pengunduran_diri',
       label: 'Alasan pengunduran diri (sama dengan yang dicentang di formulir permohonan)',

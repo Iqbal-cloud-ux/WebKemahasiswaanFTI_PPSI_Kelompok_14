@@ -63,3 +63,15 @@
 .log-tabel td.log-keterangan { min-width: 260px; white-space: normal; line-height: 1.5; }
 .log-tanpa-pengguna { color: #87949d; }
 .pimpinan-keputusan-tombol.dua { grid-template-columns: 1fr; }
+
+/* Editor posisi kode QR untuk penandatangan (components/PengaturPosisiQr.jsx) */
+.posisi-qr-panel { margin-top: 14px; }
+.posisi-qr-catatan { margin: 0 0 10px; color: #526170; font-size: 10px; line-height: 1.5; }
+.posisi-qr-toggle { display: flex; align-items: center; gap: 7px; margin-bottom: 10px; color: #344252; font-size: 10px; font-weight: 600; }
+.posisi-qr-toggle input { width: 14px; height: 14px; accent-color: #16763f; }
+.posisi-qr-kontrol { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px 14px; align-items: end; margin-bottom: 12px; }
+.posisi-qr-kontrol label { display: grid; gap: 5px; color: #344252; font-size: 10px; font-weight: 600; }
+.posisi-qr-kontrol input[type="range"] { width: 100%; height: auto; padding: 0; border: 0; accent-color: #16763f; }
+.posisi-qr-kontrol select { height: 32px; padding: 0 8px; border: 1px solid #dfe7ec; border-radius: 5px; background: #fff; font: inherit; font-size: 10px; }
+.posisi-qr-tombol { display: flex; flex-wrap: wrap; gap: 8px; grid-column: 1 / -1; }
+.posisi-qr-peringatan { grid-column: 1 / -1; margin: 0; color: #a5651b; font-size: 10px; }

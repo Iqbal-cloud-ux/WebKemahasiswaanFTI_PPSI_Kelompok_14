@@ -93,8 +93,8 @@ export function PengajuanPage({ user, layanan, initialLayananId = null, onCancel
     setStep((current) => Math.min(current + 1, 3))
   }
 
-  // Layanan dengan formulir unduhan (misalnya Tidak Menerima Beasiswa): formulir dibuat server dari data profil
-  // dan isian di atas, lalu dicetak, ditempel meterai, ditandatangani, dipindai, dan diunggah sebagai PDF.
+  // Layanan dengan formulir unduhan (Tidak Menerima Beasiswa, Pengunduran Diri): formulir dibuat server dari data
+  // profil dan isian di atas, lalu dicetak, ditandatangani (dan diberi meterai bila diminta), dipindai, dan diunggah.
   const unduhFormulir = async () => {
     if (isianKosong.length > 0) {
       setError('')
@@ -109,7 +109,7 @@ export function PengajuanPage({ user, layanan, initialLayananId = null, onCancel
       const url = URL.createObjectURL(await response.blob())
       const tautan = document.createElement('a')
       tautan.href = url
-      tautan.download = `formulir-pernyataan-${user.identifier || 'mahasiswa'}.pdf`
+      tautan.download = `formulir-${String(selected.kode_layanan || 'layanan').toLowerCase()}-${user.identifier || 'mahasiswa'}.pdf`
       tautan.click()
       setTimeout(() => URL.revokeObjectURL(url), 1000)
     } catch (galat) {
@@ -215,11 +215,10 @@ export function PengajuanPage({ user, layanan, initialLayananId = null, onCancel
             {syarat.length === 0 && <p className="muted-copy">Layanan ini tidak memerlukan dokumen pendukung. Surat dibuat oleh sistem dari data Anda.</p>}
             {selected.formulir_syarat && (
               <div className="formulir-unduh">
-                <strong>Formulir surat pernyataan</strong>
+                <strong>{selected.formulir_petunjuk?.judul || 'Formulir'}</strong>
                 <ol>
-                  <li>Lengkapi data di formulir ini, lalu unduh formulir yang sudah terisi.</li>
-                  <li>Cetak, tempel meterai Rp10.000, lalu tanda tangani di atas meterai.</li>
-                  <li>Pindai menjadi satu berkas PDF yang jelas, lalu unggah pada kotak "{selected.formulir_syarat}".</li>
+                  {(selected.formulir_petunjuk?.langkah || []).map((langkah) => <li key={langkah}>{langkah}</li>)}
+                  <li>Kotak unggah: "{selected.formulir_syarat}".</li>
                 </ol>
                 <button type="button" className="outline-button" disabled={mengunduh} onClick={unduhFormulir}><Download size={14} /> {mengunduh ? 'Menyiapkan formulir...' : 'Unduh formulir terisi'}</button>
               </div>

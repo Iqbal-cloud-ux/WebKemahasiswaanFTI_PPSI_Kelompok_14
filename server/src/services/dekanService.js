@@ -76,6 +76,11 @@ const setujui = async (data) => {
   return penerbitan.terbitkan(data);
 };
 
+const pratinjauQr = async (data) => {
+  periksaAktor(data.aktor);
+  return penerbitan.pratinjauQr(data);
+};
+
 const kembalikan = async (data) => {
   periksaAktor(data.aktor);
   return penerbitan.kembalikan(data);
@@ -86,4 +91,4 @@ const tolak = async (data) => {
   return penerbitan.tolak(data);
 };
 
-module.exports = { antrean, detail, riwayat, setujui, kembalikan, tolak };
+module.exports = { antrean, detail, riwayat, setujui, pratinjauQr, kembalikan, tolak };

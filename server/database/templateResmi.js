@@ -161,9 +161,9 @@ const TEMPLATE_RESMI = {
   // 4. Surat Pernyataan Tidak Sedang Menerima Beasiswa dari Sumber Lain. Berbeda dengan surat lain, ini
   //    FORMULIR untuk mahasiswa (FORMULIR_MAHASISWA di templateSurat.js): diunduh sudah terisi data, dicetak,
   //    ditempel meterai, ditandatangani, dipindai, lalu diunggah sebagai PDF. Contoh resmi tidak bernomor.
-  //    Tanggal "Padang," dibiarkan kosong untuk ditulis tangan, seperti contoh resmi. Kalimat pengesahan
-  //    elektronik dan kode QR tidak dicetak di formulir; keduanya ditempel saat surat terbit (#95), di ruang
-  //    kosong kolom kiri (Wakil Dekan I).
+  //    Tanggal "Padang," dibiarkan kosong untuk ditulis tangan, seperti contoh resmi. Kalimat persetujuan
+  //    elektronik dan kode QR tidak dicetak di formulir; keduanya ditempel di atas pindaian saat Wakil Dekan I
+  //    "Mengetahui", di posisi yang ia atur (bawaan: kolom kiri; docs/alur-status.md).
   'TIDAK-BEASISWA': {
     formatNomor: null,
     header: kopFti('KEMENTERIAN PENDIDIKAN TINGGI, SAINS,', 'DAN TEKNOLOGI', { telp: true }),
@@ -185,7 +185,8 @@ const TEMPLATE_RESMI = {
       '',
       'Demikian, surat pernyataan ini saya buat sebagai persyaratan pengajuan Beasiswa {{nama_beasiswa}}',
       '',
-      'Demikian surat rekomendasi ini dibuat untuk dapat digunakan sebagaimana mestinya.',
+      // Contoh resmi menulis "surat rekomendasi"; diganti "surat pernyataan" (keputusan pengguna, 6 Desember 2026).
+      'Demikian surat pernyataan ini dibuat untuk dapat digunakan sebagaimana mestinya.',
     ].join('\n'),
     footer: [
       ' || Padang,',

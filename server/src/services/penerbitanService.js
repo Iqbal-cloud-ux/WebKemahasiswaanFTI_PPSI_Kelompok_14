@@ -5,13 +5,18 @@
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
+const db = require('../config/db');
 const { LogAktivitas } = require('../models/logModel');
 const { ubahStatus } = require('./statusService');
-const { siapkanPdfPenerbitan } = require('./drafService');
+const { siapkanPdfPenerbitan, lokasiPdfDraf } = require('./drafService');
 const { buatNomorSurat } = require('../utils/nomorSurat');
 const { denganTransaksi } = require('../utils/transaksi');
 const { GalatAplikasi } = require('../utils/galat');
-const { buatKodeVerifikasi, tempelLembarVerifikasi } = require('./pengesahanPdfService');
+const QRCode = require('qrcode');
+const {
+  buatKodeVerifikasi, tempelQrDiPosisi, keteranganQr, jumlahHalamanPdf, POSISI_BAWAAN,
+} = require('./pengesahanPdfService');
+const { FORMULIR_MAHASISWA } = require('../utils/templateSurat');
 const { keTanggal, statusStudi, tanggalIndonesia } = require('../utils/statusStudi');
 const { STATUS_TUNGGU, NAMA_PERAN, rantaiDariSalinan } = require('../utils/rantaiPersetujuan');
 
@@ -97,8 +102,11 @@ const tandaiLulusOtomatis = async (conn, { pengajuan, tglTerbit, aktor, ipAddres
 };
 
 // Setujui (atau Mengetahui) oleh penandatangan: nomor surat, PDF, hash, QR, lalu status disetujui.
+// posisiQr (opsional) = { halaman, x, y, ukuran } pilihan penandatangan (pengesahanPdfService.validasiPosisiQr).
+// Formulir mahasiswa (Pernyataan Beasiswa) selalu memakai posisi: pilihan pejabat, atau posisi bawaan kolom
+// "Mengetahui". Surat template tanpa posisi memakai ruang [[ttd]] seperti sebelumnya.
 // Bila gagal, semua dibatalkan, file sementara dihapus, dan status tetap di tahap tunggu penandatangan.
-const terbitkan = ({ pengajuanId, aktor, catatan, ipAddress }) => {
+const terbitkan = ({ pengajuanId, aktor, catatan, ipAddress, posisiQr = null }) => {
   const teks = teksCatatan(catatan);
   const fileDibuat = [];
 
@@ -145,14 +153,22 @@ const terbitkan = ({ pengajuanId, aktor, catatan, ipAddress }) => {
       const nomorVerifikasi = noSurat || pengajuan.no_referensi;
       const penerbitan = await siapkanPdfPenerbitan({ pengajuanId, noSurat, tanggal, executor: conn });
       const { hashSha256, qrPng } = await buatKodeVerifikasi(penerbitan.pdfSumber, nomorVerifikasi);
-      const pdfFinal = penerbitan.formulir
-        ? await tempelLembarVerifikasi({
-          pdfSumber: penerbitan.pdfSumber,
-          qrPng,
-          noReferensi: pengajuan.no_referensi,
-          hashSha256,
-        })
-        : await penerbitan.buatPdfDenganQr({ png: qrPng, keterangan: `SHA-256: ${hashSha256}` });
+      const sidikJari = `SHA-256: ${hashSha256}`;
+      // Pada QR berposisi, hash 64 karakter dipecah dua agar keterangan di samping QR terbungkus rapi.
+      const sidikJariTerbagi = `SHA-256: ${hashSha256.slice(0, 32)} ${hashSha256.slice(32)}`;
+      let posisiDipakai = null;
+      let pdfFinal;
+      if (penerbitan.formulir) {
+        posisiDipakai = posisiQr || POSISI_BAWAAN.formulir;
+        pdfFinal = await tempelQrDiPosisi({
+          pdfSumber: penerbitan.pdfSumber, qrPng, posisi: posisiDipakai, keterangan: `${keteranganQr(salinan?.jenis_ttd)} ${sidikJariTerbagi}`,
+        });
+      } else if (posisiQr) {
+        posisiDipakai = posisiQr;
+        pdfFinal = await tempelQrDiPosisi({ pdfSumber: penerbitan.pdfSumber, qrPng, posisi: posisiDipakai, keterangan: sidikJariTerbagi });
+      } else {
+        pdfFinal = await penerbitan.buatPdfDenganQr({ png: qrPng, keterangan: sidikJari });
+      }
 
       await fs.promises.mkdir(FOLDER_SURAT, { recursive: true });
       const idFile = crypto.randomUUID();
@@ -166,9 +182,9 @@ const terbitkan = ({ pengajuanId, aktor, catatan, ipAddress }) => {
       const tglTerbit = `${tanggal.getFullYear()}-${String(tanggal.getMonth() + 1).padStart(2, '0')}-${String(tanggal.getDate()).padStart(2, '0')}`;
       const [perubahan] = await conn.query(
         `UPDATE surat_resmi
-         SET status_draf = 'terbit', no_surat = ?, file_pdf_path = ?, hash_sha256 = ?, qr_code_path = ?, tgl_terbit = ?
+         SET status_draf = 'terbit', no_surat = ?, file_pdf_path = ?, hash_sha256 = ?, qr_code_path = ?, tgl_terbit = ?, posisi_qr = ?
          WHERE pengajuan_id = ?`,
-        [noSurat, pdfPathRelatif, hashSha256, qrPathRelatif, tglTerbit, pengajuanId]
+        [noSurat, pdfPathRelatif, hashSha256, qrPathRelatif, tglTerbit, posisiDipakai ? JSON.stringify(posisiDipakai) : null, pengajuanId]
       );
       if (perubahan.affectedRows !== 1) throw new GalatAplikasi('Data surat tidak dapat diperbarui', 409);
       const tindakan = salinan?.jenis_ttd === 'mengetahui' ? 'mengetahui' : 'menyetujui';
@@ -197,6 +213,28 @@ const terbitkan = ({ pengajuanId, aktor, catatan, ipAddress }) => {
     await hapusFileSementara(fileDibuat);
     throw error;
   });
+};
+
+// Pratinjau posisi QR untuk penandatangan: PDF draf dengan QR contoh (bukan QR asli; nomor dan hash baru
+// dibuat saat terbit) di posisi yang sedang dipilih. Tidak menyimpan apa pun.
+// Mengembalikan { pdf, jumlahHalaman, formulir, posisi } (posisi = yang dipakai, termasuk bawaan).
+const pratinjauQr = async ({ pengajuanId, aktor, posisi = null }) => {
+  const { salinan, rantai } = await rantaiSurat(db, pengajuanId);
+  if (aktor.role !== rantai[rantai.length - 1]) {
+    throw new GalatAplikasi('Hanya penandatangan surat ini yang mengatur posisi kode QR', 403);
+  }
+  const [[pengajuan]] = await db.query(
+    'SELECT j.kode_layanan FROM pengajuan p JOIN jenis_layanan j ON j.id = p.jenis_layanan_id WHERE p.id = ?',
+    [pengajuanId]
+  );
+  const formulir = Boolean(FORMULIR_MAHASISWA[pengajuan?.kode_layanan]);
+  const { lokasi } = await lokasiPdfDraf(pengajuanId);
+  const pdfDraf = await fs.promises.readFile(lokasi);
+  const posisiDipakai = posisi || (formulir ? POSISI_BAWAAN.formulir : POSISI_BAWAAN.template);
+  const qrContoh = await QRCode.toBuffer('PRATINJAU POSISI KODE QR', { type: 'png', errorCorrectionLevel: 'M', margin: 2 });
+  const keterangan = `${formulir ? `${keteranganQr(salinan?.jenis_ttd)} ` : ''}SHA-256: (diisi saat surat terbit)`;
+  const pdf = await tempelQrDiPosisi({ pdfSumber: pdfDraf, qrPng: qrContoh, posisi: posisiDipakai, keterangan });
+  return { pdf, jumlahHalaman: await jumlahHalamanPdf(pdfDraf), formulir, posisi: posisiDipakai };
 };
 
 // Kembalikan dengan catatan oleh pejabat yang sedang memegang draf (pemaraf atau penandatangan).
@@ -229,4 +267,4 @@ const tolak = ({ pengajuanId, aktor, catatan, ipAddress }) => {
   });
 };
 
-module.exports = { rantaiSurat, terbitkan, kembalikan, tolak, teksCatatan, catatPersetujuan };
+module.exports = { rantaiSurat, terbitkan, pratinjauQr, kembalikan, tolak, teksCatatan, catatPersetujuan };

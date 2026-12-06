@@ -296,6 +296,8 @@
 .staff-service-add-button:hover { background: #0c5d2f; }
 .staff-service-config-panel { padding: 14px; }
 .staff-service-panel-heading { margin-bottom: 10px; }
+.staff-pejabat-heading { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.staff-pejabat-heading > div { flex: 1 1 260px; }
 .staff-service-panel-heading h2 { margin: 0; color: #172033; font-size: 12px; }
 .staff-service-panel-heading p { margin: 6px 0 0; color: #64727e; font-size: 9px; line-height: 1.5; }
 .staff-service-config-table { width: 100%; min-width: 760px; border-collapse: collapse; text-align: left; }

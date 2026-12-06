@@ -11,6 +11,8 @@ const { buatPdfSurat } = require('./pdfService');
 const { ubahStatus, TAHAP_PIMPINAN } = require('./statusService');
 const { denganTransaksi } = require('../utils/transaksi');
 const { semesterAkademik } = require('../utils/semester');
+const { gabungPdf } = require('../utils/gabungPdf');
+const { FORMULIR_LAMPIRAN, TEMPLATE_FORMULIR, nilaiTambahanFormulir } = require('../utils/formulirLampiran');
 const { rantaiPersetujuan, STATUS_TUNGGU, NAMA_PERAN, tindakanPeran } = require('../utils/rantaiPersetujuan');
 const { bentukNomor } = require('../utils/nomorSurat');
 const { GalatAplikasi } = require('../utils/galat');
@@ -199,16 +201,24 @@ const ambilFoto = async (pengajuanId, template, executor = db) => {
   return fs.promises.readFile(lokasi).catch(() => null);
 };
 
+// Layanan dengan formulir lampiran (FORMULIR_LAMPIRAN, misalnya Pengunduran Diri): pindaian formulir yang diunggah
+// mahasiswa digabung di belakang surat, di draf maupun di surat terbit (keputusan 6 Desember 2026).
+const tambahLampiran = async (pdfSurat, pengajuanId, kodeLayanan, executor = db) => {
+  const syaratLampiran = FORMULIR_LAMPIRAN[kodeLayanan];
+  if (!syaratLampiran) return pdfSurat;
+  return gabungPdf(pdfSurat, await ambilPindaian(pengajuanId, syaratLampiran, executor));
+};
+
 const pdfDraf = async ({ pengajuan, template, penandaTangan, isi }) => (formulirMahasiswa(pengajuan)
   ? ambilPindaian(pengajuan.id, formulirMahasiswa(pengajuan))
-  : buatPdfSurat({
-  header: template.header_surat,
-  isi: isiVariabel(isiVariabel(isi, nilaiPengajuan(pengajuan, penandaTangan)), penandaDraf(template)),
-  footer: isiVariabel(isiVariabel(template.footer_surat, nilaiPengajuan(pengajuan, penandaTangan)), penandaDraf(template)),
-  foto: await ambilFoto(pengajuan.id, template),
-  draf: true,
-  judul: `Draf ${pengajuan.layanan.nama_layanan} ${pengajuan.no_referensi}`,
-}));
+  : tambahLampiran(await buatPdfSurat({
+    header: template.header_surat,
+    isi: isiVariabel(isiVariabel(isi, nilaiPengajuan(pengajuan, penandaTangan)), penandaDraf(template)),
+    footer: isiVariabel(isiVariabel(template.footer_surat, nilaiPengajuan(pengajuan, penandaTangan)), penandaDraf(template)),
+    foto: await ambilFoto(pengajuan.id, template),
+    draf: true,
+    judul: `Draf ${pengajuan.layanan.nama_layanan} ${pengajuan.no_referensi}`,
+  }), pengajuan.id, pengajuan.layanan.kode_layanan));
 
 // Pratinjau PDF dari isi yang belum disimpan (tidak menyimpan apa pun).
 const pratinjauDraf = async (pengajuanId, isi) => {
@@ -306,10 +316,16 @@ const lokasiPdfDraf = async (pengajuanId) => {
 const buatFormulirMahasiswa = async (layananId, mahasiswaId, dataIsian, noHp) => {
   const layanan = await Layanan.cariAktif(layananId);
   if (!layanan) throw new GalatAplikasi('Layanan tidak ditemukan atau sedang tidak dibuka', 404);
-  if (!FORMULIR_MAHASISWA[layanan.kode_layanan]) throw new GalatAplikasi('Layanan ini tidak memakai formulir unduhan', 400);
-  const template = await Layanan.ambilTemplate(layanan.id);
-  if (!template) throw new GalatAplikasi(`Layanan ${layanan.nama_layanan} belum punya template surat`, 409);
-  const penandaTangan = await Layanan.ambilPenandaTangan(layanan.id);
+  // Formulir lampiran (FORMULIR_LAMPIRAN, misalnya permohonan Pengunduran Diri) memakai templatenya sendiri
+  // (utils/formulirLampiran.js); formulir surat (FORMULIR_MAHASISWA) memakai template surat layanan.
+  const formulirLampiran = TEMPLATE_FORMULIR[layanan.kode_layanan];
+  if (!FORMULIR_MAHASISWA[layanan.kode_layanan] && !formulirLampiran) throw new GalatAplikasi('Layanan ini tidak memakai formulir unduhan', 400);
+  const templateLayanan = formulirLampiran ? null : await Layanan.ambilTemplate(layanan.id);
+  if (!formulirLampiran && !templateLayanan) throw new GalatAplikasi(`Layanan ${layanan.nama_layanan} belum punya template surat`, 409);
+  const template = formulirLampiran
+    ? { header_surat: formulirLampiran.header, body_template: formulirLampiran.isi, footer_surat: formulirLampiran.footer }
+    : templateLayanan;
+  const penandaTangan = formulirLampiran ? null : await Layanan.ambilPenandaTangan(layanan.id);
   if (!penandaTangan && memakaiPenandaTangan(template.body_template, template.footer_surat)) {
     throw new GalatAplikasi(`Layanan ${layanan.nama_layanan} belum punya penanda tangan aktif. Hubungi Staf Akademik`, 409);
   }
@@ -323,7 +339,7 @@ const buatFormulirMahasiswa = async (layananId, mahasiswaId, dataIsian, noHp) =>
       no_hp: typeof noHp === 'string' && /^\+?[0-9][0-9 -]{7,18}$/.test(noHp.trim()) ? noHp.trim() : mahasiswa.no_hp,
     },
   };
-  const nilai = nilaiPengajuan(pengajuan, penandaTangan);
+  const nilai = { ...nilaiPengajuan(pengajuan, penandaTangan), ...nilaiTambahanFormulir(layanan.kode_layanan, pengajuan.data_isian) };
   return buatPdfSurat({
     header: template.header_surat,
     isi: isiVariabel(template.body_template, nilai),
@@ -381,10 +397,12 @@ const siapkanPdfPenerbitan = async ({ pengajuanId, noSurat, tanggal, executor = 
     foto: await ambilFoto(pengajuanId, template, executor),
     judul: `Surat ${pengajuan.layanan.nama_layanan} ${pengajuan.no_referensi}`,
   };
+  // Hash dihitung dari surat beserta lampirannya (sebelum QR), sehingga lampiran ikut terlindungi kode verifikasi.
+  const kode = pengajuan.layanan.kode_layanan;
   return {
-    pdfSumber: await buatPdfSurat(opsiPdf),
+    pdfSumber: await tambahLampiran(await buatPdfSurat(opsiPdf), pengajuanId, kode, executor),
     formulir: false,
-    buatPdfDenganQr: (qr) => buatPdfSurat({ ...opsiPdf, qr }),
+    buatPdfDenganQr: async (qr) => tambahLampiran(await buatPdfSurat({ ...opsiPdf, qr }), pengajuanId, kode, executor),
   };
 };
 

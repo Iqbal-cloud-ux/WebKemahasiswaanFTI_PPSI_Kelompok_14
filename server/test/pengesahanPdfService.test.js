@@ -95,3 +95,34 @@ test('menolak sidik jari yang bukan SHA-256 heksadesimal', async () => {
     { name: 'TypeError', message: /64 karakter heksadesimal/ }
   );
 });
+
+const { validasiPosisiQr, tempelQrDiPosisi, keteranganQr, POSISI_BAWAAN } = require('../src/services/pengesahanPdfService');
+
+test('posisi QR divalidasi: halaman ada, angka, ukuran wajar, dan QR di dalam halaman', () => {
+  assert.deepEqual(validasiPosisiQr({ halaman: '1', x: 0.123456, y: 0.7, ukuran: 0.13 }, 1), { halaman: 1, x: 0.1235, y: 0.7, ukuran: 0.13 });
+  assert.throws(() => validasiPosisiQr({ halaman: 2, x: 0.1, y: 0.1, ukuran: 0.1 }, 1), { status: 400, message: /Halaman QR/ });
+  assert.throws(() => validasiPosisiQr({ halaman: 1, x: 'a', y: 0.1, ukuran: 0.1 }, 1), { status: 400 });
+  assert.throws(() => validasiPosisiQr({ halaman: 1, x: 0.1, y: 0.1, ukuran: 0.5 }, 1), { status: 400, message: /Ukuran/ });
+  assert.throws(() => validasiPosisiQr({ halaman: 1, x: 0.95, y: 0.1, ukuran: 0.1 }, 1), { status: 400, message: /di dalam halaman/ });
+  assert.throws(() => validasiPosisiQr(null, 1), { status: 400 });
+  assert.ok(validasiPosisiQr(POSISI_BAWAAN.formulir, 1));
+  assert.ok(validasiPosisiQr(POSISI_BAWAAN.template, 1));
+});
+
+test('QR ditempel di halaman yang dipilih tanpa menambah halaman', async () => {
+  const sumber = await PDFDocument.create();
+  sumber.addPage([595.28, 841.89]);
+  sumber.addPage([595.28, 841.89]);
+  const pdfSumber = Buffer.from(await sumber.save());
+  const qrPng = await QRCode.toBuffer('uji');
+  const hasil = await tempelQrDiPosisi({ pdfSumber, qrPng, posisi: { halaman: 2, x: 0.1, y: 0.7, ukuran: 0.13 }, keterangan: keteranganQr('mengetahui') });
+  const dokumen = await PDFDocument.load(hasil);
+  assert.equal(dokumen.getPageCount(), 2);
+  assert.notEqual(Buffer.compare(hasil, pdfSumber), 0);
+});
+
+test('kalimat QR sesuai jenis tanda tangan dan tidak mengklaim tanda tangan tersertifikasi', () => {
+  assert.match(keteranganQr('mengetahui'), /^Diketahui melalui persetujuan elektronik beserta kode verifikasi/);
+  assert.match(keteranganQr('menandatangani'), /^Disahkan melalui persetujuan elektronik beserta kode verifikasi/);
+  assert.doesNotMatch(keteranganQr('menandatangani') + keteranganQr('mengetahui'), /tersertifikasi|berkekuatan hukum/);
+});

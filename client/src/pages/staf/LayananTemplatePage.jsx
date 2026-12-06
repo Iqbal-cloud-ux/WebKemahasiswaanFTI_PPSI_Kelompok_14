@@ -7,6 +7,7 @@ import {
 } from '../../services/api.js'
 import { formatTanggal } from '../../utils/statusPengajuan.js'
 import { usePesanOtomatis } from '../../hooks/usePesanOtomatis.js'
+import { PenandaTanganTab } from './PenandaTanganTab.jsx'
 import { tandaiSalah } from '../../utils/validasiForm.js'
 
 // Contoh nilai untuk pratinjau template (data palsu).
@@ -223,9 +224,10 @@ export function LayananTemplatePage() {
       <div className="staff-service-tabs" role="tablist" aria-label="Pengaturan layanan dan template">
         <button type="button" role="tab" aria-selected={activeTab === 'services'} className={activeTab === 'services' ? 'active' : ''} onClick={() => setActiveTab('services')}>Jenis Layanan</button>
         <button type="button" role="tab" aria-selected={activeTab === 'templates'} className={activeTab === 'templates' ? 'active' : ''} onClick={() => setActiveTab('templates')}>Template Surat</button>
+        <button type="button" role="tab" aria-selected={activeTab === 'signers'} className={activeTab === 'signers' ? 'active' : ''} onClick={() => setActiveTab('signers')}>Penanda Tangan</button>
       </div>
 
-      <div className="staff-service-toolbar">
+      {activeTab !== 'signers' && <div className="staff-service-toolbar">
         <label htmlFor="staff-service-search">
           <span>Cari jenis layanan</span>
           <span className="staff-service-search-control">
@@ -234,9 +236,11 @@ export function LayananTemplatePage() {
           </span>
         </label>
         {activeTab === 'services' && <button type="button" className="staff-service-add-button" onClick={() => openServiceEditor()}><Plus size={15} /> Tambah Layanan</button>}
-      </div>
+      </div>}
 
-      {activeTab === 'services' ? (
+      {activeTab === 'signers' ? (
+        <PenandaTanganTab onPesan={setNotice} onBerubah={muat} />
+      ) : activeTab === 'services' ? (
         <section className="staff-panel staff-service-config-panel">
           <div className="staff-service-panel-heading">
             <div>

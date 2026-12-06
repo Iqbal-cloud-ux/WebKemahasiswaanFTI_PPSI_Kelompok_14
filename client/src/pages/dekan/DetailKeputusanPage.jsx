@@ -2,8 +2,9 @@ import { useCallback, useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { AlertCircle, Check, ChevronLeft, Clock3, Eye, FileText, PenLine, Undo2, X } from 'lucide-react'
 import { PdfSematan } from '../../components/PdfSematan.jsx'
+import { PengaturPosisiQr } from '../../components/PengaturPosisiQr.jsx'
 import { PratinjauBerkas } from '../../components/PratinjauBerkas.jsx'
-import { bacaHasil, detailDekanRequest, kembalikanKeputusanDekanRequest, pdfDrafRequest, pratinjauSuratTerbitRequest, setujuiKeputusanDekanRequest, tolakKeputusanDekanRequest } from '../../services/api.js'
+import { bacaHasil, detailDekanRequest, kembalikanKeputusanDekanRequest, pdfDrafRequest, pratinjauQrDekanRequest, pratinjauSuratTerbitRequest, setujuiKeputusanDekanRequest, tolakKeputusanDekanRequest } from '../../services/api.js'
 import { formatTanggal, formatWaktu, statusStaf } from '../../utils/statusPengajuan.js'
 import { teksSemester } from '../../utils/semester.js'
 import { tandaiSalah } from '../../utils/validasiForm.js'
@@ -38,6 +39,8 @@ export function DetailKeputusanPage({ onKembali }) {
 
   const suratTerbit = detail.data?.pengajuan.status === 'disetujui'
   const muatPdf = useCallback(() => suratTerbit ? pratinjauSuratTerbitRequest(id) : pdfDrafRequest(id), [id, suratTerbit])
+  const muatPratinjauQr = useCallback((posisi) => pratinjauQrDekanRequest(id, posisi), [id])
+  const [posisiQr, setPosisiQr] = useState(null) // posisi QR pilihan Dekan; null = ruang tanda tangan bawaan
   const heading = (
     <div className="staff-review-heading">
       <div className="staff-breadcrumb">Layanan Kemahasiswaan FTI <span>/</span> Tinjau Surat</div>
@@ -75,7 +78,9 @@ export function DetailKeputusanPage({ onKembali }) {
         kembalikan: kembalikanKeputusanDekanRequest,
         tolak: tolakKeputusanDekanRequest,
       }[konfirmasi]
-      const hasil = await bacaHasil(await request(pengajuan.id, catatan.trim()))
+      const hasil = await bacaHasil(await (konfirmasi === 'setujui'
+        ? request(pengajuan.id, catatan.trim(), posisiQr)
+        : request(pengajuan.id, catatan.trim())))
       const pesan = konfirmasi === 'setujui'
         ? `Surat ${hasil.no_referensi} disetujui dan diterbitkan dengan kode verifikasi.`
         : konfirmasi === 'kembalikan'
@@ -101,6 +106,7 @@ export function DetailKeputusanPage({ onKembali }) {
             <h2>{suratTerbit ? 'Surat Terbit (dengan QR verifikasi)' : 'Pratinjau Draf Surat'}</h2>
             <PdfSematan muat={muatPdf} judul={suratTerbit ? 'Surat terbit' : 'Pratinjau draf surat'} />
           </section>
+          {giliranSaya && <PengaturPosisiQr muatPratinjau={muatPratinjauQr} wajib={Boolean(detail.data.persetujuan_surat?.formulir)} onUbah={setPosisiQr} />}
         </div>
 
         <aside className="staff-review-aside">

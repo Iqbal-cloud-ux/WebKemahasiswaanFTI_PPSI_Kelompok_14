@@ -96,7 +96,9 @@ layanan nomor 7 yang berstatus Selesai) atau hanya mengandalkan bukti yang diung
   diganti menjadi "pernyataan": "Demikian surat pernyataan ini dibuat untuk dapat digunakan sebagaimana
   mestinya." Bagian lain tetap mengikuti contoh resmi. Template belum diubah; diubah bersama perubahan kode.
 - Posisi QR "Mengetahui" diatur Wakil Dekan I di pratinjau pindaian sebelum menyetujui, agar tidak miring atau
-  salah tempat (keputusan 6 Desember 2026).
+  salah tempat (keputusan 6 Desember 2026; sudah dibuat). Kalimat penutup "surat pernyataan" sudah diubah di
+  `server/database/templateResmi.js`; database yang sudah berjalan memperbaruinya dengan
+  `npm run template:resmi -- TIDAK-BEASISWA`.
 - Keputusan 25 November 2026 (mengganti keputusan 24 November untuk layanan ini): surat ini adalah pernyataan
   mahasiswa yang harus bermeterai dan bertanda tangan basah, jadi sistem membuat **formulir** dari template
   (sudah terisi nama, NIM, jurusan, alamat rumah, nomor HP, dan nama beasiswa). Mahasiswa mengunduhnya di
@@ -165,7 +167,7 @@ Cara pengajuan di aturan lama (diserahkan langsung, lewat pos, atau lewat email)
   Permohonan Pengunduran Diri Mahasiswa" (ditujukan kepada Dekan). Keputusan 6 Desember 2026: sistem membuat
   formulir itu sudah terisi (seperti Pernyataan Beasiswa), dan pindaian yang sudah ditandatangani digabung ke PDF
   final sebagai lampiran sesudah surat dinas.
-- Isian tambahan yang diisi mahasiswa sendiri untuk formulir: alamat lengkap, IPK terakhir, jumlah SKS, semester
+- (Sudah dibuat, 6 Desember 2026.) Isian tambahan yang diisi mahasiswa sendiri untuk formulir: alamat lengkap, IPK terakhir, jumlah SKS, semester
   (Ganjil/Genap) dan tahun akademik mulai berhenti, dan alasan. Nama, NIM, program studi, dan nomor HP diambil
   dari profil. Pilihan alasan harus sama persis dengan formulir resmi (keputusan 6 Desember 2026): "Pindah ke
   Universitas/Akademi lain (Sebutkan: ...)" atau "Lain-lain (Sebutkan: ...)"; isian "Sebutkan" wajib untuk
