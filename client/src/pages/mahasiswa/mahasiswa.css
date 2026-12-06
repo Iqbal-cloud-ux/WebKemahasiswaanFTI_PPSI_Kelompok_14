@@ -341,3 +341,81 @@
 .formulir-unduh { display: grid; gap: 8px; margin: 10px 0 14px; padding: 12px; border: 1px solid #b9e8c8; border-radius: 6px; background: #f3fbf6; color: #263445; font-size: 10px; }
 .formulir-unduh ol { margin: 0; padding-left: 18px; line-height: 1.6; }
 .formulir-unduh button { justify-self: start; display: inline-flex; align-items: center; gap: 6px; }
+
+/* Perapian tampilan mahasiswa (7 Desember 2026): hanya tampilan, alur dan data tidak berubah. */
+/* Beranda: kartu ringkasan */
+.stat-card { min-height: 0; display: flex; flex-direction: column; padding: 15px 16px; }
+.stat-kepala { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.stat-kepala > span { color: #344252; font-size: 10px; font-weight: 600; }
+.stat-card .stat-icon { width: 28px; height: 28px; display: grid; place-items: center; margin: 0; border-radius: 6px; background: rgb(255 255 255 / 75%); }
+.stat-card > strong { margin-top: 10px; font-size: 26px; line-height: 1; }
+.stat-card p { margin: 8px 0 0; color: #64727e; font-size: 9px; line-height: 1.4; }
+/* Beranda: peringatan perbaikan satu baris */
+.repair-alert { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; gap: 12px; margin-top: 18px; padding: 14px 16px; border-color: #f1d68e; }
+.repair-alert .alert-mark { width: auto; height: auto; border: 0; color: #c2611b; }
+.repair-alert strong { color: #8f4710; font-size: 12px; }
+.repair-alert p { color: #8f5a2e; }
+.repair-alert .repair-catatan { color: #a75512; font-style: italic; }
+.repair-button { height: 34px; background: #c2611b; }
+.repair-button:hover { background: #a54f12; }
+/* Beranda: pengajuan terbaru sebagai daftar ringkas */
+.dashboard-section .submission-list { gap: 0; overflow: hidden; border: 1px solid #dfe7ec; border-radius: 7px; background: #fff; }
+.submission-item { display: grid; grid-template-columns: minmax(0, 1fr) 150px auto; align-items: center; gap: 14px; padding: 12px 16px; border: 0; border-radius: 0; }
+.submission-item + .submission-item { border-top: 1px solid #edf0f2; }
+.submission-item .status-pill { justify-self: start; margin: 0; white-space: nowrap; }
+.submission-isi { min-width: 0; }
+.submission-item h3 { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.submission-item p { margin-top: 4px; font-size: 9px; }
+/* Beranda: katalog layanan dua kolom */
+.service-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.service-item { grid-template-columns: 35px minmax(0, 1fr) auto; align-items: start; padding: 14px; transition: border-color .15s; }
+.service-item:hover { border-color: #9fd9b5; }
+.service-copy p { line-height: 1.45; }
+.service-button { grid-column: auto; height: 30px; align-self: center; padding: 0 10px 0 12px; font-size: 10px; font-weight: 600; }
+.service-button:hover { color: #fff; background: #116d38; }
+/* Riwayat: filter di dalam panel */
+.history-search-section { padding: 16px; border: 1px solid #dfe7ec; border-radius: 7px; background: #fff; }
+.sort-indicator { transform: none; margin-left: 2px; vertical-align: middle; }
+/* Notifikasi: label status di dalam kartu, tombol di kanan */
+.notification-item { margin-bottom: 10px; }
+.notification-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; }
+.notification-card > .notification-meta, .notification-card > h3, .notification-card > .notification-message { grid-column: 1; }
+.notification-card-footer { grid-column: 2; grid-row: 1 / span 3; align-self: center; margin: 0; padding: 0; border: 0; }
+.notification-meta { flex-wrap: wrap; min-height: 0; }
+.notification-meta .notification-time { color: #71808b; font-size: 9px; }
+.notification-card h3 { margin: 9px 0 5px; font-size: 13px; }
+.notification-item:not(.is-read) .notification-card { border-left: 3px solid #116d38; }
+.notification-item.is-read .notification-card { background: #fbfcfc; }
+.notification-item.is-read h3 { color: #3b4858; }
+@media (max-width: 900px) {
+  .service-list { grid-template-columns: 1fr; }
+}
+@media (max-width: 620px) {
+  .repair-alert { grid-template-columns: 20px minmax(0, 1fr); align-items: start; }
+  .repair-button { grid-column: 1 / -1; width: 100%; }
+  .submission-item { grid-template-columns: minmax(0, 1fr) auto; row-gap: 8px; }
+  .submission-item h3 { white-space: normal; }
+  .submission-item .status-pill { grid-column: 1; grid-row: 2; justify-self: start; }
+  .submission-item .small-button { grid-column: 2; grid-row: 1 / span 2; }
+  .service-item { grid-template-columns: 35px minmax(0, 1fr); }
+  .service-item .service-button { grid-column: 1 / -1; width: 100%; }
+  .history-search-section { padding: 13px; }
+  .notification-card { grid-template-columns: 1fr; }
+  .notification-card-footer { grid-column: 1; grid-row: auto; margin-top: 10px; }
+}
+/* Riwayat di layar sempit: tiap baris tabel tampil sebagai kartu agar status dan tombol Detail terlihat tanpa geser. */
+@media (max-width: 620px) {
+  .history-table-wrap { overflow: visible; }
+  .history-table { min-width: 0; }
+  .history-table thead { display: none; }
+  .history-table, .history-table tbody { display: block; }
+  .history-table tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 5px 10px; padding: 12px 14px; }
+  .history-table tbody tr + tr { border-top: 1px solid #edf0f2; }
+  .history-table td { height: auto; padding: 0; border: 0; white-space: normal; }
+  .history-table td:nth-child(1) { grid-column: 1; grid-row: 1; }
+  .history-table td:nth-child(2) { grid-column: 1; grid-row: 2; color: #172033; font-weight: 600; }
+  .history-table td:nth-child(3) { grid-column: 1; grid-row: 3; font-size: 10px; }
+  .history-table td:nth-child(4) { grid-column: 1; grid-row: 4; }
+  .history-table td:nth-child(5) { grid-column: 2; grid-row: 1 / span 4; }
+  .history-table td.history-empty { grid-column: 1 / -1; grid-row: auto; padding: 14px 0; text-align: center; }
+}

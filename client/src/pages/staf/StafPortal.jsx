@@ -117,7 +117,7 @@ export function StafPortal({ user, onUpdateUser, onLogout }) {
             <PeriksaPengajuanPage key={selectedSubmission.id} pengajuanId={selectedSubmission.id} onClose={closeReview} onSelesai={muatPengajuan} onBuatDraf={buatDrafDariPemeriksaan} />
           ) : (
             <Routes>
-              <Route index element={<BerandaStafPage pengajuan={pengajuan} onReview={setSelectedSubmission} />} />
+              <Route index element={<BerandaStafPage pengajuan={pengajuan} onReview={setSelectedSubmission} onOpenPage={openPage} />} />
               <Route path="pengajuan" element={<DaftarPengajuanPage pengajuan={pengajuan} onReview={setSelectedSubmission} />} />
               <Route path="draf-surat" element={<DrafSuratPage />} />
               <Route path="arsip-surat" element={<ArsipSuratPage />} />

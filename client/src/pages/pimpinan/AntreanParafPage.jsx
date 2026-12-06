@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { AlertCircle, CheckCircle2, ClipboardCheck, Clock3, LogOut, Search, X } from 'lucide-react'
+import { AlertCircle, AlertTriangle, CheckCircle2, ClipboardCheck, Clock3, Search, X } from 'lucide-react'
 import { useDataServer } from '../../hooks/useDataServer.js'
 import { antreanParafRequest } from '../../services/api.js'
 import { TINDAKAN, formatWaktu, hariSejak } from '../../utils/statusPengajuan.js'
@@ -29,8 +29,8 @@ export function AntreanParafPage({ peranLabel, onPeriksa, pesan }) {
       {antrean.status === 'galat' && <div className="staff-notice error" role="alert"><AlertCircle size={16} /><span>{antrean.pesan}</span></div>}
 
       <section className="staff-stats-grid pimpinan-stats" aria-label="Ringkasan antrean">
-        <article className="staff-stat-card featured"><span>Menunggu Anda</span><ClipboardCheck size={17} /><strong>{antrean.status === 'siap' ? antrean.data.length : '-'}</strong><b>{peranLabel}</b><small>{antrean.status === 'siap' ? `${ditandatangani} untuk Anda tandatangani` : 'Surat di tahap Anda'}</small></article>
-        <article className="staff-stat-card"><span>Menunggu &gt; {BATAS_TUNGGU_HARI} Hari</span><Clock3 size={17} /><strong>{antrean.status === 'siap' ? lewat : '-'}</strong><b>Perlu didahulukan</b><small>Sejak masuk tahap Anda</small></article>
+        <article className="staff-stat-card featured"><span className="staff-stat-judul">Menunggu Anda<i><ClipboardCheck size={15} /></i></span><strong>{antrean.status === 'siap' ? antrean.data.length : '-'}</strong><b>{peranLabel}</b><small>{antrean.status === 'siap' ? `${ditandatangani} untuk Anda tandatangani` : 'Surat di tahap Anda'}</small></article>
+        <article className="staff-stat-card"><span className="staff-stat-judul">Menunggu &gt; {BATAS_TUNGGU_HARI} Hari<i><Clock3 size={15} /></i></span><strong>{antrean.status === 'siap' ? lewat : '-'}</strong><b>Perlu didahulukan</b><small>Sejak masuk tahap Anda</small></article>
       </section>
 
       <section className="staff-panel staff-queue-panel">
@@ -54,8 +54,8 @@ export function AntreanParafPage({ peranLabel, onPeriksa, pesan }) {
                     <td>{d.nama_layanan}</td>
                     <td><span className={`staff-submission-status status-${d.tindakan === 'paraf' ? 'menunggu-persetujuan' : 'selesai'}`}>{TINDAKAN[d.tindakan]?.label || 'Paraf'}</span></td>
                     <td>{formatWaktu(d.masuk_tahap_at)}</td>
-                    <td className={hari > BATAS_TUNGGU_HARI ? 'staff-waiting overdue' : 'staff-waiting'}>{hari > BATAS_TUNGGU_HARI && <span>△ </span>}{hari === 0 ? 'Hari ini' : `${hari} hari`}</td>
-                    <td><button type="button" className="staff-review-button" onClick={() => onPeriksa(d.pengajuan_id)}><LogOut size={13} /> Periksa</button></td>
+                    <td><span className={`staff-tunggu${hari > BATAS_TUNGGU_HARI ? ' lewat' : ''}`}>{hari > BATAS_TUNGGU_HARI && <AlertTriangle size={11} />}{hari === 0 ? 'Hari ini' : `${hari} hari`}</span></td>
+                    <td><button type="button" className="staff-aksi utama" onClick={() => onPeriksa(d.pengajuan_id)}><ClipboardCheck size={13} /> Periksa</button></td>
                   </tr>
                 )
               })}

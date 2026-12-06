@@ -1,19 +1,19 @@
 import { useState } from 'react'
-import { AlertCircle, CalendarDays, ChevronLeft, ChevronRight, LogOut, RefreshCw, Search, Send, X } from 'lucide-react'
-import { STATUS_STAF, keBarisStaf } from '../../utils/statusPengajuan.js'
+import { AlertCircle, CalendarDays, ChevronLeft, ChevronRight, ClipboardCheck, Eye, RefreshCw, Search, Send } from 'lucide-react'
+import { STATUS_TUNGGU, keBarisStaf } from '../../utils/statusPengajuan.js'
 
 const PAGE_SIZE = 10
 
-// Tab status: kumpulan nilai pengajuan.status yang ditampilkan.
+// Tab status: kumpulan nilai pengajuan.status yang ditampilkan. Diproses = sudah diverifikasi dan sedang
+// menunggu paraf atau tanda tangan pejabat mana pun (STATUS_TUNGGU, termasuk pending_kasi dari migrasi 009).
 const TABS = {
   Semua: null,
   'Perlu Diverifikasi': ['diajukan'],
   'Perlu Perbaikan': ['perlu_perbaikan'],
-  Diproses: ['diverifikasi', 'pending_kakor', 'pending_wadek1', 'pending_dekan'],
+  Diproses: ['diverifikasi', ...Object.values(STATUS_TUNGGU)],
   Selesai: ['disetujui'],
   Ditolak: ['ditolak'],
 }
-const STATUS_LABELS = [...new Set(Object.values(STATUS_STAF).map((item) => item.label))]
 
 // Daftar seluruh pengajuan untuk Staf Akademik. pengajuan = { status, data, pesan } dari StafPortal.
 export function DaftarPengajuanPage({ pengajuan, onReview }) {
@@ -21,21 +21,24 @@ export function DaftarPengajuanPage({ pengajuan, onReview }) {
   const [sortOrder, setSortOrder] = useState('oldest')
   const [fromDate, setFromDate] = useState('')
   const [toDate, setToDate] = useState('')
-  const [hiddenServices, setHiddenServices] = useState([])
-  const [hiddenStatuses, setHiddenStatuses] = useState([])
+  const [serviceFilter, setServiceFilter] = useState('')
   const [activeTab, setActiveTab] = useState('Semua')
   const [page, setPage] = useState(1)
 
   const rows = pengajuan.data.map(keBarisStaf)
   const services = [...new Set(rows.map((row) => row.service))].sort()
+  const filterAktif = Boolean(search.trim() || serviceFilter || fromDate || toDate || sortOrder !== 'oldest' || activeTab !== 'Semua')
 
-  const filteredSubmissions = rows
-    .filter((row) => !hiddenServices.includes(row.service))
-    .filter((row) => !hiddenStatuses.includes(row.status))
-    .filter((row) => !TABS[activeTab] || TABS[activeTab].includes(row.statusKode))
+  // Filter selain tab; jumlah di tiap tab dihitung dari sini agar sesuai dengan pencarian dan filter lain.
+  const sesuaiFilter = rows
+    .filter((row) => !serviceFilter || row.service === serviceFilter)
     .filter((row) => !fromDate || row.dateValue >= fromDate)
     .filter((row) => !toDate || row.dateValue <= toDate)
     .filter((row) => `${row.no} ${row.name} ${row.nim} ${row.service}`.toLowerCase().includes(search.trim().toLowerCase()))
+  const jumlahTab = Object.fromEntries(Object.entries(TABS).map(([tab, kode]) => [tab, kode ? sesuaiFilter.filter((row) => kode.includes(row.statusKode)).length : sesuaiFilter.length]))
+
+  const filteredSubmissions = sesuaiFilter
+    .filter((row) => !TABS[activeTab] || TABS[activeTab].includes(row.statusKode))
     .sort((first, second) => {
       const selisih = new Date(first.createdAt) - new Date(second.createdAt) || first.id - second.id
       return sortOrder === 'oldest' ? selisih : -selisih
@@ -45,18 +48,12 @@ export function DaftarPengajuanPage({ pengajuan, onReview }) {
   const currentPage = Math.min(page, pageCount)
   const visibleSubmissions = filteredSubmissions.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
 
-  const toggle = (setter, value) => {
-    setPage(1)
-    setter((current) => (current.includes(value) ? current.filter((item) => item !== value) : [...current, value]))
-  }
-
   const resetFilters = () => {
     setSearch('')
     setSortOrder('oldest')
     setFromDate('')
     setToDate('')
-    setHiddenServices([])
-    setHiddenStatuses([])
+    setServiceFilter('')
     setActiveTab('Semua')
     setPage(1)
   }
@@ -70,10 +67,17 @@ export function DaftarPengajuanPage({ pengajuan, onReview }) {
       </div>
 
       <section className="staff-panel staff-filters-panel" aria-label="Filter pengajuan">
-        <div className="staff-filter-grid">
+        <div className="staff-filter-grid staff-filter-grid-pengajuan">
           <label className="staff-filter-field staff-search-field" htmlFor="staff-search">
             <span>Cari pengajuan</span>
-            <span className="staff-search-control"><input id="staff-search" type="search" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1) }} placeholder="Cari nomor pengajuan, nama, atau NIM" /><Search size={16} /></span>
+            <span className="staff-search-control"><input id="staff-search" type="search" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1) }} placeholder="Nomor pengajuan, nama, atau NIM" /><Search size={16} /></span>
+          </label>
+          <label className="staff-filter-field" htmlFor="staff-service">
+            <span>Jenis Surat</span>
+            <select id="staff-service" value={serviceFilter} onChange={(event) => { setServiceFilter(event.target.value); setPage(1) }}>
+              <option value="">Semua jenis surat</option>
+              {services.map((service) => <option key={service} value={service}>{service}</option>)}
+            </select>
           </label>
           <label className="staff-filter-field" htmlFor="staff-sort">
             <span>Urutkan</span>
@@ -93,38 +97,20 @@ export function DaftarPengajuanPage({ pengajuan, onReview }) {
           </div>
         </div>
 
-        <div className="staff-chip-filter">
-          <div className="staff-filter-caption">Jenis Surat</div>
-          <div className="staff-filter-chips">
-            {services.map((service) => !hiddenServices.includes(service) && (
-              <button type="button" className="staff-filter-chip" key={service} onClick={() => toggle(setHiddenServices, service)} aria-label={`Hapus filter ${service}`}>{service}<X size={12} /></button>
-            ))}
-            {services.length > 0 && services.every((service) => hiddenServices.includes(service)) && <span className="staff-filter-empty">Tidak ada jenis surat dipilih.</span>}
-            {services.length === 0 && <span className="staff-filter-empty">Belum ada pengajuan.</span>}
-          </div>
-        </div>
-
-        <div className="staff-chip-filter">
-          <div className="staff-filter-caption">Status · {STATUS_LABELS.length - hiddenStatuses.length} status dipilih</div>
-          <div className="staff-filter-chips">
-            {STATUS_LABELS.map((status) => !hiddenStatuses.includes(status) && (
-              <button type="button" className="staff-filter-chip" key={status} onClick={() => toggle(setHiddenStatuses, status)} aria-label={`Hapus filter ${status}`}>{status}<X size={12} /></button>
-            ))}
-            {hiddenStatuses.length === STATUS_LABELS.length && <span className="staff-filter-empty">Tidak ada status dipilih.</span>}
-          </div>
-        </div>
-        <button type="button" className="staff-clear-filters" onClick={resetFilters}>Atur ulang filter</button>
+        {filterAktif && <button type="button" className="staff-clear-filters" onClick={resetFilters}>Atur ulang filter</button>}
       </section>
 
       <div className="staff-status-tabs" role="tablist" aria-label="Filter tab status">
         {Object.keys(TABS).map((tab) => (
-          <button type="button" role="tab" aria-selected={activeTab === tab} className={activeTab === tab ? 'active' : ''} key={tab} onClick={() => { setActiveTab(tab); setPage(1) }}>{tab}</button>
+          <button type="button" role="tab" aria-selected={activeTab === tab} className={activeTab === tab ? 'active' : ''} key={tab} onClick={() => { setActiveTab(tab); setPage(1) }}>
+            {tab}<span className={`staff-tab-jumlah${tab === 'Perlu Diverifikasi' && jumlahTab[tab] > 0 ? ' perhatian' : ''}`}>{jumlahTab[tab]}</span>
+          </button>
         ))}
       </div>
 
       <section className="staff-panel staff-all-submissions">
         <div className="staff-panel-heading">
-          <h2>Seluruh Pengajuan · {filteredSubmissions.length}</h2>
+          <h2>{activeTab === 'Semua' ? 'Seluruh Pengajuan' : activeTab} · {filteredSubmissions.length}</h2>
         </div>
         {pengajuan.status === 'memuat' && <div className="staff-access-message" role="status"><RefreshCw size={15} /> Memuat pengajuan...</div>}
         {pengajuan.status === 'galat' && <div className="staff-notice error" role="alert"><AlertCircle size={16} /><span>{pengajuan.pesan}</span></div>}
@@ -141,7 +127,9 @@ export function DaftarPengajuanPage({ pengajuan, onReview }) {
                   <td>{submission.service}</td>
                   <td>{submission.date}</td>
                   <td><span className={`staff-submission-status status-${submission.kelas}`}>{submission.statusKode === 'diajukan' && <Send size={11} />}{submission.status}</span></td>
-                  <td><button type="button" className="staff-review-button" onClick={() => onReview(submission)}><LogOut size={13} /> {submission.statusKode === 'diajukan' ? 'Periksa' : 'Lihat'}</button></td>
+                  <td>{submission.statusKode === 'diajukan'
+                    ? <button type="button" className="staff-aksi utama" onClick={() => onReview(submission)}><ClipboardCheck size={13} /> Periksa</button>
+                    : <button type="button" className="staff-aksi" onClick={() => onReview(submission)}><Eye size={13} /> Lihat</button>}</td>
                 </tr>
               ))}
               {pengajuan.status === 'siap' && visibleSubmissions.length === 0 && <tr><td className="staff-empty-results" colSpan="6">{rows.length === 0 ? 'Belum ada pengajuan masuk.' : 'Tidak ada pengajuan yang cocok dengan filter ini.'}</td></tr>}

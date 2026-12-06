@@ -19,7 +19,7 @@
 .tte-field input:focus, .tte-field select:focus { border-color: #55a979; outline: 0; box-shadow: 0 0 0 2px #e6f5eb; }
 .tte-field input:disabled, .tte-field select:disabled { background: #f5f7f8; cursor: not-allowed; }
 .tte-delete-key, .tte-toggle { display: flex; align-items: flex-start; gap: 9px; color: #344252; font-size: 10px; cursor: pointer; }
-.tte-delete-key input, .tte-toggle input { margin: 2px 0 0; accent-color: #16763f; }
+.tte-delete-key input, .tte-toggle input { flex: none; width: 14px; height: 14px; margin: 2px 0 0; accent-color: #16763f; }
 .tte-delete-key { color: #a52e32; }
 .tte-toggle strong, .tte-toggle small { display: block; }
 .tte-toggle small { margin-top: 4px; color: #71818c; font-size: 9px; line-height: 1.5; }
@@ -31,4 +31,11 @@
   .tte-status-grid { grid-template-columns: 1fr; }
   .tte-form { padding: 13px; }
   .tte-actions .staff-profile-save { width: 100%; }
+}
+/* Perapian tampilan Dekan (7 Desember 2026): hanya tampilan, alur tidak berubah. Kartu statistik dan filter: pimpinan.css. */
+.staff-notice.dekan-pengesahan { margin: 0 0 14px; line-height: 1.5; }
+.staff-notice.dekan-pengesahan span svg { flex: 0 0 auto; }
+.log-filter .staff-search-field { grid-column: span 2; }
+@media (max-width: 620px) {
+  .log-filter .staff-search-field { grid-column: auto; }
 }

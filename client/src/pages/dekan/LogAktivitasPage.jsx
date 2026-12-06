@@ -113,7 +113,7 @@ export function LogAktivitasPage() {
       <section className="staff-panel staff-all-submissions">
         <div className="staff-panel-heading">
           <h2>Catatan Aktivitas · {total}</h2>
-          <button type="button" className="staff-review-button log-muat-ulang" onClick={muatUlang}><RefreshCw size={13} /> Muat ulang</button>
+          <button type="button" className="staff-aksi log-muat-ulang" onClick={muatUlang}><RefreshCw size={13} /> Muat ulang</button>
         </div>
         {hasil.status === 'galat' && <div className="staff-notice error" role="alert"><AlertCircle size={16} /><span>{hasil.pesan}</span></div>}
         <div className="staff-table-wrap">

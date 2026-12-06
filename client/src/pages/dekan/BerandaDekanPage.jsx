@@ -1,4 +1,4 @@
-import { AlertCircle, ArrowRight, ClipboardCheck, Clock3, Eye, PenLine, ShieldCheck, Undo2, X } from 'lucide-react'
+import { AlertCircle, AlertTriangle, ArrowRight, ClipboardCheck, Clock3, PenLine, ShieldCheck, Undo2, X } from 'lucide-react'
 import { useDataServer } from '../../hooks/useDataServer.js'
 import { antreanDekanRequest, pengaturanTteRequest, riwayatDekanRequest } from '../../services/api.js'
 import { formatWaktu, hariSejak } from '../../utils/statusPengajuan.js'
@@ -42,11 +42,11 @@ export function BerandaDekanPage({ onTinjau, onBukaAntrean, onBukaRiwayat }) {
       {riwayat.status === 'galat' && <div className="staff-notice error" role="alert"><AlertCircle size={16} /><span>{riwayat.pesan}</span></div>}
 
       <section className="staff-stats-grid pimpinan-stats" aria-label="Statistik permohonan">
-        <article className="staff-stat-card featured"><span>Menunggu Keputusan</span><ClipboardCheck size={17} /><strong>{siapAntrean ? antrean.data.length : '-'}</strong><b>Antrean Dekan</b><small>Sudah diparaf lengkap</small></article>
-        <article className="staff-stat-card"><span>Menunggu &gt; {BATAS_TUNGGU_HARI} Hari</span><Clock3 size={17} /><strong>{siapAntrean ? lewat : '-'}</strong><b>Perlu didahulukan</b><small>Sejak masuk tahap Dekan</small></article>
-        <article className="staff-stat-card"><span>Disetujui</span><PenLine size={17} /><strong>{hitungBulanIni('approved')}</strong><b>Surat diterbitkan</b><small>{namaBulan}</small></article>
-        <article className="staff-stat-card"><span>Dikembalikan</span><Undo2 size={17} /><strong>{hitungBulanIni('returned')}</strong><b>Untuk direvisi</b><small>{namaBulan}</small></article>
-        <article className="staff-stat-card"><span>Ditolak</span><X size={17} /><strong>{hitungBulanIni('rejected')}</strong><b>Keputusan akhir</b><small>{namaBulan}</small></article>
+        <article className="staff-stat-card featured"><span className="staff-stat-judul">Menunggu Keputusan<i><ClipboardCheck size={15} /></i></span><strong>{siapAntrean ? antrean.data.length : '-'}</strong><b>Antrean Dekan</b><small>Sudah diparaf lengkap</small></article>
+        <article className="staff-stat-card"><span className="staff-stat-judul">Menunggu &gt; {BATAS_TUNGGU_HARI} Hari<i><Clock3 size={15} /></i></span><strong>{siapAntrean ? lewat : '-'}</strong><b>Perlu didahulukan</b><small>Sejak masuk tahap Dekan</small></article>
+        <article className="staff-stat-card"><span className="staff-stat-judul">Disetujui<i><PenLine size={15} /></i></span><strong>{hitungBulanIni('approved')}</strong><b>Surat diterbitkan</b><small>{namaBulan}</small></article>
+        <article className="staff-stat-card"><span className="staff-stat-judul">Dikembalikan<i><Undo2 size={15} /></i></span><strong>{hitungBulanIni('returned')}</strong><b>Untuk direvisi</b><small>{namaBulan}</small></article>
+        <article className="staff-stat-card"><span className="staff-stat-judul">Ditolak<i><X size={15} /></i></span><strong>{hitungBulanIni('rejected')}</strong><b>Keputusan akhir</b><small>{namaBulan}</small></article>
       </section>
 
       <div className="staff-notice info dekan-pengesahan" role="note">
@@ -56,7 +56,7 @@ export function BerandaDekanPage({ onTinjau, onBukaAntrean, onBukaRiwayat }) {
       <section className="staff-panel staff-queue-panel">
         <div className="staff-panel-heading">
           <div><h2>Surat Menunggu Keputusan</h2><p>Paling lama menunggu ditampilkan lebih dulu.</p></div>
-          {antrean.data.length > JUMLAH_RINGKAS && <button type="button" className="staff-review-button dekan-lihat-semua" onClick={onBukaAntrean}>Lihat semua ({antrean.data.length}) <ArrowRight size={13} /></button>}
+          {antrean.data.length > JUMLAH_RINGKAS && <button type="button" className="staff-aksi" onClick={onBukaAntrean}>Lihat semua ({antrean.data.length}) <ArrowRight size={13} /></button>}
         </div>
         <div className="staff-table-wrap">
           <table className="staff-submission-table">
@@ -69,8 +69,8 @@ export function BerandaDekanPage({ onTinjau, onBukaAntrean, onBukaRiwayat }) {
                     <td>{item.no_referensi}</td>
                     <td><strong>{item.mahasiswa.nama}</strong><span>{item.mahasiswa.nim}</span></td>
                     <td>{item.nama_layanan}</td>
-                    <td className={hari > BATAS_TUNGGU_HARI ? 'staff-waiting overdue' : 'staff-waiting'}>{hari > BATAS_TUNGGU_HARI && <span>△ </span>}{hari === 0 ? 'Hari ini' : `${hari} hari`}</td>
-                    <td><button type="button" className="staff-review-button" onClick={() => onTinjau(item.pengajuan_id)}><Eye size={13} /> Tinjau</button></td>
+                    <td><span className={`staff-tunggu${hari > BATAS_TUNGGU_HARI ? ' lewat' : ''}`}>{hari > BATAS_TUNGGU_HARI && <AlertTriangle size={11} />}{hari === 0 ? 'Hari ini' : `${hari} hari`}</span></td>
+                    <td><button type="button" className="staff-aksi utama" onClick={() => onTinjau(item.pengajuan_id)}><ClipboardCheck size={13} /> Tinjau</button></td>
                   </tr>
                 )
               })}
@@ -84,7 +84,7 @@ export function BerandaDekanPage({ onTinjau, onBukaAntrean, onBukaRiwayat }) {
       <section className="staff-panel staff-queue-panel">
         <div className="staff-panel-heading">
           <div><h2>Keputusan Terakhir</h2><p>Lima keputusan terbaru Anda.</p></div>
-          {riwayat.data.riwayat.length > 0 && <button type="button" className="staff-review-button dekan-lihat-semua" onClick={onBukaRiwayat}>Riwayat lengkap <ArrowRight size={13} /></button>}
+          {riwayat.data.riwayat.length > 0 && <button type="button" className="staff-aksi" onClick={onBukaRiwayat}>Riwayat lengkap <ArrowRight size={13} /></button>}
         </div>
         <div className="staff-table-wrap">
           <table className="staff-submission-table">

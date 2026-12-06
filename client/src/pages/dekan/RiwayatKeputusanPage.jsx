@@ -27,10 +27,10 @@ export function RiwayatKeputusanPage({ onTinjau }) {
       {riwayat.status === 'galat' && <div className="staff-notice error" role="alert"><AlertCircle size={16} /><span>{riwayat.pesan}</span></div>}
 
       <section className="staff-stats-grid pimpinan-stats" aria-label="Statistik keputusan Dekan">
-        <article className="staff-stat-card featured"><span>Total Keputusan</span><ClipboardCheck size={17} /><strong>{angka(statistik.total)}</strong><b>Semua keputusan</b><small>Sejak awal</small></article>
-        <article className="staff-stat-card"><span>Disetujui</span><PenLine size={17} /><strong>{angka(statistik.disetujui)}</strong><b>Surat diterbitkan</b><small>Dengan kode verifikasi</small></article>
-        <article className="staff-stat-card"><span>Dikembalikan</span><Undo2 size={17} /><strong>{angka(statistik.dikembalikan)}</strong><b>Untuk direvisi</b><small>Ke Staf Akademik</small></article>
-        <article className="staff-stat-card"><span>Ditolak</span><X size={17} /><strong>{angka(statistik.ditolak)}</strong><b>Pengajuan ditolak</b><small>Keputusan akhir</small></article>
+        <article className="staff-stat-card featured"><span className="staff-stat-judul">Total Keputusan<i><ClipboardCheck size={15} /></i></span><strong>{angka(statistik.total)}</strong><b>Semua keputusan</b><small>Sejak awal</small></article>
+        <article className="staff-stat-card"><span className="staff-stat-judul">Disetujui<i><PenLine size={15} /></i></span><strong>{angka(statistik.disetujui)}</strong><b>Surat diterbitkan</b><small>Dengan kode verifikasi</small></article>
+        <article className="staff-stat-card"><span className="staff-stat-judul">Dikembalikan<i><Undo2 size={15} /></i></span><strong>{angka(statistik.dikembalikan)}</strong><b>Untuk direvisi</b><small>Ke Staf Akademik</small></article>
+        <article className="staff-stat-card"><span className="staff-stat-judul">Ditolak<i><X size={15} /></i></span><strong>{angka(statistik.ditolak)}</strong><b>Pengajuan ditolak</b><small>Keputusan akhir</small></article>
       </section>
 
       <section className="staff-panel staff-queue-panel">
@@ -55,7 +55,7 @@ export function RiwayatKeputusanPage({ onTinjau }) {
                   <td>{item.no_referensi}<small className="pimpinan-sub">{item.nama_layanan}</small></td>
                   <td><span className={`staff-submission-status status-${KEPUTUSAN[item.keputusan]?.kelas}`}>{KEPUTUSAN[item.keputusan]?.label || item.keputusan}</span>{item.catatan && <small className="pimpinan-sub">{item.catatan}</small>}</td>
                   <td>{statusStaf(item.status_pengajuan).label}</td>
-                  <td><button type="button" className="staff-review-button" onClick={() => onTinjau(item.pengajuan_id)}><Eye size={13} /> Lihat</button></td>
+                  <td><button type="button" className="staff-aksi" onClick={() => onTinjau(item.pengajuan_id)}><Eye size={13} /> Lihat</button></td>
                 </tr>
               ))}
               {riwayat.status === 'memuat' && <tr><td className="staff-empty-results" colSpan="6">Memuat riwayat...</td></tr>}

@@ -1,12 +1,26 @@
 import { useState } from 'react'
-import { Camera, CheckCircle2, Eye, EyeOff, LockKeyhole, X } from 'lucide-react'
+import { AlertCircle, BadgeCheck, Building2, Camera, CheckCircle2, Eye, EyeOff, IdCard, KeyRound, LockKeyhole, Save, X } from 'lucide-react'
 import { bacaHasil, hapusFotoProfilRequest, simpanTokenBaru, ubahFotoProfilRequest, ubahKataSandiRequest, ubahKontakRequest } from '../../services/api.js'
 import { usePesanOtomatis } from '../../hooks/usePesanOtomatis.js'
 import { tandaiSalah } from '../../utils/validasiForm.js'
 import { perkecilFotoProfil } from '../../utils/fotoProfil.js'
+import { ROLE_LABELS, normalizeRole } from '../../utils/roles.js'
 
-// Profil staf: identitas hanya baca, ubah kontak, dan ganti kata sandi (tersambung ke /api/profil).
-export function ProfilStafPage({ user, staffName, initials, onUpdateUser, roleLabel = 'Staf Akademik', unitKerja = 'Akademik - Fakultas Teknologi Informasi' }) {
+// Unit kerja bawaan per peran bila portal tidak mengirim prop unitKerja.
+const UNIT_KERJA = {
+  staf: 'Akademik - Fakultas Teknologi Informasi',
+  'kepala-seksi': 'Seksi Umum & Akademik - Fakultas Teknologi Informasi',
+  'kepala-kantor': 'Kantor Sekretariat - Fakultas Teknologi Informasi',
+  'wakil-dekan': 'Pimpinan Fakultas Teknologi Informasi',
+  dekan: 'Pimpinan Fakultas Teknologi Informasi',
+}
+
+// Profil staf dan pejabat (dipakai juga portal pimpinan dan Dekan): identitas hanya baca, ubah kontak,
+// dan ganti kata sandi (tersambung ke /api/profil). Label peran diambil dari users.role bila tidak dikirim.
+export function ProfilStafPage({ user, staffName, initials, onUpdateUser, roleLabel, unitKerja }) {
+  const peran = normalizeRole(user?.role)
+  const labelPeran = roleLabel || ROLE_LABELS[peran] || 'Staf Akademik'
+  const unit = unitKerja || UNIT_KERJA[peran] || UNIT_KERJA.staf
   const [email, setEmail] = useState(user?.email || '')
   const [phone, setPhone] = useState(user?.no_hp || '')
   const [saving, setSaving] = useState(false)
@@ -112,7 +126,7 @@ export function ProfilStafPage({ user, staffName, initials, onUpdateUser, roleLa
         <h1>Profil</h1>
         <p>Kelola identitas akun, informasi kontak, dan keamanan akun kerja Anda.</p>
       </div>
-      {feedback && <div className={`staff-notice ${feedback.type === 'success' ? 'success' : 'error'} staff-profile-feedback`} role="status"><CheckCircle2 size={16} /><span>{feedback.message}</span><button type="button" onClick={() => setFeedback(null)} aria-label="Tutup pesan"><X size={15} /></button></div>}
+      {feedback && <div className={`staff-notice ${feedback.type === 'success' ? 'success' : 'error'} staff-profile-feedback`} role={feedback.type === 'success' ? 'status' : 'alert'}>{feedback.type === 'success' ? <CheckCircle2 size={16} /> : <AlertCircle size={16} />}<span>{feedback.message}</span><button type="button" onClick={() => setFeedback(null)} aria-label="Tutup pesan"><X size={15} /></button></div>}
 
       <section className="staff-profile-summary">
         <div className="staff-profile-photo">
@@ -127,12 +141,13 @@ export function ProfilStafPage({ user, staffName, initials, onUpdateUser, roleLa
         </div>
         <div className="staff-profile-summary-main">
           <h2>{staffName}</h2>
-          <p>{roleLabel}</p>
+          <p>{labelPeran}</p>
         </div>
-        <div className="staff-profile-summary-meta">
-          <span>Terakhir masuk: 23 Oktober 2026, 08.00 WIB</span>
-          <small>Akun aktif · Akses {roleLabel.toLowerCase()}</small>
-        </div>
+        <ul className="staff-profile-chips" aria-label="Ringkasan akun">
+          <li className="aktif"><BadgeCheck size={13} /> Akun aktif</li>
+          {user.identifier && <li><IdCard size={13} /> {user.identifier}</li>}
+          <li><Building2 size={13} /> {unit}</li>
+        </ul>
       </section>
 
       <div className="staff-profile-layout">
@@ -143,7 +158,12 @@ export function ProfilStafPage({ user, staffName, initials, onUpdateUser, roleLa
             <label className="staff-profile-readonly" htmlFor="staff-profile-name">
               <span>Nama</span>
               <span><input id="staff-profile-name" value={staffName} readOnly /><LockKeyhole size={15} /></span>
-              <small>Identitas akun dikelola oleh administrator sistem.</small>
+              <small>Nama dan NIP dikelola Staf Akademik lewat Manajemen Akun.</small>
+            </label>
+            <label className="staff-profile-readonly" htmlFor="staff-profile-nip">
+              <span>NIP / ID Pengguna</span>
+              <span><input id="staff-profile-nip" value={user.identifier || '-'} readOnly /><LockKeyhole size={15} /></span>
+              <small>Dipakai untuk masuk ke sistem.</small>
             </label>
             <label className="staff-profile-input" htmlFor="staff-profile-email">
               <span>Alamat Surel</span>
@@ -155,16 +175,16 @@ export function ProfilStafPage({ user, staffName, initials, onUpdateUser, roleLa
             </label>
             <label className="staff-profile-readonly" htmlFor="staff-profile-unit">
               <span>Unit Kerja</span>
-              <span><input id="staff-profile-unit" value={unitKerja} readOnly /></span>
-              <small>&nbsp;</small>
+              <span><input id="staff-profile-unit" value={unit} readOnly /></span>
+              <small>Akses: {labelPeran}</small>
             </label>
-            <button type="submit" className="staff-profile-save" disabled={saving}>Simpan Perubahan</button>
+            <button type="submit" className="staff-profile-save" disabled={saving}><Save size={14} /> Simpan Perubahan</button>
           </form>
         </section>
 
         <section className="staff-panel staff-profile-card staff-profile-password-card">
           <h2>Ubah Kata Sandi</h2>
-          <p>Gunakan minimal 8 karakter dengan kombinasi huruf, angka, dan simbol.</p>
+          <p>Gunakan minimal 8 karakter dengan kombinasi huruf, angka, dan simbol. Setelah diubah, sesi di perangkat lain otomatis berakhir.</p>
           <form onSubmit={changePassword}>
             {passwordFields.map((field) => (
               <label className="staff-profile-password-field" htmlFor={`staff-password-${field.key}`} key={field.key}>
@@ -188,7 +208,7 @@ export function ProfilStafPage({ user, staffName, initials, onUpdateUser, roleLa
                 ))}
               </ul>
             </div>
-            <button type="submit" className="staff-profile-password-save" disabled={saving}>Ubah Kata Sandi</button>
+            <button type="submit" className="staff-profile-save" disabled={saving}><KeyRound size={14} /> Ubah Kata Sandi</button>
           </form>
         </section>
       </div>

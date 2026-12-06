@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { AlertCircle, CalendarDays, Check, CheckCircle2, ChevronLeft, ChevronRight, Download, ExternalLink, LockKeyhole, Search, X } from 'lucide-react'
+import { AlertCircle, Archive, CalendarDays, CalendarRange, CheckCircle2, ChevronLeft, ChevronRight, Download, ExternalLink, Eye, LockKeyhole, Search, Trophy, X } from 'lucide-react'
 import { PratinjauBerkas } from '../../components/PratinjauBerkas.jsx'
 import { useDataServer } from '../../hooks/useDataServer.js'
 import { usePesanOtomatis } from '../../hooks/usePesanOtomatis.js'
@@ -15,6 +15,7 @@ const formatTanggal = (tanggal) => {
 export function ArsipSuratPage() {
   const [archiveState] = useDataServer(daftarArsipSuratRequest)
   const [search, setSearch] = useState('')
+  const [serviceFilter, setServiceFilter] = useState('')
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
   const [page, setPage] = useState(1)
@@ -25,7 +26,7 @@ export function ArsipSuratPage() {
   const [notice, setNotice] = useState('')
   const [downloadError, setDownloadError] = useState('')
   usePesanOtomatis(notice, () => setNotice(''))
-  const pageSize = 5
+  const pageSize = 10
 
   const archives = archiveState.data.map((archive) => ({
     ...archive,
@@ -36,7 +37,20 @@ export function ArsipSuratPage() {
     dateValue: archive.tgl_terbit,
     publishedDate: formatTanggal(archive.tgl_terbit),
   }))
+  const services = [...new Set(archives.map((archive) => archive.service))].sort()
+  // Ringkasan arsip (dari seluruh surat terbit, bukan hasil filter): bulan dan tahun berjalan, jenis terbanyak.
+  const kini = new Date()
+  const awalBulan = `${kini.getFullYear()}-${String(kini.getMonth() + 1).padStart(2, '0')}`
+  const terbitBulanIni = archives.filter((archive) => archive.dateValue?.startsWith(awalBulan)).length
+  const terbitTahunIni = archives.filter((archive) => archive.dateValue?.startsWith(String(kini.getFullYear()))).length
+  const [jenisTerbanyak, jumlahTerbanyak] = Object.entries(archives.reduce((acc, archive) => ({ ...acc, [archive.service]: (acc[archive.service] || 0) + 1 }), {}))
+    .sort((a, b) => b[1] - a[1])[0] || ['-', 0]
+  const siap = archiveState.status === 'siap'
+  const filterAktif = Boolean(search.trim() || serviceFilter || startDate || endDate)
+  const resetFilter = () => { setSearch(''); setServiceFilter(''); setStartDate(''); setEndDate(''); setPage(1) }
+
   const filteredArchives = archives
+    .filter((archive) => !serviceFilter || archive.service === serviceFilter)
     .filter((archive) => !startDate || archive.dateValue >= startDate)
     .filter((archive) => !endDate || archive.dateValue <= endDate)
     .filter((archive) => `${archive.archiveNumber} ${archive.name} ${archive.nim} ${archive.service}`.toLowerCase().includes(search.trim().toLowerCase()))
@@ -130,54 +144,71 @@ export function ArsipSuratPage() {
         </div>
       )}
 
-      <section className="staff-archive-filters" aria-label="Filter arsip surat">
-        <label className="staff-archive-search" htmlFor="staff-archive-search">
-          <span>Cari arsip surat</span>
-          <span className="staff-archive-search-control"><input id="staff-archive-search" type="search" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1) }} placeholder="Cari nomor surat, nama mahasiswa, atau NIM" /><Search size={16} /></span>
-        </label>
-        <label className="staff-archive-date" htmlFor="staff-archive-start">
-          <span>Tanggal terbit mulai</span>
-          <span className="staff-archive-date-control"><input id="staff-archive-start" type="date" value={startDate} max={endDate || undefined} onChange={(event) => { setStartDate(event.target.value); setPage(1) }} /><CalendarDays size={15} /></span>
-        </label>
-        <label className="staff-archive-date" htmlFor="staff-archive-end">
-          <span>Tanggal terbit sampai</span>
-          <span className="staff-archive-date-control"><input id="staff-archive-end" type="date" value={endDate} min={startDate || undefined} onChange={(event) => { setEndDate(event.target.value); setPage(1) }} /><CalendarDays size={15} /></span>
-        </label>
+      <section className="staff-stats-grid staff-ringkas-4" aria-label="Ringkasan arsip">
+        <article className="staff-stat-card featured"><span className="staff-stat-judul">Total Surat Terbit<i><Archive size={15} /></i></span><strong>{siap ? archives.length : '-'}</strong><b>Seluruh arsip</b><small>Semua jenis surat</small></article>
+        <article className="staff-stat-card"><span className="staff-stat-judul">Terbit Bulan Ini<i><CalendarDays size={15} /></i></span><strong>{siap ? terbitBulanIni : '-'}</strong><b>{new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' }).format(kini)}</b><small>Bulan berjalan</small></article>
+        <article className="staff-stat-card"><span className="staff-stat-judul">Terbit Tahun Ini<i><CalendarRange size={15} /></i></span><strong>{siap ? terbitTahunIni : '-'}</strong><b>Tahun {kini.getFullYear()}</b><small>Nomor urut surat mulai dari 1 tiap tahun</small></article>
+        <article className="staff-stat-card"><span className="staff-stat-judul">Jenis Terbanyak<i><Trophy size={15} /></i></span><strong>{siap ? jumlahTerbanyak : '-'}</strong><b className="staff-stat-teks" title={jenisTerbanyak}>{siap ? jenisTerbanyak : '-'}</b><small>Surat terbit dari jenis ini</small></article>
+      </section>
+
+      <section className="staff-panel staff-filters-panel staff-arsip-filter" aria-label="Filter arsip surat">
+        <div className="staff-filter-grid staff-filter-grid-pengajuan">
+          <label className="staff-filter-field staff-search-field" htmlFor="staff-archive-search">
+            <span>Cari arsip surat</span>
+            <span className="staff-search-control"><input id="staff-archive-search" type="search" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1) }} placeholder="Nomor surat, nama, atau NIM" /><Search size={16} /></span>
+          </label>
+          <label className="staff-filter-field" htmlFor="staff-archive-service">
+            <span>Jenis Surat</span>
+            <select id="staff-archive-service" value={serviceFilter} onChange={(event) => { setServiceFilter(event.target.value); setPage(1) }}>
+              <option value="">Semua jenis surat</option>
+              {services.map((service) => <option key={service} value={service}>{service}</option>)}
+            </select>
+          </label>
+          <div className="staff-filter-field staff-arsip-tanggal">
+            <span>Tanggal Terbit</span>
+            <div className="staff-date-range">
+              <label htmlFor="staff-archive-start"><span className="staff-visually-hidden">Tanggal terbit mulai</span><input id="staff-archive-start" type="date" value={startDate} max={endDate || undefined} onChange={(event) => { setStartDate(event.target.value); setPage(1) }} /></label>
+              <span className="staff-date-separator">s.d.</span>
+              <label htmlFor="staff-archive-end"><span className="staff-visually-hidden">Tanggal terbit sampai</span><input id="staff-archive-end" type="date" value={endDate} min={startDate || undefined} onChange={(event) => { setEndDate(event.target.value); setPage(1) }} /></label>
+              <CalendarDays size={15} aria-hidden="true" />
+            </div>
+          </div>
+        </div>
+        {filterAktif && <button type="button" className="staff-clear-filters" onClick={resetFilter}>Atur ulang filter</button>}
       </section>
 
       <section className="staff-panel staff-archive-panel">
         <div className="staff-archive-panel-heading">
           <div>
-            <h2>Surat Terbit · {archiveState.status === 'siap' ? filteredArchives.length : '—'}</h2>
-            <p>Unduh PDF resmi atau buka detail kode verifikasi dan sidik jari surat.</p>
+            <h2>Surat Terbit · {siap ? filteredArchives.length : '—'}</h2>
+            <p>Urut dari yang terbaru. Unduh PDF resmi, atau buka Detail untuk melihat kode QR dan sidik jari SHA-256 surat.</p>
           </div>
         </div>
         <div className="staff-table-wrap">
           <table className="staff-submission-table staff-archive-table">
-            <thead><tr><th>Nomor Surat / Referensi</th><th>Mahasiswa / NIM <span aria-hidden="true">↕</span></th><th>Jenis Surat <span aria-hidden="true">↕</span></th><th>Tanggal Terbit <span aria-hidden="true">↕</span></th><th>Status <span aria-hidden="true">↕</span></th><th>Aksi</th></tr></thead>
+            <thead><tr><th>Nomor Surat</th><th>Mahasiswa / NIM</th><th>Jenis Surat</th><th>Tanggal Terbit</th><th>Aksi</th></tr></thead>
             <tbody>
-              {archiveState.status === 'memuat' && <tr><td className="staff-empty-results" colSpan="6">Memuat arsip surat...</td></tr>}
-              {archiveState.status === 'galat' && <tr><td className="staff-empty-results" colSpan="6" role="alert">{archiveState.pesan}</td></tr>}
-              {archiveState.status === 'siap' && visibleArchives.map((archive) => (
+              {archiveState.status === 'memuat' && <tr><td className="staff-empty-results" colSpan="5">Memuat arsip surat...</td></tr>}
+              {archiveState.status === 'galat' && <tr><td className="staff-empty-results" colSpan="5" role="alert">{archiveState.pesan}</td></tr>}
+              {siap && visibleArchives.map((archive) => (
                 <tr key={archive.pengajuan_id}>
-                  <td>{archive.archiveNumber}</td>
+                  <td className="staff-arsip-nomor"><strong>{archive.archiveNumber}</strong>{archive.no_surat && <span>{archive.no_referensi}</span>}</td>
                   <td><strong>{archive.name}</strong><span>{archive.nim}</span></td>
                   <td>{archive.service}</td>
                   <td>{archive.publishedDate}</td>
-                  <td><span className="staff-archive-status"><Check size={11} /> Selesai</span></td>
                   <td>
                     <div className="staff-archive-actions">
-                      <button type="button" className="staff-archive-view" onClick={() => bukaDetailArsip(archive)}><ExternalLink size={13} /> Detail</button>
-                      <button type="button" className="staff-archive-download" disabled={downloadingId === archive.pengajuan_id} onClick={() => unduhSurat(archive)}><Download size={13} /> {downloadingId === archive.pengajuan_id ? 'Mengunduh...' : 'Unduh'}</button>
+                      <button type="button" className="staff-aksi" onClick={() => bukaDetailArsip(archive)}><Eye size={13} /> Detail</button>
+                      <button type="button" className="staff-aksi utama" disabled={downloadingId === archive.pengajuan_id} onClick={() => unduhSurat(archive)}><Download size={13} /> {downloadingId === archive.pengajuan_id ? 'Mengunduh...' : 'Unduh'}</button>
                     </div>
                   </td>
                 </tr>
               ))}
-              {archiveState.status === 'siap' && visibleArchives.length === 0 && <tr><td className="staff-empty-results" colSpan="6">Tidak ada arsip yang sesuai dengan pencarian dan rentang tanggal.</td></tr>}
+              {siap && visibleArchives.length === 0 && <tr><td className="staff-empty-results" colSpan="5">{archives.length === 0 ? 'Belum ada surat yang terbit.' : 'Tidak ada arsip yang sesuai dengan pencarian dan filter.'}</td></tr>}
             </tbody>
           </table>
         </div>
-        {archiveState.status === 'siap' && (
+        {siap && (
           <div className="staff-pagination staff-archive-pagination">
             <span>Menampilkan {filteredArchives.length ? (currentPage - 1) * pageSize + 1 : 0}–{Math.min(currentPage * pageSize, filteredArchives.length)} dari {filteredArchives.length} data</span>
             <div>
@@ -201,7 +232,7 @@ export function ArsipSuratPage() {
               <div><dt>Mahasiswa</dt><dd>{selectedArchive.name} · {selectedArchive.nim}</dd></div>
               <div><dt>Jenis surat</dt><dd>{selectedArchive.service}</dd></div>
               <div><dt>Tanggal terbit</dt><dd>{selectedArchive.publishedDate}</dd></div>
-              <div><dt>Status</dt><dd>Selesai</dd></div>
+              <div><dt>Nomor pengajuan</dt><dd>{selectedArchive.no_referensi}</dd></div>
               <div><dt>Sidik jari SHA-256</dt><dd className="staff-archive-hash">{selectedArchive.hash_sha256}</dd></div>
             </dl>
             <div className="staff-archive-qr">
@@ -209,6 +240,7 @@ export function ArsipSuratPage() {
               {qrState.status === 'galat' && <p role="alert">{qrState.pesan}</p>}
               {qrState.status === 'siap' && <img src={qrState.url} alt={`Kode verifikasi surat ${selectedArchive.archiveNumber}`} />}
             </div>
+            <p className="staff-arsip-qr-catatan">Kode QR ini tercetak di surat. Siapa pun dapat memindainya untuk membuka halaman Verifikasi Keaslian Surat, yang hanya menampilkan nomor, jenis, tanggal terbit, dan status surat.</p>
             <footer>
               <button type="button" className="staff-editor-cancel" onClick={() => setSelectedArchive(null)}>Tutup</button>
               <button type="button" className="staff-archive-view" onClick={() => setPreviewOpen(true)}><ExternalLink size={14} /> Pratinjau PDF</button>

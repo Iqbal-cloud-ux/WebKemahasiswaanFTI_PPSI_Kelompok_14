@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { AlertCircle, CheckCircle2, Eye, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
+import { AlertCircle, CheckCircle2, Eye, Pencil, Plus, Save, Search, Trash2, X } from 'lucide-react'
 import { useDataServer } from '../../hooks/useDataServer.js'
 import {
   aturNomorUrutRequest, bacaHasil, hapusLayananRequest, kelolaLayananRequest, simpanTemplateRequest, statusLayananRequest,
@@ -295,7 +295,7 @@ export function LayananTemplatePage() {
             </div>
             <label htmlFor="staff-nomor-urut">Nomor urut terakhir</label>
             <input id="staff-nomor-urut" inputMode="numeric" value={nomorTerakhir} onChange={(event) => setNomorTerakhir(event.target.value)} placeholder={String(nomorUrut?.nomor_terakhir ?? 0)} />
-            <button type="submit" className="staff-editor-save" disabled={saving || !nomorUrut}>Simpan</button>
+            <button type="submit" className="staff-editor-save" disabled={saving || !nomorUrut}><Save size={13} /> Simpan</button>
           </form>
           <div className="staff-table-wrap">
             <table className="staff-service-config-table staff-template-config-table">

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { AlertCircle, CheckCircle2, ChevronLeft, ChevronRight, Eye, LogOut, Search, Send, X } from 'lucide-react'
-import { PratinjauBerkas } from '../../components/PratinjauBerkas.jsx'
+import { AlertCircle, CheckCircle2, ChevronLeft, ChevronRight, Eye, FilePlus, Pencil, RefreshCw, Search, Send, X } from 'lucide-react'
+import { PdfSematan } from '../../components/PdfSematan.jsx'
 import { useDataServer } from '../../hooks/useDataServer.js'
 import {
   bacaHasil, daftarDrafRequest, detailDrafRequest, pdfDrafRequest, pratinjauDrafRequest, simpanDrafRequest, teruskanDrafRequest,
@@ -21,6 +21,30 @@ const NAMA_PIMPINAN = { kasi: 'Kepala Seksi Umum & Akademik', kakor: 'Kepala Kan
 // Tindakan pejabat pertama dalam rantai surat (dari server: penerusan.tindakan).
 const TINDAKAN_TERUSKAN = { paraf: 'paraf', tanda_tangan: 'tanda tangan', mengetahui: 'persetujuan (Mengetahui)' }
 const TABS = ['Semua Draf', ...Object.keys(STATUS_DRAF)]
+// Bagian yang wajib diisi staf sebelum diteruskan (penanda dari server: utils/templateSurat.js PENANDA_ISI_STAF).
+const POLA_ISI_STAF = /\[ISI OLEH STAF:\s*([^\]]*)\]/g
+// Ringkasan aturan penulisan isi surat (lengkapnya di docs/data.md, "Aturan penulisan template").
+const PANDUAN_FORMAT = [
+  ['Label :: nilai', 'baris "Label : nilai"; titik duanya disejajarkan dengan baris di atas dan bawahnya'],
+  ['spasi di awal baris', 'baris menjorok ke kanan (4 spasi kira-kira 1 cm)'],
+  ['**teks**', 'huruf tebal'],
+  ['*teks*', 'huruf miring'],
+  ['__teks__', 'garis bawah'],
+  ['^ di awal baris', 'rata tengah'],
+  ['> di awal baris', 'rata kanan'],
+  ['| a | b |', 'baris tabel; baris pertama menjadi judul kolom'],
+  ['baris kosong', 'jarak antarparagraf'],
+  ['{{no_surat}}, {{tanggal}}', 'biarkan apa adanya; diisi otomatis saat penandatangan menyetujui'],
+]
+
+// PDF untuk kolom pratinjau: PDF draf tersimpan bila isi editor sama dengan yang tersimpan (atau draf tidak
+// bisa diubah lagi); selain itu pratinjau dari isi editor saat ini (belum disimpan).
+const buatPratinjau = (pengajuanId, data, isi, tersimpan) => {
+  const bisaUbah = data.pengajuan.status === 'diverifikasi'
+  if (data.ada_pdf && (!bisaUbah || isi === tersimpan)) return { muat: () => pdfDrafRequest(pengajuanId), sesuaiIsi: isi }
+  if (bisaUbah && isi.trim()) return { muat: () => pratinjauDrafRequest(pengajuanId, isi), sesuaiIsi: isi }
+  return null
+}
 
 // Draf surat dari pengajuan terverifikasi (#82): buat atau sunting draf dari template, pratinjau PDF,
 // simpan, lalu teruskan ke pejabat pertama dalam rantai surat (penerusan dari server). Data dari GET /api/draf.
@@ -49,7 +73,9 @@ export function DrafSuratPage() {
   const [editorError, setEditorError] = useState('')
   const [notice, setNotice] = useState('')
   usePesanOtomatis(notice, () => setNotice(''))
-  const [pratinjau, setPratinjau] = useState(null) // { judul, muat }
+  // Pratinjau PDF di kolom kanan editor: { muat, sesuaiIsi } (muat = fungsi fetch PDF untuk PdfSematan;
+  // sesuaiIsi = isi editor saat pratinjau dibuat, untuk memberi tahu bila pratinjau sudah tertinggal).
+  const [pratinjau, setPratinjau] = useState(null)
   const [konfirmasiTeruskan, setKonfirmasiTeruskan] = useState(false)
   const autoOpenedId = useRef(null)
 
@@ -63,14 +89,15 @@ export function DrafSuratPage() {
   const currentPage = Math.min(page, pageCount)
   const visible = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
   const counts = Object.fromEntries(Object.keys(STATUS_DRAF).map((key) => [key, drafts.filter((d) => d.status_draf === key).length]))
-  const tutupPratinjau = useCallback(() => setPratinjau(null), [])
 
   const openEditor = async (draft) => {
     setEditorError('')
     setEditor({ status: 'memuat', ringkas: draft })
     try {
       const data = await bacaHasil(await detailDrafRequest(draft.pengajuan_id))
-      setEditor({ status: 'siap', ringkas: draft, data, isi: data.isi_draf, tersimpan: data.status_draf !== 'belum_dibuat' ? data.isi_draf : null })
+      const tersimpan = data.status_draf !== 'belum_dibuat' ? data.isi_draf : null
+      setEditor({ status: 'siap', ringkas: draft, data, isi: data.isi_draf, tersimpan })
+      setPratinjau(buatPratinjau(draft.pengajuan_id, data, data.isi_draf, tersimpan))
     } catch (galat) {
       setEditor({ status: 'galat', ringkas: draft, pesan: galat.message })
     }
@@ -96,13 +123,9 @@ export function DrafSuratPage() {
         nama_layanan: data.pengajuan.layanan.nama_layanan,
         status_draf: data.status_draf,
       }
-      setEditor({
-        status: 'siap',
-        ringkas,
-        data,
-        isi: data.isi_draf,
-        tersimpan: data.status_draf !== 'belum_dibuat' ? data.isi_draf : null,
-      })
+      const tersimpan = data.status_draf !== 'belum_dibuat' ? data.isi_draf : null
+      setEditor({ status: 'siap', ringkas, data, isi: data.isi_draf, tersimpan })
+      setPratinjau(buatPratinjau(ringkas.pengajuan_id, data, data.isi_draf, tersimpan))
     } catch (galat) {
       setEditor({ status: 'galat', ringkas: ringkasAwal, pesan: galat.message })
     } finally {
@@ -126,6 +149,21 @@ export function DrafSuratPage() {
 
   const bisaDiubah = editor?.status === 'siap' && editor.data.pengajuan.status === 'diverifikasi'
   const belumDisimpan = editor?.status === 'siap' && editor.isi !== editor.tersimpan
+  // Bagian [ISI OLEH STAF: ...] yang masih ada di isi; server menolak penerusan selama masih ada.
+  const wajibIsi = editor?.status === 'siap' ? [...editor.isi.matchAll(POLA_ISI_STAF)].map((m) => m[1].trim() || 'Isian staf') : []
+  const isiLengkap = editor?.status === 'siap' && Boolean(editor.isi.trim()) && wajibIsi.length === 0
+  const sudahDisimpan = editor?.status === 'siap' && !belumDisimpan && editor.tersimpan !== null
+  // Alasan tombol Teruskan belum bisa ditekan, ditampilkan di samping tombol (kosong = siap diteruskan).
+  const alasanTeruskan = editor?.status !== 'siap' ? ''
+    : !editor.data.penerusan?.ke ? 'Penanda tangan layanan ini belum diatur.'
+      : !isiLengkap ? (wajibIsi.length ? 'Lengkapi dulu bagian yang wajib diisi staf.' : 'Isi surat masih kosong.')
+        : !sudahDisimpan ? 'Simpan draf dulu sebelum meneruskan.' : ''
+  const langkah = [
+    { label: editor?.data?.formulir_mahasiswa ? 'Periksa pindaian mahasiswa' : 'Periksa dan lengkapi isi', selesai: isiLengkap },
+    { label: 'Simpan draf', selesai: sudahDisimpan },
+    { label: `Teruskan ke ${editor?.data?.penerusan?.nama || 'pejabat'}`, selesai: false },
+  ]
+  const langkahAktif = langkah.findIndex((item) => !item.selesai)
 
   const simpan = async () => {
     setBusy('simpan')
@@ -133,6 +171,7 @@ export function DrafSuratPage() {
     try {
       await bacaHasil(await simpanDrafRequest(editor.ringkas.pengajuan_id, editor.isi))
       setEditor((current) => ({ ...current, tersimpan: current.isi, data: { ...current.data, status_draf: 'dibuat', ada_pdf: true } }))
+      setPratinjau({ muat: () => pdfDrafRequest(editor.ringkas.pengajuan_id), sesuaiIsi: editor.isi })
       setNotice(`Draf ${editor.ringkas.no_referensi} tersimpan. Periksa PDF-nya, lalu teruskan ke ${editor.data.penerusan?.nama || 'pejabat penandatangan'}.`)
       muatDaftar()
     } catch (galat) {
@@ -158,15 +197,8 @@ export function DrafSuratPage() {
     }
   }
 
-  const lihatPratinjau = () => {
-    const { pengajuan_id: id, no_referensi: no } = editor.ringkas
-    const isi = editor.isi
-    if (bisaDiubah && belumDisimpan) {
-      setPratinjau({ judul: `Pratinjau draf ${no}`, subjudul: 'Belum disimpan', muat: () => pratinjauDrafRequest(id, isi) })
-    } else {
-      setPratinjau({ judul: `Draf ${no}`, subjudul: 'PDF draf tersimpan', muat: () => pdfDrafRequest(id) })
-    }
-  }
+  const perbaruiPratinjau = () => setPratinjau(buatPratinjau(editor.ringkas.pengajuan_id, editor.data, editor.isi, editor.tersimpan))
+  const pratinjauTertinggal = Boolean(pratinjau) && editor?.status === 'siap' && pratinjau.sesuaiIsi !== editor.isi
 
   return (
     <>
@@ -195,15 +227,17 @@ export function DrafSuratPage() {
 
       <div className="staff-draft-tabs" role="tablist" aria-label="Filter status draf">
         {TABS.map((tab) => (
-          <button type="button" role="tab" aria-selected={activeTab === tab} className={activeTab === tab ? 'active' : ''} key={tab} onClick={() => { setActiveTab(tab); setPage(1) }}>{STATUS_DRAF[tab]?.label || tab}</button>
+          <button type="button" role="tab" aria-selected={activeTab === tab} className={activeTab === tab ? 'active' : ''} key={tab} onClick={() => { setActiveTab(tab); setPage(1) }}>
+            {STATUS_DRAF[tab]?.label || tab}
+            <span className={`staff-tab-jumlah${['belum_dibuat', 'dikembalikan'].includes(tab) && counts[tab] > 0 ? ' perhatian' : ''}`}>{tab === 'Semua Draf' ? drafts.length : counts[tab]}</span>
+          </button>
         ))}
       </div>
 
       <section className="staff-panel staff-draft-table-panel">
         <div className="staff-draft-table-heading">
           <div>
-            <h2>Pengajuan Terverifikasi · {filtered.length}</h2>
-            <p>{counts.belum_dibuat} belum dibuat · {counts.dibuat} tersimpan · {counts.dikembalikan} dikembalikan untuk revisi · {counts.diteruskan} di pimpinan</p>
+            <h2>{activeTab === 'Semua Draf' ? 'Pengajuan Terverifikasi' : STATUS_DRAF[activeTab].label} · {filtered.length}</h2>
           </div>
         </div>
         <div className="staff-table-wrap">
@@ -219,7 +253,11 @@ export function DrafSuratPage() {
                     <td>{draft.nama_layanan}</td>
                     <td>{formatTanggal(draft.created_at)}</td>
                     <td><span className={`staff-draft-status status-${status.kelas}`}>{draft.status_draf === 'diteruskan' ? statusStaf(draft.status).label : status.label}</span>{draft.catatan_pengembalian && <small className="staff-draft-catatan">{NAMA_PIMPINAN[draft.pengembali] || 'Pimpinan'}: {draft.catatan_pengembalian}</small>}</td>
-                    <td><button type="button" className="staff-review-button" onClick={() => openEditor(draft)}><LogOut size={13} /> {draft.status_draf === 'belum_dibuat' ? 'Buat Draf' : draft.status_draf === 'diteruskan' ? 'Lihat Draf' : 'Edit Draf'}</button></td>
+                    <td>{draft.status_draf === 'belum_dibuat'
+                      ? <button type="button" className="staff-aksi utama" onClick={() => openEditor(draft)}><FilePlus size={13} /> Buat Draf</button>
+                      : draft.status_draf === 'diteruskan'
+                        ? <button type="button" className="staff-aksi" onClick={() => openEditor(draft)}><Eye size={13} /> Lihat Draf</button>
+                        : <button type="button" className="staff-aksi" onClick={() => openEditor(draft)}><Pencil size={13} /> Edit Draf</button>}</td>
                   </tr>
                 )
               })}
@@ -241,31 +279,89 @@ export function DrafSuratPage() {
       </section>
 
       {editor && (
-        <div className="staff-editor-overlay">
+        <div className="staff-editor-overlay staff-draft-editor-overlay">
           <section className="staff-draft-editor" role="dialog" aria-modal="true" aria-labelledby="staff-draft-editor-title">
-            <header><div><span>EDITOR DRAF SURAT</span><h2 id="staff-draft-editor-title">{!bisaDiubah && editor.status === 'siap' ? 'Lihat Draf Surat' : editor.ringkas.status_draf === 'belum_dibuat' ? 'Buat Draf Surat' : 'Edit Draf Surat'}</h2></div><button type="button" onClick={() => setEditor(null)} aria-label="Tutup editor"><X size={18} /></button></header>
-            <div className="staff-editor-applicant"><strong>{editor.ringkas.mahasiswa.nama}</strong><span>{editor.ringkas.no_referensi} · {editor.ringkas.mahasiswa.nim} · {editor.ringkas.nama_layanan}</span></div>
+            <header>
+              <div>
+                <span>EDITOR DRAF SURAT</span>
+                <h2 id="staff-draft-editor-title">{!bisaDiubah && editor.status === 'siap' ? 'Lihat Draf Surat' : editor.ringkas.status_draf === 'belum_dibuat' ? 'Buat Draf Surat' : 'Edit Draf Surat'}</h2>
+                <p>{editor.ringkas.mahasiswa.nama} · {editor.ringkas.mahasiswa.nim} · {editor.ringkas.no_referensi}</p>
+              </div>
+              <button type="button" onClick={() => setEditor(null)} aria-label="Tutup editor"><X size={18} /></button>
+            </header>
             {editor.status === 'memuat' && <p className="staff-editor-note" role="status">Memuat draf...</p>}
             {editor.status === 'galat' && <p className="staff-editor-error" role="alert">{editor.pesan}</p>}
             {editor.status === 'siap' && (
-              <form onSubmit={(event) => { event.preventDefault(); simpan() }}>
-                {editor.data.pengembalian && <div className="staff-notice error staff-draft-kembali"><AlertCircle size={15} /><span><strong>Dikembalikan oleh {NAMA_PIMPINAN[editor.data.pengembalian.role_pimpinan] || 'pimpinan'}:</strong> {editor.data.pengembalian.catatan}</span></div>}
-                {editor.data.pengajuan.keperluan && <p className="staff-editor-note">Keperluan: {editor.data.pengajuan.keperluan}</p>}
-                <label htmlFor="staff-draft-content">Isi draf (kepala dan kaki surat diambil dari template layanan)</label>
-                <textarea id="staff-draft-content" rows="14" maxLength={20000} readOnly={!bisaDiubah || editor.data.formulir_mahasiswa} value={editor.isi} onChange={(event) => setEditor((current) => ({ ...current, isi: event.target.value }))} />
-                <p className="staff-editor-note">{bisaDiubah && editor.data.formulir_mahasiswa
-                  ? 'Layanan ini memakai pernyataan bermeterai yang diunggah mahasiswa. Tekan Pratinjau untuk melihat pindaiannya, Simpan, lalu Teruskan.'
-                  : bisaDiubah
-                  ? <>{'{{no_surat}}'} dan {'{{tanggal}}'} biarkan apa adanya; keduanya diisi otomatis saat penandatangan menyetujui.{belumDisimpan ? ' Ada perubahan yang belum disimpan.' : ''}</>
-                  : `Draf sedang dalam proses persetujuan (${statusStaf(editor.data.pengajuan.status).label}) dan tidak bisa diubah.`}</p>
-                {bisaDiubah && !editor.data.penerusan?.ke && <p className="staff-editor-error" role="alert">{editor.data.penerusan?.pesan || 'Layanan ini belum punya penanda tangan dengan peran persetujuan.'}</p>}
-                {editorError && <p className="staff-editor-error" role="alert">{editorError}</p>}
-                <div className="staff-editor-actions">
-                  <button type="button" className="staff-editor-cancel" onClick={() => setEditor(null)}>Tutup</button>
-                  <button type="button" className="staff-editor-cancel" disabled={!editor.isi.trim() || (!bisaDiubah && !editor.data.ada_pdf)} onClick={lihatPratinjau}><Eye size={13} /> Pratinjau PDF</button>
-                  {bisaDiubah && <button type="submit" className="staff-editor-save" disabled={Boolean(busy) || !belumDisimpan}>{busy === 'simpan' ? 'Menyimpan...' : 'Simpan Draf'}</button>}
-                  {bisaDiubah && <button type="button" className="staff-editor-save" disabled={Boolean(busy) || belumDisimpan || editor.tersimpan === null || !editor.data.penerusan?.ke} onClick={() => setKonfirmasiTeruskan(true)}><Send size={13} /> {busy === 'teruskan' ? 'Meneruskan...' : `Teruskan ke ${editor.data.penerusan?.nama || 'Pejabat'}`}</button>}
+              <form className="staff-draft-kerja" onSubmit={(event) => { event.preventDefault(); simpan() }}>
+                {bisaDiubah && (
+                  <ol className="staff-draft-langkah" aria-label="Langkah menyusun draf">
+                    {langkah.map((item, index) => (
+                      <li key={item.label} className={item.selesai ? 'selesai' : index === langkahAktif ? 'aktif' : ''} aria-current={index === langkahAktif ? 'step' : undefined}>
+                        <span>{item.selesai ? <CheckCircle2 size={13} /> : index + 1}</span>{item.label}
+                      </li>
+                    ))}
+                  </ol>
+                )}
+
+                <div className="staff-draft-kolom">
+                  <div className="staff-draft-kiri">
+                    {editor.data.pengembalian && <div className="staff-notice error staff-draft-kembali"><AlertCircle size={15} /><span><strong>Dikembalikan oleh {NAMA_PIMPINAN[editor.data.pengembalian.role_pimpinan] || 'pimpinan'}:</strong> {editor.data.pengembalian.catatan}</span></div>}
+                    <dl className="staff-draft-ringkas">
+                      <div><dt>Jenis surat</dt><dd>{editor.data.pengajuan.layanan?.nama_layanan || editor.ringkas.nama_layanan}</dd></div>
+                      {editor.data.pengajuan.keperluan && <div><dt>Keperluan</dt><dd>{editor.data.pengajuan.keperluan}</dd></div>}
+                      {editor.data.penerusan?.ke && <div><dt>Diteruskan ke</dt><dd>{editor.data.penerusan.nama} ({TINDAKAN_TERUSKAN[editor.data.penerusan.tindakan] || 'pemeriksaan'})</dd></div>}
+                      {editor.data.penerusan?.ke && <div><dt>Ditandatangani</dt><dd>{editor.data.penerusan.penandatangan}</dd></div>}
+                    </dl>
+                    {bisaDiubah && !editor.data.penerusan?.ke && <p className="staff-editor-error" role="alert">{editor.data.penerusan?.pesan || 'Layanan ini belum punya penanda tangan dengan peran persetujuan.'}</p>}
+
+                    {bisaDiubah && wajibIsi.length > 0 && (
+                      <div className="staff-draft-wajib" role="note">
+                        <strong><AlertCircle size={14} /> Wajib diisi staf ({wajibIsi.length})</strong>
+                        <ul>{wajibIsi.map((item, index) => <li key={`${item}-${index}`}>{item}</li>)}</ul>
+                        <small>Ganti teks <code>[ISI OLEH STAF: ...]</code> di isi surat dengan nilainya.</small>
+                      </div>
+                    )}
+
+                    <div className="staff-draft-isi-judul">
+                      <label htmlFor="staff-draft-content">Isi surat</label>
+                      {!editor.data.formulir_mahasiswa && (
+                        <details className="staff-draft-panduan">
+                          <summary>Panduan tanda format</summary>
+                          <p>Kop dan kaki surat (tanda tangan, kode QR) diambil dari template layanan. Tanda berikut mengatur tampilan isi di PDF:</p>
+                          <dl>{PANDUAN_FORMAT.map(([tanda, arti]) => <div key={tanda}><dt><code>{tanda}</code></dt><dd>{arti}</dd></div>)}</dl>
+                        </details>
+                      )}
+                    </div>
+                    <textarea id="staff-draft-content" maxLength={20000} readOnly={!bisaDiubah || editor.data.formulir_mahasiswa} value={editor.isi} onChange={(event) => setEditor((current) => ({ ...current, isi: event.target.value }))} />
+                    <p className="staff-editor-note">{bisaDiubah && editor.data.formulir_mahasiswa
+                      ? 'Layanan ini memakai pernyataan bermeterai yang diunggah mahasiswa, jadi isinya tidak disunting. Periksa pindaiannya di pratinjau, lalu Simpan dan Teruskan.'
+                      : bisaDiubah
+                        ? (belumDisimpan ? 'Ada perubahan yang belum disimpan.' : 'Semua perubahan sudah disimpan.')
+                        : `Draf sedang dalam proses persetujuan (${statusStaf(editor.data.pengajuan.status).label}) dan tidak bisa diubah.`}</p>
+                  </div>
+
+                  <div className="staff-draft-kanan">
+                    <div className="staff-draft-pratinjau-judul">
+                      <div>
+                        <h3>Pratinjau surat</h3>
+                        <small className={pratinjauTertinggal ? 'tertinggal' : ''}>{!pratinjau ? 'Belum ada pratinjau.' : pratinjauTertinggal ? 'Isi sudah berubah. Perbarui pratinjau untuk melihat hasilnya.' : 'Sesuai isi surat saat ini.'}</small>
+                      </div>
+                      {bisaDiubah && <button type="button" className="staff-editor-cancel" disabled={!editor.isi.trim()} onClick={perbaruiPratinjau}><RefreshCw size={13} /> Perbarui pratinjau</button>}
+                    </div>
+                    {pratinjau
+                      ? <PdfSematan muat={pratinjau.muat} judul={`Pratinjau draf ${editor.ringkas.no_referensi}`} />
+                      : <p className="pimpinan-pdf-pesan">Tulis isi surat, lalu tekan Perbarui pratinjau.</p>}
+                  </div>
                 </div>
+
+                <footer className="staff-editor-actions">
+                  {editorError
+                    ? <p className="staff-editor-error" role="alert">{editorError}</p>
+                    : bisaDiubah && <p className="staff-draft-berikutnya">{alasanTeruskan || `Draf siap diteruskan ke ${editor.data.penerusan.nama}.`}</p>}
+                  <button type="button" className="staff-editor-cancel" onClick={() => setEditor(null)}>Tutup</button>
+                  {bisaDiubah && <button type="submit" className={belumDisimpan ? 'staff-editor-save' : 'staff-editor-cancel'} disabled={Boolean(busy) || !belumDisimpan}>{busy === 'simpan' ? 'Menyimpan...' : sudahDisimpan ? 'Tersimpan' : 'Simpan Draf'}</button>}
+                  {bisaDiubah && <button type="button" className="staff-editor-save" disabled={Boolean(busy) || Boolean(alasanTeruskan)} onClick={() => setKonfirmasiTeruskan(true)}><Send size={13} /> {busy === 'teruskan' ? 'Meneruskan...' : `Teruskan ke ${editor.data.penerusan?.nama || 'Pejabat'}`}</button>}
+                </footer>
               </form>
             )}
           </section>
@@ -295,8 +391,6 @@ export function DrafSuratPage() {
           </section>
         </div>
       )}
-
-      {pratinjau && <PratinjauBerkas judul={pratinjau.judul} subjudul={pratinjau.subjudul} muat={pratinjau.muat} onClose={tutupPratinjau} />}
     </>
   )
 }

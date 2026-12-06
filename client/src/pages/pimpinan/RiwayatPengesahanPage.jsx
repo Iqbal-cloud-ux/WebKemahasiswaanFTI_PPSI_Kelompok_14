@@ -29,9 +29,9 @@ export function RiwayatPengesahanPage({ onPeriksa }) {
       {riwayat.status === 'galat' && <div className="staff-notice error" role="alert"><AlertCircle size={16} /><span>{riwayat.pesan}</span></div>}
 
       <section className="staff-stats-grid pimpinan-stats" aria-label="Statistik persetujuan">
-        <article className="staff-stat-card featured"><span>Total Diperiksa</span><ClipboardCheck size={17} /><strong>{angka(statistik.total)}</strong><b>Semua keputusan</b><small>Sejak awal</small></article>
-        <article className="staff-stat-card"><span>Disetujui</span><PenLine size={17} /><strong>{angka(statistik.diparaf)}</strong><b>Diparaf atau diterbitkan</b><small>{statistik.ditolak ? `${statistik.ditolak} ditolak` : 'Termasuk Mengetahui'}</small></article>
-        <article className="staff-stat-card"><span>Dikembalikan</span><Undo2 size={17} /><strong>{angka(statistik.dikembalikan)}</strong><b>Untuk direvisi</b><small>Ke Staf Akademik</small></article>
+        <article className="staff-stat-card featured"><span className="staff-stat-judul">Total Diperiksa<i><ClipboardCheck size={15} /></i></span><strong>{angka(statistik.total)}</strong><b>Semua keputusan</b><small>Sejak awal</small></article>
+        <article className="staff-stat-card"><span className="staff-stat-judul">Disetujui<i><PenLine size={15} /></i></span><strong>{angka(statistik.diparaf)}</strong><b>Diparaf atau diterbitkan</b><small>{statistik.ditolak ? `${statistik.ditolak} ditolak` : 'Termasuk Mengetahui'}</small></article>
+        <article className="staff-stat-card"><span className="staff-stat-judul">Dikembalikan<i><Undo2 size={15} /></i></span><strong>{angka(statistik.dikembalikan)}</strong><b>Untuk direvisi</b><small>Ke Staf Akademik</small></article>
       </section>
 
       <section className="staff-panel staff-queue-panel">
@@ -56,7 +56,7 @@ export function RiwayatPengesahanPage({ onPeriksa }) {
                   <td>{r.no_referensi}<small className="pimpinan-sub">{r.nama_layanan}</small></td>
                   <td><span className={`staff-submission-status status-${KEPUTUSAN[r.keputusan]?.kelas}`}>{KEPUTUSAN[r.keputusan]?.label || r.keputusan}</span>{r.catatan && <small className="pimpinan-sub">{r.catatan}</small>}</td>
                   <td>{statusStaf(r.status_pengajuan).label}</td>
-                  <td><button type="button" className="staff-review-button" onClick={() => onPeriksa(r.pengajuan_id)}><Eye size={13} /> Lihat</button></td>
+                  <td><button type="button" className="staff-aksi" onClick={() => onPeriksa(r.pengajuan_id)}><Eye size={13} /> Lihat</button></td>
                 </tr>
               ))}
               {riwayat.status === 'memuat' && <tr><td className="staff-empty-results" colSpan="6">Memuat riwayat...</td></tr>}

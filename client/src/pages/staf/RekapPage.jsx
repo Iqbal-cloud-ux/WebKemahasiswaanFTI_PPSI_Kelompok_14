@@ -1,15 +1,30 @@
 import { useCallback, useState } from 'react'
-import { CalendarDays, CheckCircle2, Clock3, Download, FileText, X } from 'lucide-react'
+import { AlertCircle, CalendarDays, CheckCircle2, Clock3, Download, FileText, Lightbulb, X, XCircle } from 'lucide-react'
 import { eksporRekapCsvRequest, rekapRequest } from '../../services/api.js'
 import { useDataServer } from '../../hooks/useDataServer.js'
 import { usePesanOtomatis } from '../../hooks/usePesanOtomatis.js'
 
 const formatAngka = (nilai) => new Intl.NumberFormat('id-ID').format(nilai || 0)
 
+const NAMA_BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
+
+// '2026-09' -> 'Sep 26'
 const labelPeriode = (periode) => {
   const [tahun, bulan] = periode.split('-')
-  return `${bulan}/${tahun.slice(-2)}`
+  return `${NAMA_BULAN[Number(bulan) - 1] || bulan} ${tahun.slice(-2)}`
 }
+
+const formatTanggal = (tanggal) => new Date(`${tanggal}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
+
+// Teks rentang tanggal filter untuk kartu dan keterangan grafik.
+const teksPeriode = (mulai, sampai) => {
+  if (mulai && sampai) return `${formatTanggal(mulai)} – ${formatTanggal(sampai)}`
+  if (mulai) return `Sejak ${formatTanggal(mulai)}`
+  if (sampai) return `Sampai ${formatTanggal(sampai)}`
+  return 'Semua periode'
+}
+
+const persen = (bagian, total) => `${(total ? (bagian / total) * 100 : 0).toLocaleString('id-ID', { maximumFractionDigits: 1 })}%`
 
 export function RekapPage() {
   const [startDate, setStartDate] = useState('')
@@ -39,7 +54,26 @@ export function RekapPage() {
   const diprosesPersen = total ? (diproses / total) * 100 : 0
   const ditolakPersen = total ? (ditolak / total) * 100 : 0
   const semuaLayanan = data?.per_jenis_layanan || []
-  const serviceRows = semuaLayanan.filter((service) => !serviceFilter || String(service.id) === serviceFilter)
+  // Diurutkan dari yang paling banyak diajukan agar batang teratas = layanan terbanyak.
+  const serviceRows = semuaLayanan
+    .filter((service) => !serviceFilter || String(service.id) === serviceFilter)
+    .sort((a, b) => b.total - a.total || a.nama_layanan.localeCompare(b.nama_layanan))
+  const jumlahRincian = serviceRows.reduce((jumlah, service) => ({
+    total: jumlah.total + service.total,
+    selesai: jumlah.selesai + service.selesai,
+    diproses: jumlah.diproses + service.diproses,
+    ditolak: jumlah.ditolak + service.ditolak,
+  }), { total: 0, selesai: 0, diproses: 0, ditolak: 0 })
+  const terbanyak = serviceRows[0]?.total ? serviceRows[0] : null
+  const periode = teksPeriode(startDate, endDate)
+  const namaLayananDipilih = semuaLayanan.find((service) => String(service.id) === serviceFilter)?.nama_layanan
+  const filterAktif = Boolean(startDate || endDate || serviceFilter || statusFilter)
+  const resetFilter = () => {
+    setStartDate('')
+    setEndDate('')
+    setServiceFilter('')
+    setStatusFilter('')
+  }
   const maxServiceCount = Math.max(1, ...serviceRows.map((service) => service.total))
   const trendRows = data?.tren || []
   const maxTrendCount = Math.max(1, ...trendRows.map((period) => Math.max(period.masuk, period.selesai)))
@@ -101,7 +135,7 @@ export function RekapPage() {
         <p>Pantau volume pengajuan, penyelesaian surat, dan kinerja layanan akademik.</p>
       </div>
 
-      {notice && <div className={`staff-notice ${noticeType} staff-report-notice`} role={noticeType === 'error' ? 'alert' : 'status'}>{noticeType === 'error' ? <X size={16} /> : <CheckCircle2 size={16} />}<span>{notice}</span><button type="button" onClick={() => setNotice('')} aria-label="Tutup notifikasi"><X size={15} /></button></div>}
+      {notice && <div className={`staff-notice ${noticeType} staff-report-notice`} role={noticeType === 'error' ? 'alert' : 'status'}>{noticeType === 'error' ? <AlertCircle size={16} /> : <CheckCircle2 size={16} />}<span>{notice}</span><button type="button" onClick={() => setNotice('')} aria-label="Tutup notifikasi"><X size={15} /></button></div>}
 
       <section className="staff-report-filters" aria-label="Filter laporan">
         <div className="staff-report-filter-card staff-report-range-filter">
@@ -140,6 +174,7 @@ export function RekapPage() {
           <Download size={14} /> {exporting ? 'Mengekspor...' : 'Ekspor'}
         </button>
       </section>
+      {filterAktif && <button type="button" className="staff-clear-filters staff-report-reset" onClick={resetFilter}>Atur ulang filter</button>}
 
       {laporan.status === 'memuat' && <div className="staff-panel staff-report-state" role="status">Memuat data rekapitulasi...</div>}
       {laporan.status === 'galat' && <div className="staff-panel staff-report-state staff-report-state-error" role="alert">
@@ -149,22 +184,27 @@ export function RekapPage() {
 
       {laporan.status === 'siap' && (
         <>
-          <section className="staff-report-stats" aria-label="Ringkasan kinerja">
-            <article className="staff-report-stat">
-              <span>Total Pengajuan</span><FileText size={15} /><strong>{formatAngka(total)}</strong><b>Seluruh layanan</b><small>{startDate || 'Semua tanggal'} – {endDate || 'Semua tanggal'}</small>
+          <section className="staff-report-stats staff-report-stats-5" aria-label="Ringkasan kinerja">
+            <article className="staff-report-stat utama">
+              <span>Total Pengajuan</span><FileText size={15} /><strong>{formatAngka(total)}</strong><b>{periode}</b><small>{namaLayananDipilih || 'Seluruh jenis layanan'}</small>
             </article>
             <article className="staff-report-stat">
-              <span>Surat Selesai</span><CheckCircle2 size={15} /><strong>{formatAngka(selesai)}</strong><b>{selesaiPersen.toFixed(1)}% dari pengajuan</b><small>Persetujuan akhir Dekan</small>
+              <span>Surat Selesai</span><CheckCircle2 size={15} /><strong>{formatAngka(selesai)}</strong><b>{persen(selesai, total)} dari pengajuan</b><small>Surat terbit dan dapat diunduh</small>
             </article>
             <article className="staff-report-stat">
-              <span>Masih Diproses</span><Clock3 size={15} /><strong>{formatAngka(diproses)}</strong><b>Termasuk perbaikan</b><small>Pengajuan belum selesai</small>
+              <span>Masih Diproses</span><Clock3 size={15} /><strong>{formatAngka(diproses)}</strong><b>{persen(diproses, total)} dari pengajuan</b><small>Verifikasi, perbaikan, atau pengesahan</small>
+            </article>
+            <article className="staff-report-stat ditolak">
+              <span>Ditolak</span><XCircle size={15} /><strong>{formatAngka(ditolak)}</strong><b>{persen(ditolak, total)} dari pengajuan</b><small>Tidak dilanjutkan</small>
             </article>
             <article className="staff-report-stat">
               <span>Rata-rata Penyelesaian</span><CalendarDays size={15} />
               <strong>{ringkasan.rata_rata_hari === null ? '—' : `${Number(ringkasan.rata_rata_hari).toLocaleString('id-ID', { maximumFractionDigits: 1 })} hari`}</strong>
-              <b>Dari pengajuan hingga surat terbit</b><small>{ringkasan.rata_rata_hari === null ? 'Belum ada surat selesai' : 'Rata-rata hari kalender'}</small>
+              <b>Dari pengajuan hingga surat terbit</b><small>{ringkasan.rata_rata_hari === null ? 'Belum ada surat selesai' : 'Hari kalender'}</small>
             </article>
           </section>
+
+          {terbanyak && <p className="staff-report-insight"><Lightbulb size={14} /><span>Layanan paling banyak diajukan: <strong>{terbanyak.nama_layanan}</strong> ({formatAngka(terbanyak.total)} pengajuan, {persen(terbanyak.total, jumlahRincian.total)}). {selesai > 0 && <>Tingkat penyelesaian keseluruhan <strong>{persen(selesai, total)}</strong>.</>}</span></p>}
 
           <div className="staff-report-chart-grid">
             <section className="staff-panel staff-report-panel">
@@ -177,7 +217,7 @@ export function RekapPage() {
                 ))}
                 {serviceRows.length === 0 && <p className="staff-report-empty">Tidak ada jenis layanan untuk ditampilkan.</p>}
               </div>
-              <p className="staff-report-chart-caption">{startDate || 'Semua tanggal'} – {endDate || 'Semua tanggal'} · {formatAngka(total)} pengajuan</p>
+              <p className="staff-report-chart-caption">{periode} · {formatAngka(total)} pengajuan</p>
             </section>
 
             <section className="staff-panel staff-report-panel">
@@ -192,12 +232,13 @@ export function RekapPage() {
                     <g key={period.periode}>
                       <circle className="incoming-dot" cx={chartX[index]} cy={chartY(period.masuk)} r="2.5"><title>{period.masuk} pengajuan masuk</title></circle>
                       <circle className="completed-dot" cx={chartX[index]} cy={chartY(period.selesai)} r="2.5"><title>{period.selesai} surat selesai</title></circle>
+                      {trendRows.length <= 12 && <text className="nilai" x={chartX[index]} y={chartY(period.masuk) - 6} textAnchor="middle">{period.masuk}</text>}
                       <text x={chartX[index]} y="145" textAnchor="middle">{labelPeriode(period.periode)}</text>
                     </g>
                   ))}
                 </svg>
               ) : <p className="staff-report-empty">Belum ada pengajuan pada rentang tanggal ini.</p>}
-              <p className="staff-report-chart-caption">{formatAngka(total)} pengajuan masuk · {formatAngka(selesai)} surat selesai</p>
+              <p className="staff-report-chart-caption">{periode} · {formatAngka(total)} pengajuan masuk · {formatAngka(selesai)} surat selesai</p>
             </section>
           </div>
 
@@ -218,16 +259,17 @@ export function RekapPage() {
               <h2>Rincian per Jenis Layanan</h2>
               <div className="staff-table-wrap">
                 <table className="staff-report-table">
-                  <thead><tr><th>Jenis Layanan</th><th>Masuk</th><th>Selesai</th><th>Diproses</th><th>Ditolak</th></tr></thead>
+                  <thead><tr><th>Jenis Layanan</th><th>Masuk</th><th>Selesai</th><th>Diproses</th><th>Ditolak</th><th>% Selesai</th></tr></thead>
                   <tbody>
                     {serviceRows.map((service) => (
-                      <tr key={service.id}><td>{service.nama_layanan}</td><td>{formatAngka(service.total)}</td><td>{formatAngka(service.selesai)}</td><td>{formatAngka(service.diproses)}</td><td>{formatAngka(service.ditolak)}</td></tr>
+                      <tr key={service.id}><td>{service.nama_layanan}</td><td>{formatAngka(service.total)}</td><td>{formatAngka(service.selesai)}</td><td>{formatAngka(service.diproses)}</td><td>{formatAngka(service.ditolak)}</td><td>{persen(service.selesai, service.total)}</td></tr>
                     ))}
-                    {serviceRows.length === 0 && <tr><td className="staff-report-empty" colSpan="5">Tidak ada jenis layanan untuk ditampilkan.</td></tr>}
+                    {serviceRows.length === 0 && <tr><td className="staff-report-empty" colSpan="6">Tidak ada jenis layanan untuk ditampilkan.</td></tr>}
                   </tbody>
+                  {serviceRows.length > 1 && <tfoot><tr><td>Total</td><td>{formatAngka(jumlahRincian.total)}</td><td>{formatAngka(jumlahRincian.selesai)}</td><td>{formatAngka(jumlahRincian.diproses)}</td><td>{formatAngka(jumlahRincian.ditolak)}</td><td>{persen(jumlahRincian.selesai, jumlahRincian.total)}</td></tr></tfoot>}
                 </table>
               </div>
-              <p className="staff-report-chart-caption">Total: {formatAngka(total)} masuk · {formatAngka(selesai)} selesai · {formatAngka(diproses)} diproses · {formatAngka(ditolak)} ditolak</p>
+              <p className="staff-report-chart-caption">% Selesai = surat terbit dibanding pengajuan masuk pada layanan itu.</p>
             </section>
           </div>
         </>

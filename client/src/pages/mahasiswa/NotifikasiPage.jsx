@@ -42,9 +42,8 @@ export function NotifikasiPage({ notifikasi, onBaca, onBacaSemua, onOpenSubmissi
           const label = labelDariJudul(item.judul)
           return (
             <article className={`notification-item${item.is_read ? ' is-read' : ''}`} key={item.id}>
-              <div className="notification-meta"><span className={`status-pill ${toneDariLabel(label)}`}><span />{label}</span>{!item.is_read && <span className="unread-dot" aria-label="Belum dibaca" />}</div>
               <div className="notification-card">
-                <p className="notification-time">{formatWaktu(item.created_at)} · {item.is_read ? 'Sudah dibaca' : 'Belum dibaca'}</p>
+                <div className="notification-meta">{!item.is_read && <span className="unread-dot" aria-label="Belum dibaca" />}<span className={`status-pill ${toneDariLabel(label)}`}><span />{label}</span><span className="notification-time">{formatWaktu(item.created_at)}</span></div>
                 <h3>{item.no_referensi ? `Pengajuan ${item.no_referensi}` : item.judul}</h3>
                 <p className="notification-message">{item.pesan}</p>
                 <div className="notification-card-footer">

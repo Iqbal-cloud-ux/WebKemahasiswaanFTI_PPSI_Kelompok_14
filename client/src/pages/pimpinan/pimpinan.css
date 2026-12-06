@@ -75,3 +75,15 @@
 .posisi-qr-kontrol select { height: 32px; padding: 0 8px; border: 1px solid #dfe7ec; border-radius: 5px; background: #fff; font: inherit; font-size: 10px; }
 .posisi-qr-tombol { display: flex; flex-wrap: wrap; gap: 8px; grid-column: 1 / -1; }
 .posisi-qr-peringatan { grid-column: 1 / -1; margin: 0; color: #a5651b; font-size: 10px; }
+
+/* Perapian tampilan pimpinan dan Dekan (7 Desember 2026): kartu statistik dan filter keputusan. Hanya tampilan. */
+.pimpinan-stats { margin-bottom: 14px; }
+.pimpinan-stats .staff-stat-card { min-height: 0; padding: 13px 14px; }
+.pimpinan-stats .staff-stat-card > b { margin-top: 8px; }
+.pimpinan-filter select { height: 36px; padding: 0 10px; border: 1px solid #dfe7ec; border-radius: 5px; color: #344252; background: #fff; font: inherit; font-size: 10px; }
+.pimpinan-filter select:focus { border-color: #55a979; outline: 0; box-shadow: 0 0 0 2px #e6f5eb; }
+@media (max-width: 620px) {
+  .staff-stats-grid.pimpinan-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .pimpinan-stats .staff-stat-card.featured { grid-column: 1 / -1; }
+  .pimpinan-filter select { width: 100%; }
+}

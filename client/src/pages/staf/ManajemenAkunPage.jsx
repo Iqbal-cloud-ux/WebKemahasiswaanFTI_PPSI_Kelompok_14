@@ -91,6 +91,8 @@ export function ManajemenAkunPage() {
   const [hasilImpor, setHasilImpor] = useState(null)
   const [memprosesImpor, setMemprosesImpor] = useState(false)
   const formImporRef = useRef(null)
+  // Formulir impor tersembunyi sampai staf menekan "Impor dari Excel", agar daftar akun langsung terlihat.
+  const [imporTerbuka, setImporTerbuka] = useState(false)
   usePesanOtomatis(pesan, () => setPesan(null), pesan?.jenis === 'success')
 
   const kataKunci = cari.trim().toLowerCase()
@@ -269,11 +271,17 @@ export function ManajemenAkunPage() {
             <h2><FileSpreadsheet size={15} /> Impor Akun Mahasiswa</h2>
             <p>Unduh template, isi data mahasiswa, lalu unggah kembali. Maksimal 100 baris data per file.</p>
           </div>
-          <button type="button" className="staff-review-button staff-akun-ubah" onClick={unduhTemplate} disabled={memprosesImpor}>
-            <Download size={14} /> Unduh Template
-          </button>
+          <div className="staff-akun-impor-tombol">
+            <button type="button" className="staff-aksi" onClick={unduhTemplate} disabled={memprosesImpor}>
+              <Download size={13} /> Unduh Template
+            </button>
+            <button type="button" className={imporTerbuka ? 'staff-aksi' : 'staff-aksi utama'} onClick={() => setImporTerbuka((buka) => !buka)} disabled={memprosesImpor} aria-expanded={imporTerbuka} aria-controls="akun-impor-form">
+              {imporTerbuka ? <><X size={13} /> Tutup</> : <><Upload size={13} /> Impor dari Excel</>}
+            </button>
+          </div>
         </div>
-        <form ref={formImporRef} className="staff-akun-impor-form" onSubmit={impor}>
+        {imporTerbuka && <>
+        <form ref={formImporRef} id="akun-impor-form" className="staff-akun-impor-form" onSubmit={impor}>
           <label className="staff-profile-input" htmlFor="akun-template">
             <span>File template (.xlsx)</span>
             <input id="akun-template" name="file" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required disabled={memprosesImpor} />
@@ -286,6 +294,7 @@ export function ManajemenAkunPage() {
           </button>
         </form>
         <p className="staff-akun-catatan">NIM, nama, dan email wajib diisi. Program studi, angkatan, dan jenjang S1 dibaca dari NIM; baris dengan kode prodi tak dikenal akan dilewati. Sandi sementara dibuat sistem, dapat diunduh pada hasil impor, dan harus disampaikan secara pribadi kepada mahasiswa; sandi wajib diganti saat login pertama.</p>
+        </>}
       </section>
 
       {pesan && (
@@ -415,7 +424,7 @@ export function ManajemenAkunPage() {
         </section>
       )}
 
-      <section className="staff-panel staff-filters-panel" aria-label="Filter akun">
+      <section className="staff-panel staff-filters-panel staff-akun-filter" aria-label="Filter akun">
         <div className="staff-filter-grid">
           <label className="staff-filter-field staff-search-field" htmlFor="akun-cari">
             <span>Cari akun</span>
@@ -465,9 +474,9 @@ export function ManajemenAkunPage() {
                   <td>
                     {item.role === 'mahasiswa' ? (
                       <span className="staff-akun-tombol">
-                        <button type="button" className="staff-review-button staff-akun-ubah" onClick={() => mulaiSunting(item)} disabled={menyimpan}><Pencil size={13} /> Ubah</button>
-                        <button type="button" className="staff-review-button staff-akun-ubah" onClick={() => resetSandi(item)} disabled={menyimpan}><KeyRound size={13} /> Reset Sandi</button>
-                        {item.status_studi.kode === 'nonaktif' && <button type="button" className="staff-review-button staff-akun-ubah" onClick={() => aktifkan(item)} disabled={menyimpan}><UserCheck size={13} /> Aktifkan</button>}
+                        <button type="button" className="staff-aksi" onClick={() => mulaiSunting(item)} disabled={menyimpan}><Pencil size={13} /> Ubah</button>
+                        <button type="button" className="staff-aksi" onClick={() => resetSandi(item)} disabled={menyimpan}><KeyRound size={13} /> Reset Sandi</button>
+                        {item.status_studi.kode === 'nonaktif' && <button type="button" className="staff-aksi utama" onClick={() => aktifkan(item)} disabled={menyimpan}><UserCheck size={13} /> Aktifkan</button>}
                       </span>
                     ) : '-'}
                   </td>

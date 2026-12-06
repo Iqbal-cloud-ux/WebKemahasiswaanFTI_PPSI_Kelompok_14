@@ -1,4 +1,4 @@
-import { AlertCircle, Check, FileText, LogOut, Send, Undo2 } from 'lucide-react'
+import { AlertCircle, AlertTriangle, Check, CheckCircle2, ChevronRight, ClipboardCheck, FilePen, Inbox, RotateCcw, Undo2 } from 'lucide-react'
 import { useDataServer } from '../../hooks/useDataServer.js'
 import { aktivitasStafRequest } from '../../services/api.js'
 import { formatWaktu, hariSejak, keBarisStaf } from '../../utils/statusPengajuan.js'
@@ -26,7 +26,8 @@ const bulanIni = (nilai) => {
 // Beranda staf. Judul dan breadcrumb-nya dirender oleh StafPortal.
 // pengajuan = { status, data, pesan } dari StafPortal (GET /api/pengajuan).
 // Aktivitas Terbaru = perpindahan status pengajuan terakhir dari server (GET /api/pengajuan/aktivitas).
-export function BerandaStafPage({ pengajuan, onReview }) {
+// onOpenPage(label) = pindah ke menu staf (StafPortal openPage); kartu ringkasan membuka halaman terkait.
+export function BerandaStafPage({ pengajuan, onReview, onOpenPage }) {
   const [aktivitas] = useDataServer(aktivitasStafRequest)
   const rows = pengajuan.data.map((item) => ({ ...keBarisStaf(item), updatedAt: item.updated_at }))
   const siap = pengajuan.status === 'siap'
@@ -38,23 +39,39 @@ export function BerandaStafPage({ pengajuan, onReview }) {
   const perLayanan = Object.entries(rows.filter((row) => bulanIni(row.createdAt)).reduce((acc, row) => ({ ...acc, [row.service]: (acc[row.service] || 0) + 1 }), {}))
     .sort((a, b) => b[1] - a[1])
   const totalBulanIni = perLayanan.reduce((jumlah, [, nilai]) => jumlah + nilai, 0)
+  const lewatBatas = antrean.filter((row) => hariSejak(row.createdAt) > BATAS_TUNGGU_HARI).length
+
+  // Kartu ringkasan: menu tujuan saat diklik. Kartu yang perlu ditindaklanjuti staf (Perlu Diverifikasi) disorot.
+  const KARTU = [
+    { judul: 'Perlu Diverifikasi', Ikon: ClipboardCheck, nilai: hitung((row) => row.statusKode === 'diajukan'), ket: 'Menunggu pemeriksaan', kecil: siap ? (lewatBatas ? `${lewatBatas} menunggu lebih dari ${BATAS_TUNGGU_HARI} hari` : 'Tidak ada yang terlambat') : '-', ke: 'Daftar Pengajuan', sorot: true, perhatian: lewatBatas > 0 },
+    { judul: 'Sudah Diverifikasi', Ikon: FilePen, nilai: hitung((row) => row.statusKode === 'diverifikasi'), ket: 'Siap disusun drafnya', kecil: 'Buka Draf Surat', ke: 'Draf Surat' },
+    { judul: 'Perlu Perbaikan', Ikon: RotateCcw, nilai: hitung((row) => row.statusKode === 'perlu_perbaikan'), ket: 'Menunggu mahasiswa', kecil: 'Dokumen perlu dilengkapi', ke: 'Daftar Pengajuan' },
+    { judul: 'Pengajuan Baru', Ikon: Inbox, nilai: hitung((row) => new Date(row.createdAt).toDateString() === hariIni()), ket: 'Masuk hari ini', kecil: 'Semua status', ke: 'Daftar Pengajuan' },
+    { judul: 'Selesai Bulan Ini', Ikon: CheckCircle2, nilai: hitung((row) => row.statusKode === 'disetujui' && bulanIni(row.updatedAt)), ket: 'Surat telah terbit', kecil: 'Buka Arsip Surat', ke: 'Arsip Surat' },
+  ]
 
   return (
     <>
       {pengajuan.status === 'galat' && <div className="staff-notice error" role="alert"><AlertCircle size={16} /><span>{pengajuan.pesan}</span></div>}
       <section className="staff-stats-grid" aria-label="Ringkasan layanan">
-        <article className="staff-stat-card featured"><span>Pengajuan Baru</span><FileText size={17} /><strong>{hitung((row) => new Date(row.createdAt).toDateString() === hariIni())}</strong><b>Masuk hari ini</b><small>Semua status</small></article>
-        <article className="staff-stat-card"><span>Perlu Diverifikasi</span><FileText size={17} /><strong>{hitung((row) => row.statusKode === 'diajukan')}</strong><b>Menunggu pemeriksaan</b><small>{siap ? `${antrean.filter((row) => hariSejak(row.createdAt) > BATAS_TUNGGU_HARI).length} menunggu lebih dari ${BATAS_TUNGGU_HARI} hari` : '-'}</small></article>
-        <article className="staff-stat-card"><span>Perlu Perbaikan</span><FileText size={17} /><strong>{hitung((row) => row.statusKode === 'perlu_perbaikan')}</strong><b>Menunggu mahasiswa</b><small>Dokumen perlu dilengkapi</small></article>
-        <article className="staff-stat-card"><span>Sudah Diverifikasi</span><FileText size={17} /><strong>{hitung((row) => row.statusKode === 'diverifikasi')}</strong><b>Siap disusun drafnya</b><small>Lihat menu Draf Surat</small></article>
-        <article className="staff-stat-card"><span>Selesai Bulan Ini</span><FileText size={17} /><strong>{hitung((row) => row.statusKode === 'disetujui' && bulanIni(row.updatedAt))}</strong><b>Surat telah terbit</b><small>Bulan berjalan</small></article>
+        {KARTU.map(({ judul, Ikon, nilai, ket, kecil, ke, sorot, perhatian }) => (
+          <button type="button" key={judul} className={`staff-stat-card staff-stat-klik${sorot ? ' featured' : ''}`} onClick={() => onOpenPage?.(ke)} aria-label={`${judul}: ${nilai}. Buka ${ke}`}>
+            <span className="staff-stat-judul">{judul}<i><Ikon size={15} /></i></span>
+            <strong>{nilai}</strong>
+            <b>{ket}</b>
+            <small className={perhatian ? 'perhatian' : ''}>{kecil}</small>
+          </button>
+        ))}
       </section>
 
       <section className="staff-panel staff-queue-panel" id="staff-queue">
-        <div className="staff-panel-heading"><div><h2>Antrean Pengajuan</h2><p>{JUMLAH_ANTREAN} pengajuan terlama yang belum diperiksa. Dahulukan pengajuan dengan waktu tunggu lebih dari {BATAS_TUNGGU_HARI} hari.</p></div></div>
+        <div className="staff-panel-heading">
+          <div><h2>Antrean Pengajuan</h2><p>{JUMLAH_ANTREAN} pengajuan terlama yang belum diperiksa. Dahulukan yang menunggu lebih dari {BATAS_TUNGGU_HARI} hari.</p></div>
+          <button type="button" className="staff-aksi" onClick={() => onOpenPage?.('Daftar Pengajuan')}>Lihat semua <ChevronRight size={13} /></button>
+        </div>
         <div className="staff-table-wrap">
-          <table className="staff-submission-table">
-            <thead><tr><th>Nomor Pengajuan</th><th>Mahasiswa / NIM</th><th>Jenis Surat</th><th>Tanggal Masuk</th><th>Status</th><th>Lama Menunggu</th><th>Aksi</th></tr></thead>
+          <table className="staff-submission-table staff-antrean-table">
+            <thead><tr><th>Nomor Pengajuan</th><th>Mahasiswa / NIM</th><th>Jenis Surat</th><th>Tanggal Masuk</th><th>Lama Menunggu</th><th>Aksi</th></tr></thead>
             <tbody>
               {antrean.slice(0, JUMLAH_ANTREAN).map((row) => {
                 const hari = hariSejak(row.createdAt)
@@ -65,14 +82,13 @@ export function BerandaStafPage({ pengajuan, onReview }) {
                     <td><strong>{row.name}</strong><span>{row.nim}</span></td>
                     <td>{row.service}</td>
                     <td>{row.date}</td>
-                    <td><span className="staff-submission-status"><Send size={11} /> {row.status}</span></td>
-                    <td className={lewat ? 'staff-waiting overdue' : 'staff-waiting'}>{lewat && <span>△ </span>}{hari === 0 ? 'Hari ini' : `${hari} hari`}</td>
-                    <td><button type="button" className="staff-review-button" onClick={() => onReview(row)}><LogOut size={13} /> Periksa</button></td>
+                    <td><span className={`staff-tunggu${lewat ? ' lewat' : ''}`}>{lewat && <AlertTriangle size={11} />}{hari === 0 ? 'Hari ini' : `${hari} hari`}</span></td>
+                    <td><button type="button" className="staff-aksi utama" onClick={() => onReview(row)}><ClipboardCheck size={13} /> Periksa</button></td>
                   </tr>
                 )
               })}
-              {siap && antrean.length === 0 && <tr><td className="staff-empty-results" colSpan="7">Tidak ada pengajuan yang menunggu pemeriksaan.</td></tr>}
-              {pengajuan.status === 'memuat' && <tr><td className="staff-empty-results" colSpan="7">Memuat antrean...</td></tr>}
+              {siap && antrean.length === 0 && <tr><td className="staff-empty-results" colSpan="6">Tidak ada pengajuan yang menunggu pemeriksaan.</td></tr>}
+              {pengajuan.status === 'memuat' && <tr><td className="staff-empty-results" colSpan="6">Memuat antrean...</td></tr>}
             </tbody>
           </table>
         </div>

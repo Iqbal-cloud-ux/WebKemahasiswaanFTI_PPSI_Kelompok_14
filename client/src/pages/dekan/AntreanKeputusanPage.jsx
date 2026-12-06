@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { AlertCircle, CheckCircle2, ClipboardCheck, Clock3, Eye, Search, X } from 'lucide-react'
+import { AlertCircle, AlertTriangle, CheckCircle2, ClipboardCheck, Clock3, Search, X } from 'lucide-react'
 import { useDataServer } from '../../hooks/useDataServer.js'
 import { usePesanOtomatis } from '../../hooks/usePesanOtomatis.js'
 import { antreanDekanRequest } from '../../services/api.js'
@@ -25,8 +25,8 @@ export function AntreanKeputusanPage({ onTinjau, pesan }) {
       {antrean.status === 'galat' && <div className="staff-notice error" role="alert"><AlertCircle size={16} /><span>{antrean.pesan}</span></div>}
 
       <section className="staff-stats-grid pimpinan-stats" aria-label="Ringkasan keputusan Dekan">
-        <article className="staff-stat-card featured"><span>Menunggu Keputusan Anda</span><ClipboardCheck size={17} /><strong>{antrean.status === 'siap' ? antrean.data.length : '-'}</strong><b>Antrean Dekan</b><small>Surat yang siap ditinjau</small></article>
-        <article className="staff-stat-card"><span>Menunggu &gt; {BATAS_TUNGGU_HARI} Hari</span><Clock3 size={17} /><strong>{antrean.status === 'siap' ? lewat : '-'}</strong><b>Perlu didahulukan</b><small>Sejak masuk tahap Dekan</small></article>
+        <article className="staff-stat-card featured"><span className="staff-stat-judul">Menunggu Keputusan Anda<i><ClipboardCheck size={15} /></i></span><strong>{antrean.status === 'siap' ? antrean.data.length : '-'}</strong><b>Antrean Dekan</b><small>Surat yang siap ditinjau</small></article>
+        <article className="staff-stat-card"><span className="staff-stat-judul">Menunggu &gt; {BATAS_TUNGGU_HARI} Hari<i><Clock3 size={15} /></i></span><strong>{antrean.status === 'siap' ? lewat : '-'}</strong><b>Perlu didahulukan</b><small>Sejak masuk tahap Dekan</small></article>
       </section>
 
       <section className="staff-panel staff-queue-panel">
@@ -47,8 +47,8 @@ export function AntreanKeputusanPage({ onTinjau, pesan }) {
                     <td><strong>{item.mahasiswa.nama}</strong><span>{item.mahasiswa.nim}</span></td>
                     <td>{item.nama_layanan}</td>
                     <td>{formatWaktu(item.masuk_tahap_at)}</td>
-                    <td className={hari > BATAS_TUNGGU_HARI ? 'staff-waiting overdue' : 'staff-waiting'}>{hari > BATAS_TUNGGU_HARI && <span>△ </span>}{hari === 0 ? 'Hari ini' : `${hari} hari`}</td>
-                    <td><button type="button" className="staff-review-button" onClick={() => onTinjau(item.pengajuan_id)}><Eye size={13} /> Tinjau</button></td>
+                    <td><span className={`staff-tunggu${hari > BATAS_TUNGGU_HARI ? ' lewat' : ''}`}>{hari > BATAS_TUNGGU_HARI && <AlertTriangle size={11} />}{hari === 0 ? 'Hari ini' : `${hari} hari`}</span></td>
+                    <td><button type="button" className="staff-aksi utama" onClick={() => onTinjau(item.pengajuan_id)}><ClipboardCheck size={13} /> Tinjau</button></td>
                   </tr>
                 )
               })}
