@@ -39,6 +39,34 @@ const isianDari = (akun) => ({
   tambahan_semester: String(akun.tambahan_semester || 0),
 })
 
+// Pesan di bawah kolom formulir Ubah Data Mahasiswa yang salah (kolom itu juga diberi warna merah oleh
+// utils/validasiForm.js). Dibaca dari validity browser, jadi selalu sesuai atribut required/pattern/min/max.
+const pesanKolom = (kolom) => {
+  const v = kolom.validity
+  const nilai = kolom.value.trim()
+  switch (kolom.id) {
+    case 'akun-nim':
+      if (v.valueMissing) return 'NIM wajib diisi.'
+      if (!/^\d+$/.test(nilai)) return 'NIM hanya boleh berisi angka.'
+      if (nilai.length !== 10) return `NIM harus 10 digit (sekarang ${nilai.length} digit).`
+      return 'Digit ke-4 dan ke-5 NIM harus 15 (kode Fakultas Teknologi Informasi).'
+    case 'akun-nama':
+      return 'Nama wajib diisi.'
+    case 'akun-email':
+      if (v.valueMissing) return 'Email wajib diisi.'
+      return 'Format email belum benar, contoh: nama@contoh.test.'
+    case 'akun-lulus':
+      if (v.rangeOverflow) return 'Tanggal lulus tidak boleh setelah hari ini.'
+      return 'Tanggal lulus belum lengkap.'
+    case 'akun-perpanjangan':
+      if (v.badInput) return 'Perpanjangan semester hanya boleh berisi angka.'
+      if (v.stepMismatch) return 'Perpanjangan semester harus bilangan bulat.'
+      return `Perpanjangan semester harus 0 sampai ${MAKS_SEMESTER}.`
+    default:
+      return kolom.validationMessage
+  }
+}
+
 // Keterangan kecil di bawah lencana status: semester berjalan atau tanggal akun ditutup.
 const keteranganStatus = (status) => {
   if (status.kode === 'masa_tenggang') return `Ditutup ${formatTanggal(status.tutup_pada)}`
@@ -56,6 +84,7 @@ export function ManajemenAkunPage() {
   const [status, setStatus] = useState('semua')
   const [page, setPage] = useState(1)
   const [sunting, setSunting] = useState(null) // { id, isian }
+  const [galatKolom, setGalatKolom] = useState({}) // { id kolom: pesan }
   const [menyimpan, setMenyimpan] = useState(false)
   const [pesan, setPesan] = useState(null) // { jenis: 'success' | 'error', teks }
   const [sandiSementara, setSandiSementara] = useState(null) // { nama, identifier, sandi }; hanya di memori halaman
@@ -81,8 +110,30 @@ export function ManajemenAkunPage() {
 
   const mulaiSunting = (item) => {
     setPesan(null)
+    setGalatKolom({})
     setSunting({ id: item.id, isian: isianDari(item) })
   }
+
+  // Kirim formulir memicu event invalid untuk setiap kolom yang salah: simpan pesannya.
+  const catatKolomSalah = (event) => {
+    const kolom = event.target
+    setGalatKolom((lama) => ({ ...lama, [kolom.id]: pesanKolom(kolom) }))
+  }
+  // Saat kolom yang sudah bermasalah diubah: perbarui pesannya, atau hapus bila isinya sudah benar.
+  const periksaKolomSalah = (event) => {
+    const kolom = event.target
+    if (!galatKolom[kolom.id]) return
+    setGalatKolom((lama) => {
+      const baru = { ...lama }
+      if (kolom.validity.valid) delete baru[kolom.id]
+      else baru[kolom.id] = pesanKolom(kolom)
+      return baru
+    })
+  }
+  const galat = (id) => (galatKolom[id]
+    ? <small id={`${id}-galat`} className="staff-akun-galat-kolom" role="alert">{galatKolom[id]}</small>
+    : null)
+  const keterangan = (id) => (galatKolom[id] ? `${id}-galat` : undefined)
 
   const simpan = async (event) => {
     event.preventDefault()
@@ -300,19 +351,22 @@ export function ManajemenAkunPage() {
               <p>{akunDisunting ? `${akunDisunting.nama} · ${akunDisunting.identifier}` : ''}. Kata sandi dan peran akun tidak diubah di sini.</p>
             </div>
           </div>
-          <form onSubmit={simpan}>
+          <form onSubmit={simpan} onInvalidCapture={catatKolomSalah} onChangeCapture={periksaKolomSalah}>
             <div className="staff-akun-form-grid">
               <label className="staff-profile-input" htmlFor="akun-nim">
                 <span>NIM</span>
-                <input id="akun-nim" inputMode="numeric" required maxLength={10} pattern="[0-9]{3}15[0-9]{5}" title="NIM FTI: 10 digit angka, digit ke-4 dan ke-5 = 15" value={sunting.isian.identifier} onChange={ubahIsian('identifier')} />
+                <input id="akun-nim" inputMode="numeric" required maxLength={10} pattern="[0-9]{3}15[0-9]{5}" title="NIM FTI: 10 digit angka, digit ke-4 dan ke-5 = 15" value={sunting.isian.identifier} onChange={ubahIsian('identifier')} aria-describedby={keterangan('akun-nim')} />
+                {galat('akun-nim')}
               </label>
               <label className="staff-profile-input" htmlFor="akun-nama">
                 <span>Nama</span>
-                <input id="akun-nama" required maxLength={100} value={sunting.isian.nama} onChange={ubahIsian('nama')} />
+                <input id="akun-nama" required maxLength={100} value={sunting.isian.nama} onChange={ubahIsian('nama')} aria-describedby={keterangan('akun-nama')} />
+                {galat('akun-nama')}
               </label>
               <label className="staff-profile-input" htmlFor="akun-email">
                 <span>Email</span>
-                <input id="akun-email" type="email" required maxLength={100} value={sunting.isian.email} onChange={ubahIsian('email')} />
+                <input id="akun-email" type="email" required maxLength={100} value={sunting.isian.email} onChange={ubahIsian('email')} aria-describedby={keterangan('akun-email')} />
+                {galat('akun-email')}
               </label>
               <label className="staff-profile-input" htmlFor="akun-hp">
                 <span>Nomor telepon (opsional)</span>
@@ -339,11 +393,13 @@ export function ManajemenAkunPage() {
               </label>
               <label className="staff-profile-input" htmlFor="akun-lulus">
                 <span>Tanggal lulus (kosongkan bila belum lulus)</span>
-                <input id="akun-lulus" type="date" max={hariIni()} value={sunting.isian.tgl_lulus} onChange={ubahIsian('tgl_lulus')} />
+                <input id="akun-lulus" type="date" max={hariIni()} value={sunting.isian.tgl_lulus} onChange={ubahIsian('tgl_lulus')} aria-describedby={keterangan('akun-lulus')} />
+                {galat('akun-lulus')}
               </label>
               <label className="staff-profile-input" htmlFor="akun-perpanjangan">
                 <span>Perpanjangan semester (cuti)</span>
-                <input id="akun-perpanjangan" type="number" min="0" max={MAKS_SEMESTER} step="1" value={sunting.isian.tambahan_semester} onChange={ubahIsian('tambahan_semester')} />
+                <input id="akun-perpanjangan" type="number" min="0" max={MAKS_SEMESTER} step="1" value={sunting.isian.tambahan_semester} onChange={ubahIsian('tambahan_semester')} aria-describedby={keterangan('akun-perpanjangan')} />
+                {galat('akun-perpanjangan')}
               </label>
             </div>
             <p className="staff-akun-catatan">
@@ -353,7 +409,7 @@ export function ManajemenAkunPage() {
             </p>
             <div className="staff-akun-aksi">
               <button type="submit" className="staff-profile-save" disabled={menyimpan}>{menyimpan ? 'Menyimpan...' : 'Simpan Perubahan'}</button>
-              <button type="button" className="staff-clear-filters" onClick={() => setSunting(null)} disabled={menyimpan}>Batal</button>
+              <button type="button" className="staff-clear-filters" onClick={() => { setSunting(null); setGalatKolom({}) }} disabled={menyimpan}>Batal</button>
             </div>
           </form>
         </section>

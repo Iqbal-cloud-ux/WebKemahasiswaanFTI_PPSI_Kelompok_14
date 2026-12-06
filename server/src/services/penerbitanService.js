@@ -19,6 +19,7 @@ const {
 const { FORMULIR_MAHASISWA } = require('../utils/templateSurat');
 const { keTanggal, statusStudi, tanggalIndonesia } = require('../utils/statusStudi');
 const { STATUS_TUNGGU, NAMA_PERAN, rantaiDariSalinan } = require('../utils/rantaiPersetujuan');
+const { keteranganTtePenerbitan } = require('./pengaturanTteService');
 
 const FOLDER_UPLOADS = path.resolve(__dirname, '../../uploads');
 const FOLDER_SURAT = path.join(FOLDER_UPLOADS, 'letters');
@@ -188,10 +189,11 @@ const terbitkan = ({ pengajuanId, aktor, catatan, ipAddress, posisiQr = null }) 
       );
       if (perubahan.affectedRows !== 1) throw new GalatAplikasi('Data surat tidak dapat diperbarui', 409);
       const tindakan = salinan?.jenis_ttd === 'mengetahui' ? 'mengetahui' : 'menyetujui';
+      const keteranganTte = await keteranganTtePenerbitan(conn, aktor.id);
       await LogAktivitas.create({
         userId: aktor.id,
         action: 'terbitkan_surat',
-        description: `${NAMA_PERAN[aktor.role]} ${tindakan} dan menerbitkan surat pengajuan ${pengajuan.no_referensi}`,
+        description: `${NAMA_PERAN[aktor.role]} ${tindakan} dan menerbitkan surat pengajuan ${pengajuan.no_referensi} (${keteranganTte})`,
         ipAddress,
       }, conn);
       if (pengajuan.kode_layanan === LAYANAN_PENANDA_LULUS) {

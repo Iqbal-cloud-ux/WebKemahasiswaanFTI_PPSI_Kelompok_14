@@ -2,9 +2,9 @@ Alur status pengajuan
 
 Sumber: A1 (FSM), A2 (kebutuhan dan BPMN To-Be), A3 (use case dan sequence diagram), disesuaikan dengan ENUM pengajuan.status di database (server/database/schema.sql). Kode dan database memakai nilai teknis di kolom pertama; antarmuka menampilkan label di kolom kedua. Pemetaan ini sudah disetujui tim (24 November 2026); bila ternyata perlu diubah, perbaiki di sini dan di docs/data.md.
 
-PERUBAHAN RANCANGAN (6 Desember 2026): surat tidak lagi selalu berakhir dengan persetujuan Dekan. Penandatangan ditentukan per jenis surat, mengikuti contoh surat resmi FTI, dan paraf hanya dilakukan pejabat di bawah penandatangan (lihat bawah). Status implementasi: kode SAAT INI masih memakai alur lama untuk semua surat (paraf Kepala Kantor, paraf Wakil Dekan 1, lalu keputusan Dekan). Bagian bertanda [ALUR LAMA] menjelaskan kode yang sekarang berjalan; bagian bertanda [RANCANGAN BARU] sudah disetujui pengguna dan menunggu perubahan kode; bagian bertanda [USULAN] masih menunggu konfirmasi.
+PERUBAHAN RANCANGAN (6 Desember 2026): surat tidak lagi selalu berakhir dengan persetujuan Dekan. Penandatangan ditentukan per jenis surat, mengikuti contoh surat resmi FTI, dan paraf hanya dilakukan pejabat di bawah penandatangan (lihat bawah). Status implementasi: rancangan ini sudah dijalankan kode (6 Desember 2026). Bagian bertanda [BERLAKU] adalah aturan yang sekarang berjalan. Bagian bertanda [ALUR LAMA] menjelaskan alur sebelum 6 Desember 2026; di kode alur itu hanya tersisa sebagai cadangan (RANTAI_LAMA di server/src/utils/rantaiPersetujuan.js) untuk draf yang disimpan sebelum migrasi 009, yang salinan penanda tangannya belum memuat peran. Bagian bertanda [USULAN] masih menunggu konfirmasi.
 
-Penandatangan per jenis surat [RANCANGAN BARU]
+Penandatangan per jenis surat [BERLAKU]
 
 Penandatangan bukan peran tetap Dekan. Ia adalah data per layanan (jenis_layanan) yang diatur Staf Akademik: jabatan penandatangan (dari tabel penanda_tangan), tulisan "a.n." (jenis_layanan.atas_nama; kosong bila menandatangani langsung), dan jenis tanda tangannya: "menandatangani" atau hanya "Mengetahui". Nama dan NIP pejabat disimpan sebagai data di aplikasi, tidak ditulis di kode atau dokumen ini.
 
@@ -24,7 +24,7 @@ Catatan:
 - Untuk tiga layanan tanpa contoh, staf menunjuk penanda tangan, tulisan a.n., dan jenis tanda tangan di menu Jenis Layanan. Selama penanda tangan belum ditunjuk, draf tidak bisa diteruskan. Jangan mengisi penanda tangan bawaan untuk ketiga layanan ini di seed.
 - Peran akun penandatangan ditentukan dari penanda tangan yang ditunjuk: setiap baris penanda_tangan menyimpan peran akun di sistem (lihat docs/data.md).
 
-Alur persetujuan per jenis surat [RANCANGAN BARU]
+Alur persetujuan per jenis surat [BERLAKU]
 
 Aturan paraf (keputusan pengguna, 6 Desember 2026): surat diparaf berurutan oleh pejabat dalam rantai Kepala Kantor -> Wakil Dekan I -> Dekan, sampai tepat sebelum penandatangannya, lalu ditandatangani penandatangan. Pejabat di atas penandatangan tidak ikut. Kepala Seksi Umum & Akademik tidak masuk rantai paraf (keputusan pengguna, 6 Desember 2026); ia hanya menandatangani surat yang ditunjuk untuknya. Aturan ini masih bisa diubah bila tim mendapat informasi lain tentang paraf.
 
@@ -37,7 +37,7 @@ Hasilnya untuk lima surat yang punya contoh:
 - Layanan 4, 5, dan 7: mengikuti penandatangan yang ditunjuk staf dengan aturan yang sama.
 
 Rantai dihitung server dari peran penandatangan saat staf meneruskan draf, bukan dipilih staf. Tidak perlu tabel paraf per layanan.
-Kode: rantaiPersetujuan(peran penandatangan) di server/src/utils/rantaiPersetujuan.js, dan aturan perpindahan per rantai di transisiDari (server/src/services/statusService.js). ubahStatus menerima rantai surat; pemanggil yang belum mengirimnya memakai alur lama (sampai langkah kode berikutnya selesai).
+Kode: rantaiPersetujuan(peran penandatangan) di server/src/utils/rantaiPersetujuan.js, dan aturan perpindahan per rantai di transisiDari (server/src/services/statusService.js). Rantai surat dikirim ke ubahStatus saat staf meneruskan draf (drafService), saat pemaraf memaraf (parafService), dan saat penandatangan menerbitkan, mengembalikan, atau menolak (penerbitanService). Pemeriksaan berkas dan pengajuan ulang tidak memakai rantai; bila rantai tidak dikirim, ubahStatus memakai alur lama.
 
 Urutan umum:
 1. Mahasiswa mengajukan; Staf Akademik memeriksa berkas (diajukan, perlu_perbaikan, diverifikasi, ditolak; tidak berubah).
@@ -51,7 +51,7 @@ Nilai database	Label di antarmuka	Arti
 diajukan	Diajukan	Mahasiswa sudah mengirim; menunggu pemeriksaan berkas oleh Staf Akademik
 perlu_perbaikan	Perlu Perbaikan	Staf meminta mahasiswa memperbaiki berkas
 diverifikasi	Diverifikasi / Diproses	Berkas lengkap dan sah; staf menyusun draf surat. Disebut "Diproses" bila draf sudah dibuat atau dikembalikan untuk revisi
-pending_kasi [RANCANGAN BARU]	Menunggu Persetujuan	Menunggu tanda tangan Kepala Seksi Umum & Akademik
+pending_kasi	Menunggu Persetujuan	Menunggu tanda tangan Kepala Seksi Umum & Akademik
 pending_kakor	Menunggu Persetujuan	Menunggu paraf atau tanda tangan Kepala Kantor (tergantung penandatangan surat)
 pending_wadek1	Menunggu Persetujuan	Menunggu paraf, tanda tangan, atau "Mengetahui" Wakil Dekan I
 pending_dekan	Menunggu Persetujuan	Menunggu tanda tangan Dekan
@@ -63,7 +63,7 @@ Catatan pemetaan:
 - Status tunggu dipecah per pejabat pemegang draf (keputusan pengguna, 6 Desember 2026: satu status tunggu per peran, menambah pending_kasi). Mahasiswa cukup melihat label "Menunggu Persetujuan"; staf dan pimpinan melihat tahapnya, misalnya "Menunggu Paraf Kepala Kantor" atau "Menunggu Tanda Tangan Wakil Dekan I".
 - A1 menyebut "Disetujui" dan "Selesai" sebagai dua status. Di sini keduanya satu: disetujui hanya diset setelah surat berhasil terbit, dan ditampilkan sebagai "Selesai".
 
-Perpindahan yang diizinkan [RANCANGAN BARU]
+Perpindahan yang diizinkan [BERLAKU]
 
 Aktor menunjukkan siapa yang boleh memicu. Semua perpindahan lain harus ditolak server (misalnya diajukan langsung ke disetujui).
 
@@ -78,7 +78,7 @@ pending_<penandatangan> -> ditolak: penandatangan (Tolak; wajib alasan). Pemaraf
 pending_<peran mana pun dalam rantai> -> diverifikasi: pejabat pada tahap itu (Kembalikan dengan catatan). Draf berstatus "Dikembalikan untuk Revisi"; staf merevisi lalu meneruskan lagi dari awal rantai.
 Server wajib memastikan akun yang bertindak memang pejabat yang sedang memegang draf, dan bahwa langkah berikutnya sesuai rantai surat itu.
 
-[ALUR LAMA] (kode saat ini, server/src/services/statusService.js): diverifikasi -> pending_kakor (staf); pending_kakor -> pending_wadek1 (Kepala Kantor, Setujui dan Paraf); pending_wadek1 -> pending_dekan (Wakil Dekan 1, Setujui dan Paraf); pending_dekan -> disetujui atau ditolak (Dekan); setiap tahap pending -> diverifikasi (Kembalikan). Alur ini berlaku untuk semua surat; hanya cocok untuk Surat Keterangan Lulus.
+[ALUR LAMA] (sebelum 6 Desember 2026; di kode hanya cadangan RANTAI_LAMA untuk draf yang disimpan sebelum migrasi 009): diverifikasi -> pending_kakor (staf); pending_kakor -> pending_wadek1 (Kepala Kantor, Setujui dan Paraf); pending_wadek1 -> pending_dekan (Wakil Dekan 1, Setujui dan Paraf); pending_dekan -> disetujui atau ditolak (Dekan); setiap tahap pending -> diverifikasi (Kembalikan). Dulu alur ini berlaku untuk semua surat; sekarang hasilnya sama dengan rantai Surat Keterangan Lulus.
 
 Catatan: A1 menggambarkan "Perlu Perbaikan" dari status Diverifikasi, sedangkan A2/A3 menempatkan pemeriksaan berkas langsung dari Diajukan. Alur di atas mengikuti A2/A3 [BELUM FINAL].
 
@@ -99,14 +99,14 @@ Surat ini adalah pernyataan MAHASISWA, bukan surat keterangan fakultas. Di conto
 
 [ALUR LAMA] (sebelum 6 Desember 2026): mahasiswa mengunduh formulir terisi (kolom "Mengetahui, Wakil Dekan I" kosong), mencetak, menempel meterai, menandatangani, memindai, lalu mengunggah PDF. Staf memeriksa pindaian; pindaian itu menjadi PDF draf; draf melewati paraf Kepala Kantor, paraf Wakil Dekan 1, dan keputusan Dekan; setelah Dekan menyetujui, satu halaman verifikasi ditambahkan di akhir dengan kalimat "disahkan melalui persetujuan elektronik". Yang salah: Dekan menyetujui, "Mengetahui" Wakil Dekan I hanya tercatat sebagai paraf, QR tidak berada di bagian "Mengetahui", dan kalimatnya menyebut "disahkan".
 
-[RANCANGAN BARU] (keputusan pengguna, 6 Desember 2026):
+[BERLAKU] (keputusan pengguna, 6 Desember 2026):
 1. Cara tanda tangan dan meterai mahasiswa: pilihan A. Sistem membuat formulir pernyataan dari data profil dan isian pengajuan (nama, NIM, jurusan, fakultas, alamat rumah, nomor HP, nama beasiswa); mahasiswa mencetak, menempel meterai Rp10.000, menandatangani, memindai, lalu mengunggah PDF. Ini sama dengan yang sudah berjalan.
 2. Staf Akademik memeriksa tanda tangan, meterai, dan kejelasan pindaian; bila belum sesuai, minta perbaikan.
 3. Staf meneruskan. Sesuai aturan paraf, Kepala Kantor memaraf lebih dulu, lalu Wakil Dekan I memilih Mengetahui (atau Kembalikan, atau Tolak sebagai penandatangan). Dekan tidak terlibat.
 4. Mengetahui memicu penerbitan: surat tetap tanpa nomor; PDF final mempertahankan pindaian mahasiswa, dan QR beserta keterangan persetujuan elektronik ditempel di bagian "Mengetahui, Wakil Dekan I" (kolom kiri), sesuai keputusan pengguna bahwa QR diletakkan di bagian tempat pejabat itu bertanda tangan. Halaman verifikasi terpisah di akhir tidak dipakai lagi.
    Posisi QR diatur sendiri oleh pejabat penandatangan (keputusan pengguna, 6 Desember 2026): sebelum menekan Mengetahui, Wakil Dekan I melihat pratinjau pindaian dan menggeser kotak QR ke tempat yang tepat (halaman, posisi, dan bila perlu ukuran), agar QR tidak miring atau salah tempat walaupun pindaian bergeser. Posisi awal kotak dihitung dari tata letak formulir yang dibuat sistem. Posisi yang dipilih disimpan bersama surat (docs/data.md). Posisi QR tidak memengaruhi hash, karena hash dihitung dari PDF sumber sebelum QR ditempel.
    Kalimat di samping QR (dipakai sejak 6 Desember 2026; bisa diubah bila FTI meminta): "Diketahui melalui persetujuan elektronik beserta kode verifikasi." diikuti sidik jari SHA-256. Surat template berposisi khusus memakai "Disahkan melalui persetujuan elektronik beserta kode verifikasi." di kaki surat seperti sebelumnya. Kalimat ini tidak menyebut tanda tangan tersertifikasi atau kekuatan hukum (AGENTS.md aturan 4).
-5. Kalimat penutup kedua di contoh resmi ("Demikian surat rekomendasi ini dibuat ...") diganti menjadi "Demikian surat pernyataan ini dibuat untuk dapat digunakan sebagaimana mestinya." (keputusan pengguna, 6 Desember 2026). Template formulir di server/database/templateResmi.js belum diubah; perubahan dilakukan bersama perubahan kode.
+5. Kalimat penutup kedua di contoh resmi ("Demikian surat rekomendasi ini dibuat ...") diganti menjadi "Demikian surat pernyataan ini dibuat untuk dapat digunakan sebagaimana mestinya." (keputusan pengguna, 6 Desember 2026). Sudah diubah di server/database/templateResmi.js; database yang sudah berjalan memperbaruinya dengan `npm run template:resmi -- TIDAK-BEASISWA`.
 
 Alur khusus: Pengunduran Diri (UNDUR-DIRI) (sudah dibuat, 6 Desember 2026; formulir di server/src/utils/formulirLampiran.js, penggabungan lampiran di drafService)
 
@@ -127,6 +127,7 @@ QR diletakkan di bagian tanda tangan penandatangan surat itu, bukan di tempat te
 Hitung hash SHA-256 PDF sumber sebelum QR ditambahkan; untuk surat template, sumbernya PDF yang dirender tanpa QR, sedangkan untuk TIDAK-BEASISWA sumbernya pindaian yang diunggah. Simpan di surat_resmi.hash_sha256.
 Buat QR berisi tautan verifikasi `<ALAMAT_VERIFIKASI>/verifikasi?nomor=<no_surat atau no_referensi>&hash=<hash_sha256>` (simpan PNG di surat_resmi.qr_code_path), lalu tempelkan pada PDF final. ALAMAT_VERIFIKASI diatur di server/.env (bawaan http://localhost:5173 saat pengembangan; wajib diisi di server sungguhan), dan alamat itu terkunci di surat yang sudah terbit. Surat yang terbit sebelum 27 November 2026 memuat payload JSON `{"nomor":"...","hash":"..."}`; halaman verifikasi tetap menerimanya. Hash tidak menghitung QR yang ditambahkan agar tidak terjadi hash melingkar.
 Simpan PDF final di server/uploads/letters/ dan path-nya di surat_resmi.file_pdf_path; isi tgl_terbit.
+Pengaturan TTE penandatangan (migrasi 010): pengesahan di atas adalah Internal Engine FTI, TTE yang dibuat sistem ini sendiri. TTE resmi (External BSrE API) belum terintegrasi. Log penerbitan mencatat pengaturan TTE milik penandatangan (penyedia dan aktif/nonaktif, atau "belum diatur"); penerbitan tidak ditolak karena pengaturan itu (keputusan pengguna, 6 Desember 2026).
 Baru setelah semua langkah berhasil: ubah status pengajuan menjadi disetujui, kirim notifikasi ke mahasiswa.
 Khusus Surat Keterangan Lulus (KET-LULUS): dalam transaksi yang sama, users.tgl_lulus mahasiswa diisi tanggal terbit (bila belum diisi staf), mahasiswa mendapat notifikasi bahwa akunnya akan ditutup 30 hari lagi, dan tindakan ini dicatat di log_aktivitas (lihat status studi di docs/data.md). Aturan ini terikat pada terbitnya surat, bukan pada peran Dekan.
 Bila langkah gagal, status tetap pada tahap tunggu dan data tidak hilang; tampilkan pesan kesalahan.

@@ -31,8 +31,9 @@ oleh Kepala Seksi Umum & Akademik a.n. Wakil Dekan I; Surat Keterangan Lulus ole
 Tidak Menerima Beasiswa oleh mahasiswa sendiri (bermeterai) dengan Wakil Dekan I "Mengetahui"; Pengunduran
 Diri oleh Wakil Dekan I a.n. Dekan. Layanan 4, 5, dan 7 belum punya contoh surat, jadi penandatangannya
 `[BELUM FINAL]` dan diatur Staf Akademik. Paraf hanya dilakukan pejabat di bawah penandatangan, dalam rantai
-Kepala Kantor, Wakil Dekan I, lalu Dekan (keputusan 6 Desember 2026). Kode saat ini masih memakai alur lama
-(paraf Kepala Kantor, paraf Wakil Dekan 1, keputusan Dekan) untuk semua surat sampai perubahan kode selesai.
+Kepala Kantor, Wakil Dekan I, lalu Dekan (keputusan 6 Desember 2026). Aturan ini sudah dijalankan kode
+(6 Desember 2026); alur lama (paraf Kepala Kantor, paraf Wakil Dekan 1, keputusan Dekan untuk semua surat)
+tidak dipakai lagi.
 
 ## 1. Surat Keterangan Aktif Kuliah
 
@@ -84,17 +85,17 @@ layanan nomor 7 yang berstatus Selesai) atau hanya mengandalkan bukti yang diung
 - **Koreksi 6 Desember 2026:** surat ini adalah **pernyataan mahasiswa sendiri** ("Surat Pernyataan Tidak
   Sedang Menerima Beasiswa dari Sumber Lain"). Yang menandatangani adalah mahasiswa di kolom kanan ("Yang
   Menyatakan", di atas meterai Rp10.000), dan **Wakil Dekan I "Mengetahui"** di kolom kiri. Surat ini **tidak**
-  ditandatangani Dekan dan **tidak** ditandatangani bagian akademik, dan tidak melewati paraf Kepala Kantor.
-  Keputusan 26 November 2026 di bawah (alur paraf Kepala Kantor, Wakil Dekan I, lalu keputusan Dekan) **tidak
-  berlaku lagi** sebagai rancangan, walaupun kode saat ini masih menjalankannya. Alur pengganti ada di
-  `docs/alur-status.md` bagian "Alur khusus: Surat Pernyataan Tidak Sedang Menerima Beasiswa": paraf Kepala
-  Kantor, lalu Wakil Dekan I "Mengetahui", dengan QR di bagian "Mengetahui".
+  ditandatangani Dekan dan **tidak** ditandatangani bagian akademik. Keputusan 26 November 2026 di bawah (alur
+  paraf Kepala Kantor, Wakil Dekan I, lalu keputusan Dekan) **tidak berlaku lagi**. Alur yang berlaku (sudah
+  dijalankan kode, 6 Desember 2026) ada di `docs/alur-status.md` bagian "Alur khusus: Surat Pernyataan Tidak
+  Sedang Menerima Beasiswa": paraf Kepala Kantor (aturan paraf berurutan), lalu Wakil Dekan I "Mengetahui",
+  dengan QR di bagian "Mengetahui".
 - Cara tanda tangan dan meterai mahasiswa (keputusan 6 Desember 2026): **cetak, tempel meterai, tanda tangan
   basah, pindai, unggah PDF** (pilihan A; sama dengan yang sudah berjalan).
 - Kalimat penutup (keputusan 6 Desember 2026): contoh resmi memuat kalimat penutup kedua "Demikian surat
   rekomendasi ini dibuat untuk dapat digunakan sebagaimana mestinya." Di formulir sistem, kata "rekomendasi"
   diganti menjadi "pernyataan": "Demikian surat pernyataan ini dibuat untuk dapat digunakan sebagaimana
-  mestinya." Bagian lain tetap mengikuti contoh resmi. Template belum diubah; diubah bersama perubahan kode.
+  mestinya." Bagian lain tetap mengikuti contoh resmi. Template sudah diubah (lihat butir berikut).
 - Posisi QR "Mengetahui" diatur Wakil Dekan I di pratinjau pindaian sebelum menyetujui, agar tidak miring atau
   salah tempat (keputusan 6 Desember 2026; sudah dibuat). Kalimat penutup "surat pernyataan" sudah diubah di
   `server/database/templateResmi.js`; database yang sudah berjalan memperbaruinya dengan
@@ -105,15 +106,16 @@ layanan nomor 7 yang berstatus Selesai) atau hanya mengandalkan bukti yang diung
   formulir pengajuan, mencetak, menempel meterai Rp10.000, menandatangani, memindai, lalu mengunggahnya.
 - Dokumen yang diunggah: surat pernyataan bermeterai yang sudah ditandatangani (hasil pindai), **wajib PDF**.
   Staf memeriksa isi dan kejelasan pindaian; bila belum sesuai, minta perbaikan. Setelah itu alur berlanjut
-  sampai persetujuan Dekan; PDF hasil akhir mempertahankan pindaian asli dan menambahkan satu halaman
-  verifikasi di bagian akhir yang memuat QR, nomor referensi, sidik jari SHA-256, dan keterangan persetujuan
-  elektronik (#95, memakai library pdf-lib).
+  sampai Wakil Dekan I "Mengetahui". PDF hasil akhir mempertahankan pindaian asli, dan QR beserta kalimat
+  "Diketahui melalui persetujuan elektronik beserta kode verifikasi." dan sidik jari SHA-256 ditempel di
+  kolom "Mengetahui" (memakai library pdf-lib). Halaman verifikasi terpisah di akhir (#95) hanya ada pada surat
+  yang terbit sebelum 6 Desember 2026.
 - Keperluan tetap "Persyaratan pengajuan beasiswa"; nama beasiswa diisi mahasiswa.
 - Keputusan 26 November 2026 (alurnya diganti oleh koreksi 6 Desember 2026 di atas; bagian lain tetap
   berlaku): setelah staf memverifikasi pindaian, alurnya seperti biasa (draf, paraf Kepala
   Kantor dan Wakil Dekan I, keputusan Dekan). PDF draf yang dilihat staf dan pimpinan adalah pindaian unggahan
   mahasiswa; isi draf tidak disunting. Surat **tidak bernomor**, mengikuti contoh resmi. Kalimat penutup
-  disalin persis dari contoh resmi.
+  disalin dari contoh resmi, kecuali kata "rekomendasi" yang diganti "pernyataan" (6 Desember 2026, lihat di atas).
 - Catatan: di dokumen A1 sampai A3 layanan ini bernama "Surat Keterangan Beasiswa". Nama di sistem
   mengikuti halaman resmi FTI.
 

@@ -1,25 +1,29 @@
 import { useState } from 'react'
 import { Route, Routes, useLocation, useNavigate } from 'react-router-dom'
-import { ClipboardCheck, History } from 'lucide-react'
+import { ClipboardCheck, History, Settings } from 'lucide-react'
 import { ErrorBoundary } from '../../components/ErrorBoundary.jsx'
 import { PimpinanLayout } from '../../layouts/PimpinanLayout.jsx'
 import { TidakDitemukanPage } from '../galat/TidakDitemukanPage.jsx'
 import { ProfilStafPage } from '../staf/ProfilStafPage.jsx'
 import { ROLE_LABELS, ROLE_ROUTES, normalizeRole } from '../../utils/roles.js'
+import { pengaturanTtePimpinanRequest, simpanPengaturanTtePimpinanRequest } from '../../services/api.js'
+import { PengaturanTtePage } from '../dekan/PengaturanTtePage.jsx'
 import { AntreanParafPage } from './AntreanParafPage.jsx'
 import { DetailPemeriksaanPage } from './DetailPemeriksaanPage.jsx'
 import { RiwayatPengesahanPage } from './RiwayatPengesahanPage.jsx'
 
-// Menu pimpinan (docs/alur-layar.md): Menunggu Persetujuan, Riwayat Persetujuan.
-// Log Aktivitas hanya untuk Dekan (keputusan tim 27 November 2026).
+// Menu pimpinan (docs/alur-layar.md): Menunggu Persetujuan, Riwayat Persetujuan, Pengaturan TTE (milik akun
+// sendiri, migrasi 010). Log Aktivitas hanya untuk Dekan (keputusan tim 27 November 2026).
 const NAVIGASI = [
   { kunci: 'antrean', label: 'Menunggu Persetujuan', icon: ClipboardCheck, path: '' },
   { kunci: 'riwayat', label: 'Riwayat Persetujuan', icon: History, path: '/riwayat' },
+  { kunci: 'pengaturan-tte', label: 'Pengaturan TTE', icon: Settings, path: '/pengaturan-tte' },
 ]
 
 const halamanAktif = (sisa) => {
   if (sisa === '/profil') return 'profil'
   if (sisa.startsWith('/riwayat')) return 'riwayat'
+  if (sisa.startsWith('/pengaturan-tte')) return 'pengaturan-tte'
   return 'antrean'
 }
 
@@ -61,6 +65,7 @@ export function PimpinanPortal({ user, onUpdateUser, onLogout }) {
           <Route index element={<AntreanParafPage peranLabel={peranLabel} onPeriksa={(id) => navigate(`${base}/periksa/${id}`)} pesan={location.state?.pesan} />} />
           <Route path="periksa/:id" element={<DetailPemeriksaanPage peranLabel={peranLabel} peranDb={user.role} onKembali={(pesan) => navigate(base, { state: pesan ? { pesan } : undefined })} />} />
           <Route path="riwayat" element={<RiwayatPengesahanPage onPeriksa={(id) => navigate(`${base}/periksa/${id}`)} />} />
+          <Route path="pengaturan-tte" element={<PengaturanTtePage ambilRequest={pengaturanTtePimpinanRequest} simpanRequest={simpanPengaturanTtePimpinanRequest} />} />
           <Route path="profil" element={<ProfilStafPage user={user} staffName={nama} initials={initials} onUpdateUser={onUpdateUser} />} />
           <Route path="*" element={<TidakDitemukanPage dalamPortal beranda={base} />} />
         </Routes>

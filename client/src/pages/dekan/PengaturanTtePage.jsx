@@ -11,8 +11,10 @@ const KOSONG = {
   updated_at: null,
 }
 
-export function PengaturanTtePage() {
-  const [hasil, muatUlang] = useDataServer(pengaturanTteRequest, KOSONG)
+// Dipakai Dekan dan portal pimpinan (kasi, kakor, wadek1). Setiap pejabat hanya mengelola konfigurasi
+// miliknya sendiri (migrasi 010); portal pimpinan mengirim fungsi request /api/paraf/pengaturan-tte.
+export function PengaturanTtePage({ ambilRequest = pengaturanTteRequest, simpanRequest = simpanPengaturanTteRequest }) {
+  const [hasil, muatUlang] = useDataServer(ambilRequest, KOSONG)
   const [perubahan, setPerubahan] = useState({})
   const form = { ...(hasil.status === 'siap' ? hasil.data : KOSONG), ...perubahan }
   const [secretKey, setSecretKey] = useState('')
@@ -30,7 +32,7 @@ export function PengaturanTtePage() {
     setMenyimpan(true)
     setPesan(null)
     try {
-      await bacaHasil(await simpanPengaturanTteRequest({
+      await bacaHasil(await simpanRequest({
         provider_name: form.provider_name,
         api_endpoint: form.api_endpoint,
         is_active: form.is_active,
@@ -59,7 +61,7 @@ export function PengaturanTtePage() {
       <div className="staff-breadcrumb">Layanan Kemahasiswaan FTI <span>/</span> Pengaturan TTE</div>
       <div className="staff-dashboard-heading">
         <h1>Pengaturan TTE</h1>
-        <p>Atur provider dan konfigurasi persetujuan elektronik beserta kode verifikasi.</p>
+        <p>Atur provider dan konfigurasi persetujuan elektronik beserta kode verifikasi milik akun Anda. Pejabat lain mengelola konfigurasinya masing-masing.</p>
       </div>
 
       {pesan && (

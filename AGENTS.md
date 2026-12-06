@@ -167,8 +167,9 @@ server/   Backend: Node.js + Express (REST API)
 ## Peran pengguna
 
 Penandatangan surat berbeda per jenis surat (keputusan rancangan 6 Desember 2026, mengikuti lima contoh
-surat resmi FTI). Tabel di bawah adalah rancangan baru; kode saat ini masih menjalankan alur lama (paraf
-Kepala Kantor, paraf Wakil Dekan 1, lalu keputusan Dekan untuk semua surat) sampai perubahan kode disetujui.
+surat resmi FTI). Tabel di bawah sudah dijalankan kode (6 Desember 2026). Alur lama (paraf Kepala Kantor,
+paraf Wakil Dekan 1, lalu keputusan Dekan untuk semua surat) hanya tersisa sebagai cadangan untuk draf yang
+disimpan sebelum migrasi 009 (salinan penanda tangan tanpa peran; lihat `docs/alur-status.md`).
 
 | Peran                                                  | Yang boleh dilakukan (ringkas)                                                                                                                                                                                                                |
 | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -207,10 +208,11 @@ Pengguna tanpa login selalu diarahkan ke halaman login. Penolakan akses memakai 
    di teks mana pun, kecuali FTI/Unand sudah mengonfirmasi mekanismenya. Sebelum itu, tampilkan
    sebagai "persetujuan elektronik beserta kode verifikasi". Ini berlaku juga untuk "Mengetahui"
    Wakil Dekan I pada Pernyataan Tidak Menerima Beasiswa (usulan kalimat: "Diketahui melalui persetujuan
-   elektronik beserta kode verifikasi."). QR ditempel di bagian tanda tangan pejabat penandatangan. Penyedia
-   pengesahan (_Internal Engine_ atau _External BSrE API_) dipilih di Pengaturan TTE; rancangan baru
-   (6 Desember 2026): setiap pejabat penandatangan mengelola Pengaturan TTE miliknya sendiri, sedangkan
-   kode saat ini masih satu pengaturan yang dikelola Dekan. Kunci rahasia penyedia
+   elektronik beserta kode verifikasi."). QR ditempel di bagian tanda tangan pejabat penandatangan. Ada dua
+   jenis TTE: _Internal Engine FTI_ (dibuat sistem ini sendiri: hash, QR, halaman verifikasi; inilah yang
+   dipakai setiap surat sekarang) dan _External BSrE API_ (TTE resmi, integrasinya belum dibuat). Setiap
+   pejabat penandatangan (kasi, kakor, wadek1, dekan) mengelola Pengaturan TTE miliknya sendiri (migrasi
+   010); log penerbitan mencatat pengaturan penandatangan tanpa menolak penerbitan. Kunci rahasia penyedia
    disimpan terenkripsi dan tidak pernah ditampilkan kembali. Tanda tangan dan stempel asli dari surat
    contoh tidak boleh disalin ke repositori.
 5. **Log aktivitas tidak bisa diubah atau dihapus** lewat antarmuka pengguna (login, pembukaan

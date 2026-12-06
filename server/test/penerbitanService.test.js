@@ -4,7 +4,7 @@ const path = require('node:path');
 const test = require('node:test');
 
 // Keadaan database tiruan untuk satu pengajuan (id 5).
-const keadaan = { status: 'pending_kakor', surat: null, paraf: [] };
+const keadaan = { status: 'pending_kakor', surat: null, paraf: [], tte: null };
 const kueri = [];
 const conn = {
   query: async (sql, parameter) => {
@@ -17,6 +17,7 @@ const conn = {
     }
     if (sql.includes('LEFT JOIN surat_resmi s') && sql.includes('WHERE p.status = ?')) return [keadaan.antrean || []];
     if (sql.includes('FROM surat_resmi')) return [[keadaan.surat].filter(Boolean)];
+    if (sql.includes('FROM config_tte WHERE user_id = ?')) return [[keadaan.tte].filter(Boolean)];
     if (sql.includes('FROM persetujuan')) return [keadaan.paraf.map((role_pimpinan) => ({ role_pimpinan }))];
     return [{ affectedRows: 1 }];
   },
@@ -63,7 +64,7 @@ const atur = ({ status, peran, jenisTtd, paraf = [], statusDraf = 'diteruskan' }
 };
 const statusTertulis = () => kueri.filter((k) => k.sql.startsWith('UPDATE pengajuan SET status')).map((k) => k.parameter[0]);
 
-test.beforeEach(() => { kueri.length = 0; });
+test.beforeEach(() => { kueri.length = 0; keadaan.tte = null; });
 
 test('Kepala Kantor memaraf surat yang ditandatangani Wakil Dekan I; draf pindah ke Wakil Dekan I', async () => {
   atur({ status: 'pending_kakor', peran: 'wadek1' });
@@ -83,6 +84,23 @@ test('Kepala Kantor sebagai penandatangan langsung menerbitkan surat', async () 
   assert.deepEqual(statusTertulis(), ['disetujui']);
   const log = kueri.find((k) => k.sql.includes('INSERT INTO log_aktivitas') && k.parameter[1] === 'terbitkan_surat');
   assert.match(log.parameter[2], /^Kepala Kantor menyetujui dan menerbitkan/);
+  assert.match(log.parameter[2], /pengesahan: Internal Engine FTI \(hash SHA-256 dan QR\); pengaturan TTE penandatangan: belum diatur\)$/);
+});
+
+test('log penerbitan mencatat pengaturan TTE milik penandatangan tanpa menolak penerbitan', async () => {
+  atur({ status: 'pending_kakor', peran: 'kakor' });
+  keadaan.tte = { provider_name: 'External BSrE API', is_active: 0 };
+  const hasil = await parafService.setujui({ pengajuanId: 5, aktor: aktor('kakor'), catatan: '' });
+  assert.equal(hasil.status, 'disetujui');
+  assert.deepEqual(kueri.find((k) => k.sql.includes('FROM config_tte')).parameter, [77]);
+  const log = kueri.find((k) => k.parameter?.[1] === 'terbitkan_surat');
+  assert.match(log.parameter[2], /pengesahan: Internal Engine FTI \(hash SHA-256 dan QR\); pengaturan TTE penandatangan: External BSrE API \(nonaktif; integrasi belum berjalan\)\)$/);
+
+  kueri.length = 0;
+  atur({ status: 'pending_kakor', peran: 'kakor' });
+  keadaan.tte = { provider_name: 'Internal Engine FTI', is_active: 1 };
+  await parafService.setujui({ pengajuanId: 5, aktor: aktor('kakor'), catatan: '' });
+  assert.match(kueri.find((k) => k.parameter?.[1] === 'terbitkan_surat').parameter[2], /penandatangan: Internal Engine FTI \(aktif\)\)$/);
 });
 
 test('Wakil Dekan I "Mengetahui" Pernyataan Beasiswa setelah paraf Kepala Kantor', async () => {

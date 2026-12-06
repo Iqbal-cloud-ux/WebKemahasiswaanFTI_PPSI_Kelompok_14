@@ -178,6 +178,11 @@ export const pengaturanTteRequest = () => fetch('/api/dekan/pengaturan-tte', { h
 
 export const simpanPengaturanTteRequest = (data) => kirimJson('/api/dekan/pengaturan-tte', 'PUT', data)
 
+// Kepala Seksi, Kepala Kantor, dan Wakil Dekan I: konfigurasi TTE milik akun sendiri (migrasi 010).
+export const pengaturanTtePimpinanRequest = () => fetch('/api/paraf/pengaturan-tte', { headers: authHeader() })
+
+export const simpanPengaturanTtePimpinanRequest = (data) => kirimJson('/api/paraf/pengaturan-tte', 'PUT', data)
+
 // Surat final ber-QR hanya tersedia setelah disetujui penandatangan surat.
 export const pdfSuratTerbitRequest = (pengajuanId) => fetch(`/api/surat/${encodeURIComponent(pengajuanId)}/pdf`, { headers: authHeader() })
 

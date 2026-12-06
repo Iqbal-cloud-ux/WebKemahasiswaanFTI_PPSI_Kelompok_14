@@ -4,6 +4,10 @@ const { LogAktivitas } = require('../models/logModel');
 const { denganTransaksi } = require('../utils/transaksi');
 const { GalatAplikasi } = require('../utils/galat');
 const { enkripsiRahasia } = require('../utils/enkripsiTte');
+const { PERAN_PENANDATANGAN, NAMA_PERAN } = require('../utils/rantaiPersetujuan');
+
+// Pengaturan TTE milik setiap pejabat penandatangan (migrasi 010, keputusan 6 Desember 2026):
+// satu baris config_tte per akun (config_tte.user_id). Pejabat hanya membaca dan mengubah miliknya sendiri.
 
 const PENYEDIA = ['Internal Engine FTI', 'External BSrE API'];
 const KONFIGURASI_KOSONG = {
@@ -14,8 +18,10 @@ const KONFIGURASI_KOSONG = {
   updated_at: null,
 };
 
-const pastikanDekan = (aktor) => {
-  if (aktor?.role !== 'dekan') throw new GalatAplikasi('Hanya Dekan yang dapat mengelola pengaturan TTE', 403);
+const pastikanPejabat = (aktor) => {
+  if (!PERAN_PENANDATANGAN.includes(aktor?.role) || !aktor?.id) {
+    throw new GalatAplikasi('Hanya pejabat penandatangan yang dapat mengelola pengaturan TTE', 403);
+  }
 };
 
 const teks = (nilai) => (typeof nilai === 'string'
@@ -75,29 +81,30 @@ const bentukPengaturan = (baris) => {
 };
 
 const ambilPengaturan = async (aktor) => {
-  pastikanDekan(aktor);
+  pastikanPejabat(aktor);
   const [baris] = await db.query(
     `SELECT provider_name, api_endpoint, encrypted_secret_key, is_active, updated_at
-     FROM config_tte ORDER BY id DESC LIMIT 1`
+     FROM config_tte WHERE user_id = ? LIMIT 1`,
+    [aktor.id]
   );
   return bentukPengaturan(baris[0]);
 };
 
 const simpanPengaturan = async ({ data, aktor, ipAddress }) => {
-  pastikanDekan(aktor);
+  pastikanPejabat(aktor);
   const nilai = validasiData(data);
   const kunciBaru = nilai.secret_key ? enkripsiRahasia(nilai.secret_key) : null;
 
   return denganTransaksi(async (conn) => {
     const [baris] = await conn.query(
       `SELECT id, encrypted_secret_key FROM config_tte
-       ORDER BY id DESC LIMIT 1 FOR UPDATE`
+       WHERE user_id = ? LIMIT 1 FOR UPDATE`,
+      [aktor.id]
     );
     const pengaturanLama = baris[0] || null;
     const encryptedSecret = kunciBaru
       || (nilai.hapus_kunci_rahasia ? '' : pengaturanLama?.encrypted_secret_key || '');
 
-    await conn.query('UPDATE config_tte SET is_active = 0 WHERE is_active <> 0');
     let pengaturanId = pengaturanLama?.id;
     if (pengaturanLama) {
       await conn.query(
@@ -108,9 +115,9 @@ const simpanPengaturan = async ({ data, aktor, ipAddress }) => {
       );
     } else {
       const [hasil] = await conn.query(
-        `INSERT INTO config_tte (provider_name, api_endpoint, encrypted_secret_key, is_active)
-         VALUES (?, ?, ?, ?)`,
-        [nilai.provider_name, nilai.api_endpoint, encryptedSecret, Number(nilai.is_active)]
+        `INSERT INTO config_tte (user_id, provider_name, api_endpoint, encrypted_secret_key, is_active)
+         VALUES (?, ?, ?, ?, ?)`,
+        [aktor.id, nilai.provider_name, nilai.api_endpoint, encryptedSecret, Number(nilai.is_active)]
       );
       pengaturanId = hasil.insertId;
     }
@@ -123,7 +130,7 @@ const simpanPengaturan = async ({ data, aktor, ipAddress }) => {
     await LogAktivitas.create({
       userId: aktor.id,
       action: 'ubah_pengaturan_tte',
-      description: `Dekan memperbarui pengaturan TTE (${nilai.provider_name}; ${nilai.is_active ? 'aktif' : 'nonaktif'}; ${perubahanKunci})`,
+      description: `${NAMA_PERAN[aktor.role]} memperbarui pengaturan TTE miliknya (${nilai.provider_name}; ${nilai.is_active ? 'aktif' : 'nonaktif'}; ${perubahanKunci})`,
       ipAddress,
     }, conn);
 
@@ -136,4 +143,23 @@ const simpanPengaturan = async ({ data, aktor, ipAddress }) => {
   });
 };
 
-module.exports = { ambilPengaturan, simpanPengaturan, validasiData };
+// Keterangan untuk log penerbitan (dipanggil di dalam transaksi penerbitan). Ada dua jenis TTE: Internal
+// Engine FTI (dibuat sistem ini: hash SHA-256, QR, halaman /verifikasi) dan External BSrE API (TTE resmi dari
+// penyedia luar). Integrasi BSrE belum dibuat, jadi surat selalu disahkan Internal Engine FTI; pengaturan
+// pejabat hanya dicatat dan tidak menolak penerbitan (keputusan pengguna, 6 Desember 2026).
+const keteranganTtePenerbitan = async (executor, userId) => {
+  const [baris] = await executor.query(
+    'SELECT provider_name, is_active FROM config_tte WHERE user_id = ? LIMIT 1',
+    [userId]
+  );
+  const pengaturan = baris[0];
+  let teksPengaturan = 'belum diatur';
+  if (pengaturan) {
+    const status = Number(pengaturan.is_active) === 1 ? 'aktif' : 'nonaktif';
+    const catatan = pengaturan.provider_name === PENYEDIA[0] ? '' : '; integrasi belum berjalan';
+    teksPengaturan = `${pengaturan.provider_name} (${status}${catatan})`;
+  }
+  return `pengesahan: ${PENYEDIA[0]} (hash SHA-256 dan QR); pengaturan TTE penandatangan: ${teksPengaturan}`;
+};
+
+module.exports = { ambilPengaturan, simpanPengaturan, validasiData, keteranganTtePenerbitan };
