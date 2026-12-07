@@ -664,7 +664,6 @@ img.staff-profile-avatar { display: block; object-fit: cover; }
 .staff-template-editor { width: min(820px, 100%); }
 .staff-variabel-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; color: #526170; font-size: 10px; }
 .staff-variabel-chips button { padding: 4px 7px; border: 1px solid #b9e8c8; border-radius: 4px; color: #16763f; background: #effaf3; font-family: ui-monospace, monospace; font-size: 10px; cursor: pointer; }
-.staff-template-preview-text { max-height: 260px; overflow: auto; margin: 4px 0 0; padding: 12px; border: 1px solid #e3e9ed; border-radius: 6px; background: #f8fafb; color: #263445; font-size: 11px; line-height: 1.5; white-space: pre-wrap; }
 .staff-service-delete:disabled { border-color: #e3e9ed; color: #8a96a0; background: #f6f8f9; opacity: 1; cursor: not-allowed; }
 .staff-switch:disabled { opacity: .6; cursor: wait; }
 
@@ -893,3 +892,47 @@ img.staff-profile-avatar { display: block; object-fit: cover; }
 }
 .staff-archive-table .staff-archive-actions { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
 @media (max-width: 620px) { .staff-ringkas-4 .staff-stat-card:last-child { grid-column: 1 / -1; } }
+
+/* Layanan baru nonaktif sampai template diatur, dan nomor urut per layanan (7 Desember 2026). */
+.staff-service-state-note.staff-atur-template { padding: 0; border: 0; color: #b54708; background: transparent; font: inherit; font-size: 7px; font-weight: 600; text-align: left; text-decoration: underline; cursor: pointer; }
+.staff-service-state-note.staff-atur-template:hover { color: #93370d; }
+.staff-template-baru { margin: 0 0 12px; align-items: flex-start; justify-content: flex-start; font-size: 10px; }
+.staff-layanan-baru .staff-layanan-baru-icon { color: #16763f; background: #edfff4; }
+.staff-config-editor .staff-nomor-urut { grid-template-columns: auto 110px auto; justify-content: start; margin: 4px 0 12px; }
+.staff-config-editor .staff-nomor-urut > div { grid-column: 1 / -1; }
+.staff-config-editor .staff-nomor-urut label, .staff-config-editor .staff-nomor-urut input { margin: 0; }
+@media (max-width: 640px) { .staff-config-editor .staff-nomor-urut { grid-template-columns: 1fr; } }
+
+/* Editor template dua kolom: formulir di kiri, panel Variabel / Pratinjau PDF di kanan yang tetap terlihat
+   (sticky) saat formulir digulir. Di layar sempit kedua kolom ditumpuk. */
+.staff-config-editor.staff-template-editor { width: min(1180px, 100%); }
+.staff-template-tata { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 400px); align-items: start; gap: 18px; }
+.staff-template-kolom { display: grid; gap: 7px; min-width: 0; }
+.staff-template-samping { position: sticky; top: 0; display: grid; gap: 8px; max-height: calc(100vh - 80px); min-width: 0; padding: 12px; border: 1px solid #e3e9ed; border-radius: 8px; background: #f8fafb; }
+.staff-template-tab { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 3px; border-radius: 6px; background: #e9eff2; }
+.staff-template-tab button { min-height: 28px; border: 0; border-radius: 4px; color: #526170; background: transparent; font-size: 10px; font-weight: 600; cursor: pointer; }
+.staff-template-tab button.active { color: #16763f; background: #fff; box-shadow: 0 1px 3px rgb(15 23 42 / 10%); }
+.staff-template-variabel { display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 6px; min-height: 0; }
+.staff-template-cari { display: flex; align-items: center; gap: 6px; margin: 0 !important; padding: 0 9px; border: 1px solid #dfe7ec; border-radius: 5px; color: #71818c; background: #fff; }
+.staff-config-editor form .staff-template-cari input { height: 32px; padding: 0; border: 0; box-shadow: none; }
+.staff-template-variabel-daftar { overflow-y: auto; max-height: calc(100vh - 240px); padding-right: 2px; }
+.staff-template-variabel-daftar section { display: grid; gap: 4px; margin-bottom: 10px; }
+.staff-template-variabel-daftar h3 { margin: 0 0 2px; color: #344252; font-size: 9px; font-weight: 700; letter-spacing: .3px; text-transform: uppercase; }
+.staff-template-variabel-daftar button { display: grid; gap: 2px; padding: 6px 8px; border: 1px solid #e3e9ed; border-radius: 5px; text-align: left; background: #fff; cursor: pointer; }
+.staff-template-variabel-daftar button:hover, .staff-template-variabel-daftar button:focus-visible { border-color: #8fd1a8; background: #f2fbf5; }
+.staff-template-variabel-daftar code { color: #16763f; font-family: ui-monospace, monospace; font-size: 10px; overflow-wrap: anywhere; }
+.staff-template-variabel-daftar span { color: #64727e; font-size: 9px; line-height: 1.4; }
+.staff-template-pratinjau { display: grid; gap: 6px; min-width: 0; }
+.staff-template-pratinjau-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; color: #64727e; font-size: 9px; }
+.staff-template-pratinjau-bar button { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 0 9px; border: 1px solid #cbd5da; border-radius: 5px; color: #344252; background: #fff; font-size: 9px; font-weight: 600; cursor: pointer; }
+.staff-template-pratinjau-bar button.usang { border-color: #16763f; color: #fff; background: #16763f; }
+.staff-template-pratinjau .pimpinan-pdf { height: calc(100vh - 190px); min-height: 360px; }
+.staff-template-preview .pimpinan-pdf { height: min(70vh, 800px); }
+.staff-config-editor.staff-template-preview { width: min(900px, 100%); }
+.staff-config-helper svg { vertical-align: -2px; }
+@media (max-width: 900px) {
+  .staff-template-tata { grid-template-columns: 1fr; }
+  .staff-template-samping { position: static; max-height: none; }
+  .staff-template-variabel-daftar { max-height: 320px; }
+  .staff-template-pratinjau .pimpinan-pdf { height: 70vh; }
+}

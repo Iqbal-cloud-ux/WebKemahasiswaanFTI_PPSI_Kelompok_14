@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { AlertCircle, Archive, CalendarDays, CalendarRange, CheckCircle2, ChevronLeft, ChevronRight, Download, ExternalLink, Eye, LockKeyhole, Search, Trophy, X } from 'lucide-react'
 import { PratinjauBerkas } from '../../components/PratinjauBerkas.jsx'
 import { useDataServer } from '../../hooks/useDataServer.js'
@@ -16,8 +17,10 @@ export function ArsipSuratPage() {
   const [archiveState] = useDataServer(daftarArsipSuratRequest)
   const [search, setSearch] = useState('')
   const [serviceFilter, setServiceFilter] = useState('')
-  const [startDate, setStartDate] = useState('')
-  const [endDate, setEndDate] = useState('')
+  // Rentang tanggal terbit awal bisa dikirim kartu Selesai Bulan Ini di Beranda (state navigasi).
+  const filterAwal = useLocation().state?.filter || {}
+  const [startDate, setStartDate] = useState(filterAwal.dari || '')
+  const [endDate, setEndDate] = useState(filterAwal.sampai || '')
   const [page, setPage] = useState(1)
   const [selectedArchive, setSelectedArchive] = useState(null)
   const [qrState, setQrState] = useState({ status: 'kosong', url: '', pesan: '' })

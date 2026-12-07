@@ -114,6 +114,9 @@ export const hapusLayananRequest = (id) => fetch(`/api/layanan/${encodeURICompon
 
 export const simpanTemplateRequest = (id, data) => kirimJson(`/api/layanan/${encodeURIComponent(id)}/template`, 'PUT', data)
 
+// Staf: PDF pratinjau template yang sedang disunting (data contoh palsu, tanda air DRAF). Body sama dengan simpan template.
+export const pratinjauTemplateRequest = (id, data) => kirimJson(`/api/layanan/${encodeURIComponent(id)}/pratinjau-template`, 'POST', data)
+
 // Staf: kelola pejabat penanda tangan surat. data = { nama, nip, pangkat_golongan, jabatan, peran }
 export const daftarPenandaTanganRequest = () => fetch('/api/layanan/penanda-tangan', { headers: authHeader() })
 
@@ -122,8 +125,8 @@ export const tambahPenandaTanganRequest = (data) => kirimJson('/api/layanan/pena
 export const ubahPenandaTanganRequest = (id, data) => kirimJson(`/api/layanan/penanda-tangan/${encodeURIComponent(id)}`, 'PUT', data)
 
 export const statusPenandaTanganRequest = (id, aktif) => kirimJson(`/api/layanan/penanda-tangan/${encodeURIComponent(id)}/status`, 'PATCH', { is_active: aktif })
-// Nomor urut surat terakhir tahun berjalan (satu urutan untuk semua surat). Surat berikutnya = nomor ini + 1.
-export const aturNomorUrutRequest = (nomorTerakhir) => kirimJson('/api/layanan/nomor-surat', 'PUT', { nomor_terakhir: nomorTerakhir })
+// Nomor urut surat terakhir satu layanan tahun berjalan (urutan per layanan, migrasi 011). Surat berikutnya = nomor ini + 1.
+export const aturNomorUrutRequest = (layananId, nomorTerakhir) => kirimJson(`/api/layanan/${encodeURIComponent(layananId)}/nomor-surat`, 'PUT', { nomor_terakhir: nomorTerakhir })
 
 // Staf: draf surat (#81, #82). Pratinjau dan PDF draf mengembalikan berkas PDF, bukan JSON.
 export const daftarDrafRequest = () => fetch('/api/draf', { headers: authHeader() })

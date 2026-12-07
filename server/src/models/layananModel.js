@@ -32,7 +32,7 @@ const Layanan = {
     const [layanan] = await executor.query(
       `SELECT j.id, j.kode_layanan, j.nama_layanan, j.deskripsi, j.is_active, j.created_at,
          j.penanda_tangan_id, j.atas_nama, j.jenis_ttd,
-         t.header_surat, t.body_template, t.footer_surat, t.format_nomor, t.updated_at AS template_updated_at,
+         t.header_surat, t.body_template, t.footer_surat, t.format_nomor, t.is_diatur, t.updated_at AS template_updated_at,
          (SELECT COUNT(*) FROM pengajuan p WHERE p.jenis_layanan_id = j.id) AS jumlah_pengajuan
        FROM jenis_layanan j LEFT JOIN template_surat t ON t.jenis_layanan_id = j.id
        ORDER BY j.id`
@@ -57,6 +57,8 @@ const Layanan = {
         body_template: item.body_template,
         footer_surat: item.footer_surat,
         format_nomor: item.format_nomor,
+        // false = masih template bawaan layanan baru; layanan belum bisa diaktifkan (migrasi 012).
+        is_diatur: Number(item.is_diatur ?? 1) === 1,
         updated_at: item.template_updated_at,
       },
     }));

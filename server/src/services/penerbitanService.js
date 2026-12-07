@@ -114,7 +114,7 @@ const terbitkan = ({ pengajuanId, aktor, catatan, ipAddress, posisiQr = null }) 
   return denganTransaksi(async (conn) => {
     try {
       const [[pengajuan]] = await conn.query(
-        `SELECT p.id, p.no_referensi, p.mahasiswa_id, p.status, j.kode_layanan, t.format_nomor
+        `SELECT p.id, p.no_referensi, p.mahasiswa_id, p.status, p.jenis_layanan_id, j.kode_layanan, t.format_nomor
          FROM pengajuan p
          JOIN jenis_layanan j ON j.id = p.jenis_layanan_id
          LEFT JOIN template_surat t ON t.jenis_layanan_id = p.jenis_layanan_id
@@ -150,7 +150,7 @@ const terbitkan = ({ pengajuanId, aktor, catatan, ipAddress, posisiQr = null }) 
       }
 
       const tanggal = new Date();
-      const noSurat = await buatNomorSurat(conn, pengajuan.format_nomor, tanggal, pengajuan.kode_layanan);
+      const noSurat = await buatNomorSurat(conn, pengajuan.format_nomor, tanggal, pengajuan.kode_layanan, pengajuan.jenis_layanan_id);
       const nomorVerifikasi = noSurat || pengajuan.no_referensi;
       const penerbitan = await siapkanPdfPenerbitan({ pengajuanId, noSurat, tanggal, executor: conn });
       const { hashSha256, qrPng } = await buatKodeVerifikasi(penerbitan.pdfSumber, nomorVerifikasi);

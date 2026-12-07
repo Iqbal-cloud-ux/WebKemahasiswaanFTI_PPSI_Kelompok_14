@@ -127,3 +127,10 @@
 @media (max-width: 760px) {
   .masuk-wordmark { width: 180px; margin-bottom: 12px; }
 }
+
+/* Foto gedung FTI (7 Desember 2026): di bawah panel hijau, memudar ke atas, diberi lapisan hijau
+   agar teks dan kartu fitur tetap terbaca. Di layar sempit foto mengisi seluruh spanduk. */
+.masuk-foto { position: absolute; right: 0; bottom: 0; left: 0; z-index: -1; height: 62%; pointer-events: none; background: linear-gradient(180deg, rgb(15 98 51 / 55%) 0%, rgb(12 82 42 / 50%) 55%, rgb(8 52 28 / 78%) 100%), url('/FTI.jpg') center 65% / cover no-repeat; mask-image: linear-gradient(180deg, transparent 0%, rgb(0 0 0 / 70%) 30%, #000 60%); }
+@media (max-width: 760px) {
+  .masuk-foto { top: 0; height: auto; background: linear-gradient(180deg, rgb(10 69 36 / 82%) 0%, rgb(15 98 51 / 72%) 100%), url('/FTI.jpg') center 60% / cover no-repeat; mask-image: none; }
+}

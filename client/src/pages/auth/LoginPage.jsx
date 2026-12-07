@@ -69,6 +69,8 @@ export function LoginPage({ sessionMessage, onLogin }) {
     <main className="masuk">
       {/* Panel kiri: identitas layanan. Di layar sempit menjadi spanduk di atas formulir. */}
       <section className="masuk-hero" aria-label="Tentang SILMA">
+        {/* Foto gedung FTI di bagian bawah panel, memudar ke atas (hiasan saja). */}
+        <div className="masuk-foto" aria-hidden="true" />
         <div className="masuk-merek">
           <span className="masuk-logo"><img src="/silma-ikon.png" alt="" /></span>
           <div><strong>SILMA</strong><span>Sistem Informasi Layanan Mahasiswa · FTI Unand</span></div>

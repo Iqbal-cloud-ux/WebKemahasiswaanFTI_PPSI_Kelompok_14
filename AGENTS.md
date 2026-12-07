@@ -270,7 +270,10 @@ Sudah diputuskan (24 November 2026): pemetaan status di `docs/alur-status.md` (E
 antarmuka) dan penyimpanan status draf di `surat_resmi.status_draf` (migrasi 002).
 Pembuat PDF memakai **PDFKit** (pembuat QR: `qrcode`).
 Penomoran surat (25 November 2026): format nomor diatur Staf Akademik per jenis layanan (penanda `{urut}`,
-`{tahun}`, `{bulan}`); nomor urut satu urutan untuk semua surat, mulai dari 1 setiap tahun (migrasi 005).
+`{tahun}`, `{bulan}`). Nomor urut (7 Desember 2026, migrasi 011, menggantikan satu urutan bersama dari
+migrasi 005): setiap jenis layanan punya urutan sendiri, mulai dari 1 setiap tahun; format nomor tiap layanan
+harus berbeda. Layanan baru (7 Desember 2026, migrasi 012) dibuat nonaktif dan baru bisa diaktifkan setelah
+template suratnya disimpan staf.
 Notifikasi saat ini hanya di dalam aplikasi; pengiriman lewat email (untuk surat selesai, disetujui,
 ditolak, atau perlu perbaikan) dikerjakan belakangan.
 Status akun mahasiswa (27 November 2026, migrasi 007): akun ditutup otomatis 30 hari setelah lulus

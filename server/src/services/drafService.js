@@ -30,8 +30,9 @@ const ISI_MAKS = 20000;
 const STATUS_DRAF = ['diverifikasi', ...TAHAP_PIMPINAN];
 // Pengganti variabel yang baru diisi saat surat terbit.
 // Bila format nomor sudah diatur, nomor tampil dengan [urut], misalnya B/[urut]/UN.16.15/KM.00.00/2026.
+// Tanpa format nomor, surat terbit tanpa nomor (dicetak "-"); penanda ini mengingatkan staf dan pejabat.
 const penandaDraf = (template) => ({
-  no_surat: template.format_nomor ? bentukNomor(template.format_nomor, '[urut]') : '[nomor surat diisi saat terbit]',
+  no_surat: template.format_nomor ? bentukNomor(template.format_nomor, '[urut]') : '[tanpa nomor: format nomor layanan belum diatur]',
   tanggal: '[tanggal terbit]',
 });
 

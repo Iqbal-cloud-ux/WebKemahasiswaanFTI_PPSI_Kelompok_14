@@ -77,10 +77,13 @@ export function StafPortal({ user, onUpdateUser, onLogout }) {
     year: 'numeric',
   }).format(new Date())
 
-  const openPage = (label) => {
+  // filter (opsional) = filter awal halaman tujuan, misalnya { tab: 'Perlu Perbaikan' } dari kartu Beranda.
+  // Dikirim lewat state navigasi agar tidak menempel di URL; membuka menu dari sidebar tetap tanpa filter.
+  const openPage = (label, filter) => {
     setSidebarOpen(false)
     setSelectedSubmission(null)
-    if (location.pathname !== PAGE_PATHS[label]) navigate(PAGE_PATHS[label])
+    if (filter) navigate(PAGE_PATHS[label], { state: { filter } })
+    else if (location.pathname !== PAGE_PATHS[label]) navigate(PAGE_PATHS[label])
   }
   const closeReview = () => setSelectedSubmission(null)
   const buatDrafDariPemeriksaan = (pengajuanId) => {

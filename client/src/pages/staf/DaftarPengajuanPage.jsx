@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { AlertCircle, CalendarDays, ChevronLeft, ChevronRight, ClipboardCheck, Eye, RefreshCw, Search, Send } from 'lucide-react'
 import { STATUS_TUNGGU, keBarisStaf } from '../../utils/statusPengajuan.js'
 
@@ -16,13 +17,15 @@ const TABS = {
 }
 
 // Daftar seluruh pengajuan untuk Staf Akademik. pengajuan = { status, data, pesan } dari StafPortal.
+// Filter awal (tab dan rentang tanggal) bisa dikirim kartu Beranda lewat state navigasi (StafPortal.openPage).
 export function DaftarPengajuanPage({ pengajuan, onReview }) {
+  const filterAwal = useLocation().state?.filter || {}
   const [search, setSearch] = useState('')
   const [sortOrder, setSortOrder] = useState('oldest')
-  const [fromDate, setFromDate] = useState('')
-  const [toDate, setToDate] = useState('')
+  const [fromDate, setFromDate] = useState(filterAwal.dari || '')
+  const [toDate, setToDate] = useState(filterAwal.sampai || '')
   const [serviceFilter, setServiceFilter] = useState('')
-  const [activeTab, setActiveTab] = useState('Semua')
+  const [activeTab, setActiveTab] = useState(TABS[filterAwal.tab] !== undefined ? filterAwal.tab : 'Semua')
   const [page, setPage] = useState(1)
 
   const rows = pengajuan.data.map(keBarisStaf)

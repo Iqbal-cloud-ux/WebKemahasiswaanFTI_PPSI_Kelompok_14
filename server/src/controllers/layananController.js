@@ -3,7 +3,7 @@ const User = require('../models/userModel');
 const { periksaKelayakan } = require('../services/kelayakanService');
 const layananService = require('../services/layananService');
 const {
-  VARIABEL, ISIAN_LAYANAN, KEPERLUAN_TETAP, FORMULIR_MAHASISWA, LAYANAN_TANPA_NOMOR,
+  VARIABEL, ISIAN_LAYANAN, KEPERLUAN_TETAP, FORMULIR_MAHASISWA, LAYANAN_TANPA_NOMOR, GRUP_VARIABEL, variabelIsianLayanan,
 } = require('../utils/templateSurat');
 const { buatFormulirMahasiswa } = require('../services/drafService');
 const { FORMULIR_LAMPIRAN, PETUNJUK_FORMULIR } = require('../utils/formulirLampiran');
@@ -42,14 +42,22 @@ const daftarLayanan = async (req, res) => {
 };
 
 // GET /api/layanan/kelola (staf): semua layanan termasuk nonaktif, beserta template, daftar variabel,
-// penanda format nomor surat, dan nomor urut surat terakhir tahun berjalan.
+// penanda format nomor surat, dan nomor urut surat terakhir tahun berjalan per layanan (item.nomor_terakhir).
 const daftarKelola = async (req, res) => {
   try {
+    const nomorUrut = await layananService.ambilNomorUrut(db);
     return sendSuccess(res, 'Daftar layanan untuk dikelola', {
-      layanan: (await Layanan.daftarKelola()).map((item) => ({ ...item, tanpa_nomor: LAYANAN_TANPA_NOMOR.includes(item.kode_layanan) })),
+      layanan: (await Layanan.daftarKelola()).map((item) => ({
+        ...item,
+        tanpa_nomor: LAYANAN_TANPA_NOMOR.includes(item.kode_layanan),
+        nomor_terakhir: nomorUrut.per_layanan.get(item.id) || 0,
+        // Variabel isian khusus layanan ini (panel variabel editor template hanya menampilkan milik layanan sendiri).
+        isian_variabel: variabelIsianLayanan(item.kode_layanan),
+      })),
       variabel: VARIABEL,
+      grup_variabel: GRUP_VARIABEL,
       penanda_nomor: PENANDA_NOMOR,
-      nomor_urut: await layananService.ambilNomorUrut(db),
+      nomor_urut: { tahun: nomorUrut.tahun },
       penanda_tangan: await Layanan.daftarPenandaTangan(),
     });
   } catch (error) {
@@ -85,8 +93,28 @@ const hapusLayanan = aksi('Hapus Layanan', 'Layanan berhasil dihapus', (id, req)
 // PUT /api/layanan/:id/template  { header_surat, body_template, footer_surat, format_nomor,
 //   penandatangan?: { penanda_tangan_id, atas_nama, jenis_ttd } }
 const simpanTemplate = aksi('Simpan Template', 'Template surat berhasil disimpan', (id, req) => layananService.simpanTemplate(id, req.body, aktorDari(req)));
-// PUT /api/layanan/nomor-surat  { nomor_terakhir }: nomor urut surat terakhir tahun berjalan.
-const aturNomorUrut = aksi('Atur Nomor Urut Surat', 'Nomor urut surat berhasil disimpan', (id, req) => layananService.aturNomorUrut(req.body, aktorDari(req)));
+// PUT /api/layanan/:id/nomor-surat  { nomor_terakhir }: nomor urut surat terakhir layanan itu tahun berjalan.
+const aturNomorUrut = aksi('Atur Nomor Urut Surat', 'Nomor urut surat berhasil disimpan', (id, req) => layananService.aturNomorUrut(id, req.body, aktorDari(req)));
+
+// POST /api/layanan/:id/pratinjau-template (staf)  body sama dengan simpan template: PDF pratinjau dengan
+// data contoh palsu dan tanda air DRAF. Tidak menyimpan apa pun.
+const pratinjauTemplate = async (req, res) => {
+  try {
+    const id = idDariParam(req);
+    if (!id) return sendError(res, 'Layanan tidak ditemukan', 404);
+    const pdf = await layananService.pratinjauTemplate(id, req.body || {});
+    res.set({
+      'Content-Type': 'application/pdf',
+      'Content-Length': pdf.length,
+      'Content-Disposition': 'inline; filename="pratinjau-template.pdf"',
+      'Cache-Control': 'private, no-store',
+      'X-Content-Type-Options': 'nosniff',
+    });
+    return res.end(pdf);
+  } catch (error) {
+    return tanganiGalat(res, error, 'Pratinjau Template');
+  }
+};
 
 // POST /api/layanan/:id/formulir (mahasiswa)  { data_isian, no_hp }: formulir terisi data untuk dicetak dan ditandatangani.
 const unduhFormulir = async (req, res) => {
@@ -108,6 +136,6 @@ const unduhFormulir = async (req, res) => {
 };
 
 module.exports = {
-  unduhFormulir,
+  unduhFormulir, pratinjauTemplate,
   daftarLayanan, daftarKelola, tambahLayanan, ubahLayanan, ubahStatusLayanan, hapusLayanan, simpanTemplate, aturNomorUrut,
 };

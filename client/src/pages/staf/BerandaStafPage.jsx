@@ -1,7 +1,7 @@
 import { AlertCircle, AlertTriangle, Check, CheckCircle2, ChevronRight, ClipboardCheck, FilePen, Inbox, RotateCcw, Undo2 } from 'lucide-react'
 import { useDataServer } from '../../hooks/useDataServer.js'
 import { aktivitasStafRequest } from '../../services/api.js'
-import { formatWaktu, hariSejak, keBarisStaf } from '../../utils/statusPengajuan.js'
+import { formatWaktu, hariSejak, keBarisStaf, tanggalIso } from '../../utils/statusPengajuan.js'
 
 const JUMLAH_ANTREAN = 5
 const BATAS_TUNGGU_HARI = 2
@@ -41,21 +41,25 @@ export function BerandaStafPage({ pengajuan, onReview, onOpenPage }) {
   const totalBulanIni = perLayanan.reduce((jumlah, [, nilai]) => jumlah + nilai, 0)
   const lewatBatas = antrean.filter((row) => hariSejak(row.createdAt) > BATAS_TUNGGU_HARI).length
 
-  // Kartu ringkasan: menu tujuan saat diklik. Kartu yang perlu ditindaklanjuti staf (Perlu Diverifikasi) disorot.
+  // Kartu ringkasan: menu tujuan saat diklik, beserta filter awal halaman tujuan agar isinya sama dengan
+  // angka di kartu. Kartu yang perlu ditindaklanjuti staf (Perlu Diverifikasi) disorot.
+  const tanggalHariIni = tanggalIso(new Date())
+  const awalBulan = `${tanggalHariIni.slice(0, 7)}-01`
   const KARTU = [
-    { judul: 'Perlu Diverifikasi', Ikon: ClipboardCheck, nilai: hitung((row) => row.statusKode === 'diajukan'), ket: 'Menunggu pemeriksaan', kecil: siap ? (lewatBatas ? `${lewatBatas} menunggu lebih dari ${BATAS_TUNGGU_HARI} hari` : 'Tidak ada yang terlambat') : '-', ke: 'Daftar Pengajuan', sorot: true, perhatian: lewatBatas > 0 },
+    { judul: 'Perlu Diverifikasi', Ikon: ClipboardCheck, nilai: hitung((row) => row.statusKode === 'diajukan'), ket: 'Menunggu pemeriksaan', kecil: siap ? (lewatBatas ? `${lewatBatas} menunggu lebih dari ${BATAS_TUNGGU_HARI} hari` : 'Tidak ada yang terlambat') : '-', ke: 'Daftar Pengajuan', filter: { tab: 'Perlu Diverifikasi' }, sorot: true, perhatian: lewatBatas > 0 },
+    // Draf Surat hanya berisi pengajuan berstatus diverifikasi, jadi tidak perlu filter.
     { judul: 'Sudah Diverifikasi', Ikon: FilePen, nilai: hitung((row) => row.statusKode === 'diverifikasi'), ket: 'Siap disusun drafnya', kecil: 'Buka Draf Surat', ke: 'Draf Surat' },
-    { judul: 'Perlu Perbaikan', Ikon: RotateCcw, nilai: hitung((row) => row.statusKode === 'perlu_perbaikan'), ket: 'Menunggu mahasiswa', kecil: 'Dokumen perlu dilengkapi', ke: 'Daftar Pengajuan' },
-    { judul: 'Pengajuan Baru', Ikon: Inbox, nilai: hitung((row) => new Date(row.createdAt).toDateString() === hariIni()), ket: 'Masuk hari ini', kecil: 'Semua status', ke: 'Daftar Pengajuan' },
-    { judul: 'Selesai Bulan Ini', Ikon: CheckCircle2, nilai: hitung((row) => row.statusKode === 'disetujui' && bulanIni(row.updatedAt)), ket: 'Surat telah terbit', kecil: 'Buka Arsip Surat', ke: 'Arsip Surat' },
+    { judul: 'Perlu Perbaikan', Ikon: RotateCcw, nilai: hitung((row) => row.statusKode === 'perlu_perbaikan'), ket: 'Menunggu mahasiswa', kecil: 'Dokumen perlu dilengkapi', ke: 'Daftar Pengajuan', filter: { tab: 'Perlu Perbaikan' } },
+    { judul: 'Pengajuan Baru', Ikon: Inbox, nilai: hitung((row) => new Date(row.createdAt).toDateString() === hariIni()), ket: 'Masuk hari ini', kecil: 'Semua status', ke: 'Daftar Pengajuan', filter: { tab: 'Semua', dari: tanggalHariIni, sampai: tanggalHariIni } },
+    { judul: 'Selesai Bulan Ini', Ikon: CheckCircle2, nilai: hitung((row) => row.statusKode === 'disetujui' && bulanIni(row.updatedAt)), ket: 'Surat telah terbit', kecil: 'Buka Arsip Surat', ke: 'Arsip Surat', filter: { dari: awalBulan, sampai: tanggalHariIni } },
   ]
 
   return (
     <>
       {pengajuan.status === 'galat' && <div className="staff-notice error" role="alert"><AlertCircle size={16} /><span>{pengajuan.pesan}</span></div>}
       <section className="staff-stats-grid" aria-label="Ringkasan layanan">
-        {KARTU.map(({ judul, Ikon, nilai, ket, kecil, ke, sorot, perhatian }) => (
-          <button type="button" key={judul} className={`staff-stat-card staff-stat-klik${sorot ? ' featured' : ''}`} onClick={() => onOpenPage?.(ke)} aria-label={`${judul}: ${nilai}. Buka ${ke}`}>
+        {KARTU.map(({ judul, Ikon, nilai, ket, kecil, ke, filter, sorot, perhatian }) => (
+          <button type="button" key={judul} className={`staff-stat-card staff-stat-klik${sorot ? ' featured' : ''}`} onClick={() => onOpenPage?.(ke, filter)} aria-label={`${judul}: ${nilai}. Buka ${ke}`}>
             <span className="staff-stat-judul">{judul}<i><Ikon size={15} /></i></span>
             <strong>{nilai}</strong>
             <b>{ket}</b>

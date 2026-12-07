@@ -121,6 +121,40 @@ const KEPERLUAN_TETAP = {
 Object.values(ISIAN_LAYANAN).flat().forEach((isian) => { VARIABEL[isian.nama] = `Isian mahasiswa: ${isian.label}`; });
 Object.entries(VARIABEL_STAF).forEach(([nama, arti]) => { VARIABEL[nama] = `Diisi staf di isi draf: ${arti}`; });
 
+// Kelompok variabel untuk panel variabel di editor template (keputusan 7 Desember 2026). Isian khusus layanan
+// hanya ditampilkan dan diterima untuk layanan pemiliknya (ISIAN_LAYANAN), lihat variabelLayananLain.
+const GRUP_VARIABEL = [
+  { judul: 'Data mahasiswa dan pengajuan', variabel: ['nama', 'nim', 'prodi', 'jenjang', 'no_hp', 'keperluan', 'semester_berjalan', 'tahun_akademik'] },
+  { judul: 'Penanda tangan', variabel: ['ttd_nama', 'ttd_nip', 'ttd_pangkat', 'ttd_jabatan', 'ttd_atas_nama'] },
+  { judul: 'Diisi saat surat terbit', variabel: ['no_surat', 'tanggal'] },
+  { judul: 'Diisi staf di isi draf', variabel: Object.keys(VARIABEL_STAF) },
+];
+const variabelIsianLayanan = (kodeLayanan) => (ISIAN_LAYANAN[kodeLayanan] || []).map((isian) => isian.nama);
+
+// Variabel isian milik layanan LAIN yang dipakai di teks template layanan ini, misalnya {{ortu_nama}} di
+// template Surat Keterangan Lulus. Di surat lain nilainya selalu kosong, jadi ditolak saat menyimpan.
+const variabelLayananLain = (kodeLayanan, teks = '') => {
+  const milikSendiri = new Set(variabelIsianLayanan(kodeLayanan));
+  const semuaIsian = new Set(Object.values(ISIAN_LAYANAN).flat().map((isian) => isian.nama));
+  return [...new Set([...String(teks).matchAll(POLA_VARIABEL)].map((m) => m[1]))]
+    .filter((nama) => semuaIsian.has(nama) && !milikSendiri.has(nama));
+};
+
+// Contoh nilai isian layanan untuk pratinjau template. Semuanya DATA PALSU (repositori publik).
+const CONTOH_ISIAN = {
+  ortu_nama: 'Budi Santoso, S.E.', ortu_nip: '197001012000031001', ortu_pangkat: 'Penata Tk. I / III/d',
+  ortu_unit_kerja: 'Bagian Keuangan', ortu_instansi: 'Pemerintah Kota Contoh', tempat_lahir: 'Padang',
+  alamat: 'Jl. Contoh No. 1, Padang', gelar_lulus: 'Sarjana Komputer (S.Kom.)', sks: '147', ipk: '3.45',
+  predikat: 'Sangat Memuaskan', alamat_rumah: 'Jl. Contoh No. 1, Padang', nama_beasiswa: 'Beasiswa Contoh Tahun 2026',
+  alamat_lengkap: 'Jl. Contoh No. 1, Padang', ipk_terakhir: '3.10', jumlah_sks: '84', tahun_akademik_berhenti: '2026/2027',
+  nama_ortu: 'Budi Santoso', keterangan_alasan: 'Universitas Contoh',
+};
+const contohIsianLayanan = (kodeLayanan) => Object.fromEntries((ISIAN_LAYANAN[kodeLayanan] || []).map((isian) => {
+  if (isian.jenis === 'tanggal') return [isian.nama, '24 April 2000'];
+  if (isian.jenis === 'pilihan') return [isian.nama, isian.pilihan[0]];
+  return [isian.nama, CONTOH_ISIAN[isian.nama] || `[${isian.label}]`];
+}));
+
 // Memeriksa isian tambahan dari mahasiswa untuk satu layanan. masukan boleh objek atau teks JSON (FormData).
 // Mengembalikan objek { nama: nilai } yang sudah dirapikan; isian yang tidak dikenal dibuang.
 const validasiDataIsian = (kodeLayanan, masukan) => {
@@ -245,4 +279,5 @@ module.exports = {
   VARIABEL, VARIABEL_TERBIT, KEPALA_SURAT, KAKI_SURAT, isiBawaan, variabelTidakDikenal, isiVariabel,
   bersihkanNilai, nilaiPenandaTangan, memakaiPenandaTangan, ISIAN_LAYANAN, KEPERLUAN_TETAP, validasiDataIsian,
   nilaiIsianSurat, formatTanggalIndonesia, VARIABEL_STAF, PENANDA_ISI_STAF, penandaIsiStaf, FORMULIR_MAHASISWA, LAYANAN_TANPA_NOMOR,
+  GRUP_VARIABEL, variabelIsianLayanan, variabelLayananLain, contohIsianLayanan,
 };
