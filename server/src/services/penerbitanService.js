@@ -11,6 +11,7 @@ const { ubahStatus } = require('./statusService');
 const { siapkanPdfPenerbitan, lokasiPdfDraf } = require('./drafService');
 const { buatNomorSurat } = require('../utils/nomorSurat');
 const { denganTransaksi } = require('../utils/transaksi');
+const { pastikanAksesPimpinan } = require('./aksesPimpinanService');
 const { GalatAplikasi } = require('../utils/galat');
 const QRCode = require('qrcode');
 const {
@@ -221,6 +222,7 @@ const terbitkan = ({ pengajuanId, aktor, catatan, ipAddress, posisiQr = null }) 
 // dibuat saat terbit) di posisi yang sedang dipilih. Tidak menyimpan apa pun.
 // Mengembalikan { pdf, jumlahHalaman, formulir, posisi } (posisi = yang dipakai, termasuk bawaan).
 const pratinjauQr = async ({ pengajuanId, aktor, posisi = null }) => {
+  await pastikanAksesPimpinan(pengajuanId, aktor);
   const { salinan, rantai } = await rantaiSurat(db, pengajuanId);
   if (aktor.role !== rantai[rantai.length - 1]) {
     throw new GalatAplikasi('Hanya penandatangan surat ini yang mengatur posisi kode QR', 403);

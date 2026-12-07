@@ -86,6 +86,9 @@ Catatan persetujuan
 Setiap tindakan pejabat dicatat satu baris di tabel persetujuan (pimpinan_id, role_pimpinan, status, catatan, created_at).
 Nilai persetujuan.status: approved (Setujui dan Paraf, Setujui, atau Mengetahui), rejected (Tolak), returned (Kembalikan dengan catatan; ditambahkan di migrasi 002). Paraf dan tanda tangan dibedakan dari peran pejabat dibanding penandatangan pada salinan penanda tangan di surat_resmi; "Mengetahui" dibedakan dari jenis_ttd. Tidak perlu nilai status baru.
 
+Akses pejabat ke pengajuan (keputusan pengguna, 7 Desember 2026)
+Kepala Seksi, Kepala Kantor, Wakil Dekan I, dan Dekan hanya boleh membuka pengajuan yang suratnya ada di rantai persetujuan mereka: (a) pengajuan.status = pending_<peran> (surat sedang menunggu peran itu), atau (b) ada baris persetujuan dengan role_pimpinan = peran itu (pernah memaraf, menyetujui, mengembalikan, atau menolak), sehingga Riwayat Pengesahan dan surat terbit tetap bisa dibuka. Pengajuan yang masih di staf, surat yang belum sampai ke peran itu, dan surat di luar rantainya ditolak 403. Berlaku untuk detail pengajuan, berkas persyaratan, PDF draf, PDF surat terbit, halaman pemeriksaan pejabat dan Dekan, serta pratinjau posisi QR (server/src/services/aksesPimpinanService.js). Staf Akademik tetap boleh membuka semua pengajuan.
+
 Efek samping setiap perpindahan (wajib)
 Mengubah pengajuan.status (dan pengajuan.catatan_revisi bila ada catatan).
 Menambah satu baris riwayat_status (pengajuan_id, user_id pelaku, status_sebelumnya, status_baru, catatan).

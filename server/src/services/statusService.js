@@ -119,6 +119,11 @@ const ubahStatus = async (conn, { pengajuanId, statusBaru, aktor, catatan = '', 
     [pengajuanId]
   );
   if (!pengajuan) throw new GalatAplikasi('Pengajuan tidak ditemukan', 404);
+  // Kepemilikan diperiksa lebih dulu: pesan galat status di bawah menyebut status pengajuan, dan itu tidak
+  // boleh terlihat oleh mahasiswa lain.
+  if (aktor.role === 'mahasiswa' && Number(pengajuan.mahasiswa_id) !== Number(aktor.id)) {
+    throw new GalatAplikasi('Anda tidak berwenang mengubah status pengajuan ini', 403);
+  }
 
   const dari = pengajuan.status;
   const ke = statusBaru;
@@ -129,9 +134,6 @@ const ubahStatus = async (conn, { pengajuanId, statusBaru, aktor, catatan = '', 
     );
   }
   if (!bolehPindah(dari, ke, aktor.role, rantai)) {
-    throw new GalatAplikasi('Anda tidak berwenang mengubah status pengajuan ini', 403);
-  }
-  if (aktor.role === 'mahasiswa' && pengajuan.mahasiswa_id !== aktor.id) {
     throw new GalatAplikasi('Anda tidak berwenang mengubah status pengajuan ini', 403);
   }
 

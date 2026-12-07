@@ -3,9 +3,13 @@ const cors = require('cors');
 const { sendError } = require('./utils/responseHandler');
 require('dotenv').config();
 
-// Rahasia JWT wajib ada di .env; tanpa itu token bisa dipalsukan.
+// Rahasia JWT wajib ada di .env; tanpa itu token bisa dipalsukan. Rahasia pendek mudah ditebak
+// (brute force), jadi minimal 32 karakter acak.
 if (!process.env.JWT_SECRET) {
   throw new Error('JWT_SECRET belum diisi di server/.env. Server tidak dijalankan.');
+}
+if (process.env.JWT_SECRET.length < 32) {
+  throw new Error('JWT_SECRET di server/.env terlalu pendek (minimal 32 karakter acak). Server tidak dijalankan.');
 }
 
 // QR surat memuat tautan ke halaman verifikasi publik. Di server sungguhan alamatnya wajib diisi,
@@ -19,6 +23,30 @@ require('./services/pengesahanPdfService').alamatVerifikasi();
 require('./config/db');
 
 const app = express();
+
+// Jangan umumkan teknologi server (header X-Powered-By: Express).
+app.disable('x-powered-by');
+
+// Di balik reverse proxy (nginx, Apache, dsb.), req.ip berisi alamat proxy sehingga pembatas login dan
+// log mencatat satu IP untuk semua pengguna. TRUST_PROXY di .env: jumlah proxy di depan server (misalnya 1)
+// atau nilai Express lain seperti "loopback". Kosong = tidak memercayai header X-Forwarded-For.
+const trustProxy = (process.env.TRUST_PROXY || '').trim();
+if (trustProxy) app.set('trust proxy', /^\d+$/.test(trustProxy) ? Number(trustProxy) : trustProxy);
+
+// Header keamanan untuk semua respons API (tanpa library tambahan):
+// - nosniff: peramban tidak menebak jenis berkas (berkas unggahan tidak dijalankan sebagai skrip/HTML);
+// - X-Frame-Options + frame-ancestors: respons API tidak bisa disematkan di situs lain (clickjacking);
+// - Referrer-Policy: alamat API tidak bocor ke situs lain.
+app.use((req, res, next) => {
+  res.set({
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Content-Security-Policy': "frame-ancestors 'none'",
+    'Referrer-Policy': 'no-referrer',
+    'Cross-Origin-Resource-Policy': 'same-origin',
+  });
+  next();
+});
 
 // Middlewares
 // CORS: client memanggil API lewat alamat yang sama (proxy Vite saat pengembangan, atau reverse proxy

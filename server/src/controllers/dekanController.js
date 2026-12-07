@@ -1,5 +1,6 @@
 const dekanService = require('../services/dekanService');
 const { sendSuccess, sendError } = require('../utils/responseHandler');
+const { pastikanAksesPimpinan } = require('../services/aksesPimpinanService');
 const { tanganiGalat } = require('../utils/galat');
 
 const idDari = (req) => {
@@ -27,6 +28,7 @@ const detail = async (req, res) => {
   try {
     const id = idDari(req);
     if (!id) return sendError(res, 'Pengajuan tidak ditemukan', 404);
+    await pastikanAksesPimpinan(id, req.user);
     return sendSuccess(res, 'Detail pemeriksaan surat', await dekanService.detail(id));
   } catch (error) {
     return tanganiGalat(res, error, 'Detail Keputusan Dekan');

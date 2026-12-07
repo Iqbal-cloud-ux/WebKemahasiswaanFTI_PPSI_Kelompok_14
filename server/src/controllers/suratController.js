@@ -1,4 +1,5 @@
 const { sendError, sendSuccess } = require('../utils/responseHandler');
+const { pastikanAksesPimpinan } = require('../services/aksesPimpinanService');
 const { tanganiGalat } = require('../utils/galat');
 const suratService = require('../services/suratService');
 
@@ -45,6 +46,7 @@ const unduhSuratTerbit = async (req, res) => {
       return sendError(res, 'Pengajuan tidak ditemukan', 404);
     }
 
+    await pastikanAksesPimpinan(pengajuanId, req.user);
     const { pdf, namaFile } = await suratService.suratTerbit(
       pengajuanId,
       { id: req.user.id, role: req.user.role },

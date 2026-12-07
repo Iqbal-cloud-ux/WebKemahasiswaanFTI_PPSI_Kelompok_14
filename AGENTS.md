@@ -193,6 +193,10 @@ NIP pejabat disimpan sebagai data di aplikasi (tabel `penanda_tangan`), tidak di
 
 Aturan akses: setiap pengguna hanya melihat dan mengubah data sesuai perannya (RBAC). Mahasiswa A
 tidak boleh melihat pengajuan, berkas, atau surat Mahasiswa B, baik lewat menu maupun URL langsung.
+Pejabat (kasi, kakor, wadek1, dekan) hanya boleh membuka pengajuan yang suratnya ada di rantai
+persetujuan mereka: sedang menunggu perannya, atau perannya pernah memaraf, menyetujui, mengembalikan, atau
+menolak surat itu (keputusan 7 Desember 2026, `server/src/services/aksesPimpinanService.js`). Staf Akademik
+boleh membuka semua pengajuan.
 Pengguna tanpa login selalu diarahkan ke halaman login. Penolakan akses memakai HTTP 403.
 
 ## Aturan penting yang tidak boleh dilanggar

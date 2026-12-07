@@ -18,6 +18,8 @@ const conn = {
     if (sql.includes('LEFT JOIN surat_resmi s') && sql.includes('WHERE p.status = ?')) return [keadaan.antrean || []];
     if (sql.includes('FROM surat_resmi')) return [[keadaan.surat].filter(Boolean)];
     if (sql.includes('FROM config_tte WHERE user_id = ?')) return [[keadaan.tte].filter(Boolean)];
+    // Pemeriksaan akses pejabat (services/aksesPimpinanService.js).
+    if (sql.includes('AS pernah')) return [[{ status: keadaan.status, pernah: keadaan.paraf.includes(parameter[0]) ? 1 : 0 }]];
     if (sql.includes('FROM persetujuan')) return [keadaan.paraf.map((role_pimpinan) => ({ role_pimpinan }))];
     return [{ affectedRows: 1 }];
   },

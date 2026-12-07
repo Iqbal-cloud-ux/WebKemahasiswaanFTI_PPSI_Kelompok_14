@@ -115,3 +115,11 @@ test('status tunggu Kepala Seksi termasuk tahap pimpinan', () => {
   assert.ok(TAHAP_PIMPINAN.includes('pending_kasi'));
   assert.equal(TAHAP_PIMPINAN.length, 4);
 });
+
+test('mahasiswa lain ditolak 403 sebelum status diperiksa, agar status pengajuan orang lain tidak terbaca', async () => {
+  const conn = { query: async () => [[{ id: 1, no_referensi: 'X', mahasiswa_id: 7, status: 'diajukan' }]] };
+  await assert.rejects(
+    ubahStatus(conn, { pengajuanId: 1, statusBaru: 'diajukan', aktor: { id: 8, role: 'mahasiswa' } }),
+    { status: 403 }
+  );
+});

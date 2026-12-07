@@ -2,6 +2,7 @@ const fs = require('fs');
 const drafService = require('../services/drafService');
 const { catatAktivitas } = require('../models/logModel');
 const { sendSuccess, sendError } = require('../utils/responseHandler');
+const { pastikanAksesPimpinan } = require('../services/aksesPimpinanService');
 const { tanganiGalat } = require('../utils/galat');
 
 const idDari = (req) => {
@@ -79,6 +80,7 @@ const pdf = async (req, res) => {
   try {
     const id = idDari(req);
     if (!id) return sendError(res, 'Pengajuan tidak ditemukan', 404);
+    await pastikanAksesPimpinan(id, req.user);
     const { lokasi, namaFile } = await drafService.lokasiPdfDraf(id);
     await catatAktivitas({ userId: req.user.id, action: 'buka_draf', description: `Membuka PDF draf pengajuan #${id}`, ipAddress: req.ip });
     return kirimPdf(res, await fs.promises.readFile(lokasi), namaFile);

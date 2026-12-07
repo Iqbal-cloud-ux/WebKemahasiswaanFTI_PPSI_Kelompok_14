@@ -9,6 +9,7 @@ const { ISIAN_LAYANAN, KEPERLUAN_TETAP } = require('../utils/templateSurat');
 
 const FOLDER_UPLOADS = path.resolve(__dirname, '../../uploads');
 const { sendSuccess, sendError } = require('../utils/responseHandler');
+const { pastikanAksesPimpinan } = require('../services/aksesPimpinanService');
 const { tanganiGalat } = require('../utils/galat');
 
 // POST /api/pengajuan (mahasiswa, multipart/form-data)
@@ -43,7 +44,8 @@ const daftarPengajuanSaya = async (req, res) => {
 };
 
 // GET /api/pengajuan/:id: detail, berkas, dan riwayat status.
-// Mahasiswa hanya boleh membuka pengajuan miliknya; staf dan pimpinan boleh membuka semua.
+// Mahasiswa hanya boleh membuka pengajuan miliknya; staf boleh membuka semua; pejabat hanya surat di
+// antrean atau riwayat persetujuannya (services/aksesPimpinanService.js).
 const detailPengajuan = async (req, res) => {
   try {
     const id = Number(req.params.id);
@@ -56,6 +58,7 @@ const detailPengajuan = async (req, res) => {
     if (untukMahasiswa && pengajuan.mahasiswa_id !== req.user.id) {
       return sendError(res, 'Anda tidak berhak membuka pengajuan ini', 403);
     }
+    await pastikanAksesPimpinan(id, req.user);
 
     const [berkas, riwayat] = await Promise.all([Pengajuan.daftarBerkas(id), Pengajuan.riwayat(id)]);
     // Catatan pimpinan saat mengembalikan draf ditujukan untuk staf; tidak ditampilkan ke mahasiswa.

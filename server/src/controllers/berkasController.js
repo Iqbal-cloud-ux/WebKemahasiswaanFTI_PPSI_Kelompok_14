@@ -1,11 +1,13 @@
 // Membuka berkas persyaratan (#73). Berkas memuat data sensitif (AGENTS.md aturan 1):
-// hanya pemilik pengajuan, staf, dan pimpinan yang boleh membuka, dan setiap pembukaan dicatat di log.
+// hanya pemilik pengajuan, staf, dan pejabat yang suratnya ada di antrean atau riwayat persetujuannya
+// (services/aksesPimpinanService.js) yang boleh membuka, dan setiap pembukaan dicatat di log.
 const fs = require('fs');
 const path = require('path');
 const Pengajuan = require('../models/pengajuanModel');
 const { catatAktivitas } = require('../models/logModel');
 const { sendError } = require('../utils/responseHandler');
 const { tanganiGalat } = require('../utils/galat');
+const { pastikanAksesPimpinan } = require('../services/aksesPimpinanService');
 
 const FOLDER_UPLOADS = path.resolve(__dirname, '../../uploads');
 const TIPE_KONTEN = { '.pdf': 'application/pdf', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png' };
@@ -24,6 +26,7 @@ const bukaBerkas = async (req, res) => {
     if (!pemilik && !PERAN_PEMERIKSA.includes(req.user.role)) {
       return sendError(res, 'Anda tidak berhak membuka berkas ini', 403);
     }
+    await pastikanAksesPimpinan(berkas.pengajuan_id, req.user);
 
     // Pastikan path tetap di dalam folder uploads (mencegah path traversal dari data yang rusak).
     const lokasi = path.resolve(FOLDER_UPLOADS, berkas.file_path);
