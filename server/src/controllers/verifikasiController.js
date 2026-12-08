@@ -7,6 +7,7 @@ const periksaKeaslian = async (req, res) => {
     const hasil = await verifikasiSurat({
       nomor: req.body?.nomor,
       hash: req.body?.hash,
+      hashBerkas: req.body?.hash_berkas,
       userAgent: req.get('user-agent'),
       ipAddress: req.ip,
     });

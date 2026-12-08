@@ -113,4 +113,4 @@ const suratTerbit = async (pengajuanId, aktor, ipAddress, pratinjau = false) => 
   return { pdf, namaFile: `Surat-${nomor}.pdf` };
 };
 
-module.exports = { daftarArsip, qrSuratTerbit, suratTerbit };
+module.exports = { bacaBerkasTerbit, daftarArsip, qrSuratTerbit, suratTerbit };

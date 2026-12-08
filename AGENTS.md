@@ -225,7 +225,10 @@ Pengguna tanpa login selalu diarahkan ke halaman login. Penolakan akses memakai 
    Wakil Dekan I pada Pernyataan Tidak Menerima Beasiswa (usulan kalimat: "Diketahui melalui persetujuan
    elektronik beserta kode verifikasi."). QR ditempel di bagian tanda tangan pejabat penandatangan. Ada dua
    jenis TTE: _Internal Engine FTI_ (dibuat sistem ini sendiri: hash, QR, halaman verifikasi; inilah yang
-   dipakai setiap surat sekarang) dan _External BSrE API_ (TTE resmi, integrasinya belum dibuat). Setiap
+   dipakai setiap surat sekarang) dan _External BSrE API_ (TTE resmi, integrasinya belum dibuat). Keputusan
+   pengguna 9 Desember 2026: Internal Engine FTI dipakai sampai pejabat (misalnya Dekan) punya TTE resmi
+   BSrE; setelah itu barulah API BSrE diintegrasikan untuk pejabat tersebut. Larangan menyebut surat
+   "tersertifikasi" atau "berkekuatan hukum" tetap berlaku selama surat disahkan Internal Engine FTI. Setiap
    pejabat penandatangan (kasi, kakor, wadek1, dekan) mengelola Pengaturan TTE miliknya sendiri (migrasi
    010); log penerbitan mencatat pengaturan penandatangan tanpa menolak penerbitan. Kunci rahasia penyedia
    disimpan terenkripsi dan tidak pernah ditampilkan kembali. Tanda tangan dan stempel asli dari surat
@@ -259,7 +262,8 @@ Pengguna tanpa login selalu diarahkan ke halaman login. Penolakan akses memakai 
 ## Yang belum diputuskan (tanyakan sebelum mengerjakan)
 
 - Syarat sewa baju wisuda (belum ada sumbernya), dan cara menangani pindah mahasiswa.
-- Mekanisme TTE sungguhan (Internal Engine atau BSrE) dan masa retensi arsip.
+- Masa retensi arsip. (Mekanisme TTE sudah diputuskan 9 Desember 2026: Internal Engine FTI sampai pejabat
+  punya TTE resmi BSrE, lalu API BSrE diintegrasikan; rincian integrasi API menunggu akses resmi BSrE.)
 - Status "S1 reguler" untuk Permohonan Penyesuaian UKT belum disimpan di database (saat ini hanya
   jenjang S1 yang diperiksa).
 - Penandatangan per jenis surat (rincian di `docs/alur-status.md`). Masih terbuka: penandatangan layanan

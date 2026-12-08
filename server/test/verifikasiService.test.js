@@ -80,3 +80,60 @@ test('menolak payload dengan hash yang bukan SHA-256 heksadesimal', async () => 
   );
   assert.equal(db.calls.length, 0);
 });
+
+// KNF-03.a: pemeriksaan berkas PDF lewat sidik jari SHA-256.
+const crypto = require('node:crypto');
+const PDF_ARSIP = Buffer.from('%PDF-1.4 isi surat uji');
+const HASH_PDF = crypto.createHash('sha256').update(PDF_ARSIP).digest('hex');
+const suratUji = () => ({
+  surat_id: 7,
+  no_surat: 'B/1/2026',
+  no_referensi: 'PGJ-2026-00001',
+  hash_sha256: HASH,
+  tgl_terbit: '2026-11-26',
+  nama_layanan: 'Surat Keterangan Aktif Kuliah',
+  file_pdf_path: 'letters/surat-uji.pdf',
+});
+
+test('berkas PDF sama persis dengan arsip dinyatakan cocok', async () => {
+  const dibaca = [];
+  const baca = async (filePath, ekstensi) => { dibaca.push([filePath, ekstensi]); return PDF_ARSIP; };
+  const hasil = await verifikasiSurat({ nomor: 'B/1/2026', hash: HASH, hashBerkas: HASH_PDF.toUpperCase() }, dbUji(suratUji()), baca);
+  assert.equal(hasil.valid, true);
+  assert.equal(hasil.berkas, 'cocok');
+  assert.deepEqual(dibaca, [['letters/surat-uji.pdf', '.pdf']]);
+});
+
+test('berkas PDF yang diubah satu bagian dinyatakan berbeda', async () => {
+  const diubah = Buffer.from(PDF_ARSIP);
+  diubah[diubah.length - 1] ^= 1;
+  const hashDiubah = crypto.createHash('sha256').update(diubah).digest('hex');
+  const hasil = await verifikasiSurat({ nomor: 'B/1/2026', hash: HASH, hashBerkas: hashDiubah }, dbUji(suratUji()), async () => PDF_ARSIP);
+  assert.equal(hasil.valid, true);
+  assert.equal(hasil.berkas, 'berbeda');
+});
+
+test('arsip PDF tidak terbaca menghasilkan berkas tidak_tersedia', async () => {
+  const galatAsli = console.error;
+  console.error = () => {};
+  try {
+    const hasil = await verifikasiSurat({ nomor: 'B/1/2026', hash: HASH, hashBerkas: HASH_PDF }, dbUji(suratUji()), async () => { throw new Error('hilang'); });
+    assert.equal(hasil.berkas, 'tidak_tersedia');
+  } finally {
+    console.error = galatAsli;
+  }
+});
+
+test('hash QR salah tidak membaca berkas arsip', async () => {
+  let dibaca = false;
+  const hasil = await verifikasiSurat({ nomor: 'B/1/2026', hash: 'b'.repeat(64), hashBerkas: HASH_PDF }, dbUji(suratUji()), async () => { dibaca = true; return PDF_ARSIP; });
+  assert.deepEqual(hasil, { valid: false });
+  assert.equal(dibaca, false);
+});
+
+test('sidik jari berkas yang bukan SHA-256 ditolak', async () => {
+  await assert.rejects(
+    verifikasiSurat({ nomor: 'B/1/2026', hash: HASH, hashBerkas: 'bukan-hash' }, dbUji(suratUji())),
+    { status: 400 }
+  );
+});
