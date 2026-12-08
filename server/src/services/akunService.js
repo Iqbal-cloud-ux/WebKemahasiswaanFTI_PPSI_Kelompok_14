@@ -10,21 +10,25 @@ const db = require('../config/db');
 const { LogAktivitas } = require('../models/logModel');
 const { GalatAplikasi } = require('../utils/galat');
 const { denganTransaksi } = require('../utils/transaksi');
-const { bacaNim, masalahNimFti, prodiDariNim } = require('../utils/nim');
+const { PROGRAM_STUDI, bacaNim, masalahNimFti, prodiDariNim } = require('../utils/nim');
+const { masalahEmailMahasiswa, masalahIdentitasAkun } = require('../utils/identitasAkun');
 const { MAKS_SEMESTER, keTanggal, teksTanggal, statusStudi } = require('../utils/statusStudi');
 
-// Pola email dan nomor telepon sama dengan halaman Profil (controllers/profilController.js).
-const POLA_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Pola nomor telepon sama dengan halaman Profil (controllers/profilController.js).
 const POLA_NO_HP = /^\+?[0-9][0-9 -]{7,18}$/;
 const POLA_TANGGAL = /^\d{4}-\d{2}-\d{2}$/;
 const JENJANG = ['D3', 'D4', 'S1', 'S2', 'S3'];
 const MAKS_BARIS_IMPOR = 100;
+// Kata sandi awal akun hasil impor = NIM masing-masing (keputusan pengguna 8 Desember 2026, risiko diterima:
+// NIM bukan rahasia). Pengaman: hanya berlaku sekian hari dan wajib diganti saat login pertama (migrasi 013).
+const MASA_SANDI_AWAL_HARI = 7;
 const KOLOM_IMPOR = [
   { judul: 'NIM', kunci: 'identifier', wajib: true },
   { judul: 'Nama', kunci: 'nama', wajib: true },
   { judul: 'Email', kunci: 'email', wajib: true },
   { judul: 'No HP (opsional)', kunci: 'no_hp' },
-  { judul: 'Jenjang (opsional)', kunci: 'jenjang' },
+  // Kolom lama: masih diterima agar template lama bisa diunggah, tetapi tidak dipakai (jenjang selalu S1 dari NIM).
+  { judul: 'Jenjang (opsional)', kunci: 'jenjang', usang: true },
 ];
 
 // Kolom yang boleh diperbaiki staf, beserta labelnya untuk pesan dan log aktivitas.
@@ -41,7 +45,8 @@ const KOLOM = {
   tambahan_semester: 'perpanjangan semester',
 };
 
-const KOLOM_AKUN = `id, identifier, nama, email, role, prodi, jenjang, angkatan, no_hp, is_active,
+const KOLOM_AKUN = `id, identifier, nama, email, role, prodi, jenjang, angkatan, no_hp, is_active, wajib_ganti_sandi,
+  DATE_FORMAT(sandi_awal_kedaluwarsa, '%Y-%m-%d %H:%i') AS sandi_awal_kedaluwarsa,
   DATE_FORMAT(tgl_lulus, '%Y-%m-%d') AS tgl_lulus, tambahan_semester, created_at, updated_at`;
 
 const pastikanStaf = (aktor) => {
@@ -49,7 +54,7 @@ const pastikanStaf = (aktor) => {
 };
 
 // Kolom dari migrasi belum ada: beri pesan yang menyebut migrasinya, bukan galat server umum.
-const periksaMigrasi = (berkas = '007_status_studi_mahasiswa.sql') => (error) => {
+const periksaMigrasi = (berkas = '007_status_studi_mahasiswa.sql sampai 013_email_notifikasi_sandi_awal.sql') => (error) => {
   if (error.code === 'ER_BAD_FIELD_ERROR') {
     throw new GalatAplikasi(`Database belum diperbarui. Jalankan migrasi ${berkas} lebih dulu.`, 500);
   }
@@ -63,9 +68,10 @@ const buatSandiSementara = () => Array.from({ length: 12 }, () => HURUF_SANDI[cr
 const buatTemplateAkunMahasiswa = async () => {
   const workbook = new ExcelJS.Workbook();
   const data = workbook.addWorksheet('Data Akun');
-  data.columns = KOLOM_IMPOR.map(({ judul }) => ({ header: judul, width: Math.max(judul.length + 4, 20) }));
+  const kolomTemplate = KOLOM_IMPOR.filter(({ usang }) => !usang);
+  data.columns = kolomTemplate.map(({ judul }) => ({ header: judul, width: Math.max(judul.length + 4, 20) }));
   data.views = [{ state: 'frozen', ySplit: 1 }];
-  data.autoFilter = { from: 'A1', to: 'E1' };
+  data.autoFilter = { from: 'A1', to: `${String.fromCharCode(64 + kolomTemplate.length)}1` };
   data.getRow(1).font = { bold: true };
 
   const petunjuk = workbook.addWorksheet('Petunjuk');
@@ -73,10 +79,11 @@ const buatTemplateAkunMahasiswa = async () => {
     ['Impor akun mahasiswa'],
     ['Isi satu mahasiswa per baris pada lembar Data Akun. Jangan ubah nama kolom.'],
     ['Kolom wajib: NIM, Nama, Email. Kolom lain boleh dikosongkan.'],
-    ['Angkatan, program studi (kode NIM digit 5-6: 51 Teknik Komputer, 52 Sistem Informasi, 53 Informatika), dan jenjang S1 dibaca dari NIM.'],
-    ['Untuk kode jenjang selain S1, isi kolom Jenjang bila diketahui.'],
+    ['Hanya NIM mahasiswa S1 FTI: 10 digit, digit ke-3 sampai ke-5 "115", digit ke-6 1 (Teknik Komputer), 2 (Sistem Informasi), atau 3 (Informatika).'],
+    ['Email wajib email mahasiswa Unand: NIM_nama@student.unand.ac.id, dengan NIM yang sama seperti kolom NIM.'],
+    ['Angkatan, program studi, dan jenjang S1 dibaca dari NIM. Kolom Jenjang tidak dipakai lagi.'],
     ['Baris dengan data tidak valid atau NIM/email duplikat akan dilewati dan dilaporkan.'],
-    ['Maksimal 100 baris data per file. Sandi sementara dibuat sistem dan wajib diganti saat login pertama.'],
+    [`Maksimal 100 baris data per file. Kata sandi awal setiap akun = NIM-nya, berlaku ${MASA_SANDI_AWAL_HARI} hari, dan wajib diganti saat login pertama.`],
   ]);
   petunjuk.getColumn(1).width = 110;
   petunjuk.getRow(1).font = { bold: true };
@@ -158,6 +165,8 @@ const bentukAkun = (row, sekarang = new Date()) => {
     angkatan: row.angkatan ?? null,
     no_hp: row.no_hp ?? null,
     is_active: Number(row.is_active ?? 1) === 1,
+    wajib_ganti_sandi: Number(row.wajib_ganti_sandi ?? 0) === 1,
+    sandi_awal_kedaluwarsa: row.sandi_awal_kedaluwarsa ?? null,
     tgl_lulus: row.tgl_lulus ?? null,
     tambahan_semester: Number(row.tambahan_semester || 0),
     status_studi: {
@@ -184,22 +193,21 @@ const validasiData = (masukan = {}, sekarang = new Date()) => {
   const email = teks(masukan.email).toLowerCase();
   const noHp = teks(masukan.no_hp);
   const prodi = teks(masukan.prodi);
-  const jenjangIsian = teks(masukan.jenjang).toUpperCase();
   const tglLulus = teks(masukan.tgl_lulus);
   const tambahanTeks = teks(masukan.tambahan_semester);
 
-  const masalahNim = masalahNimFti(identifier, sekarang);
-  if (masalahNim) throw new GalatAplikasi(masalahNim, 400);
+  // Aturan NIM S1 FTI dan email mahasiswa Unand bersama semua pintu akun (utils/identitasAkun.js).
+  const [masalah] = masalahIdentitasAkun({ role: 'mahasiswa', identifier, email }, sekarang);
+  if (masalah) throw new GalatAplikasi(masalah.pesan, 400);
   const dariNim = bacaNim(identifier);
 
   if (!nama || nama.length > 100) throw new GalatAplikasi('Nama wajib diisi dan maksimal 100 karakter', 400);
-  if (!POLA_EMAIL.test(email) || email.length > 100) throw new GalatAplikasi('Email tidak valid. Contoh: nama@contoh.com', 400);
   if (noHp && !POLA_NO_HP.test(noHp)) {
     throw new GalatAplikasi('Nomor telepon tidak valid. Gunakan angka, contoh: 081234567890', 400);
   }
-  if (prodi.length > 100) throw new GalatAplikasi('Program studi maksimal 100 karakter', 400);
-  if (!dariNim.jenjang && jenjangIsian && !JENJANG.includes(jenjangIsian)) {
-    throw new GalatAplikasi(`Jenjang harus salah satu dari: ${JENJANG.join(', ')}`, 400);
+  // Program studi dari digit ke-6 NIM hanya saran awal; staf boleh memilih prodi FTI lain.
+  if (prodi && !PROGRAM_STUDI.includes(prodi)) {
+    throw new GalatAplikasi(`Program studi harus salah satu dari: ${PROGRAM_STUDI.join(', ')}`, 400);
   }
 
   if (tglLulus) {
@@ -224,8 +232,8 @@ const validasiData = (masukan = {}, sekarang = new Date()) => {
     nama,
     email,
     no_hp: noHp || null,
-    prodi: prodiDariNim(identifier) || prodi || null,
-    jenjang: dariNim.jenjang || jenjangIsian || null,
+    prodi: prodi || prodiDariNim(identifier),
+    jenjang: 'S1', // digit ke-3 NIM wajib 1
     angkatan: dariNim.angkatan,
     tgl_lulus: tglLulus || null,
     tambahan_semester: tambahanSemester,
@@ -300,7 +308,7 @@ const ubahDataMahasiswa = async ({ id, data, aktor, ipAddress }) => {
 };
 
 // Menambah satu akun mahasiswa (pelengkap impor Excel). Aturannya sama dengan impor: NIM FTI dengan
-// kode program studi yang dikenal (51, 52, 53), NIM dan email unik, kata sandi sementara acak yang
+// NIM S1 FTI dan email mahasiswa Unand (utils/identitasAkun.js), NIM dan email unik, kata sandi sementara acak yang
 // wajib diganti saat login pertama. Akun yang sudah ada (misalnya dari impor) tidak pernah ditimpa;
 // staf diarahkan ke tombol Ubah. Kata sandi sementara dikembalikan SEKALI dan tidak ditulis ke log.
 const tambahMahasiswa = async ({ data, aktor, ipAddress }) => {
@@ -311,15 +319,8 @@ const tambahMahasiswa = async ({ data, aktor, ipAddress }) => {
     nama: isian.nama,
     email: isian.email,
     no_hp: isian.no_hp,
-    jenjang: isian.jenjang,
+    prodi: isian.prodi,
   });
-  baru.prodi = prodiDariNim(baru.identifier);
-  if (!baru.prodi) {
-    throw new GalatAplikasi(
-      `Kode program studi pada NIM (digit ke-5 dan ke-6: ${baru.identifier.slice(4, 6)}) tidak dikenal. Gunakan 51 (Teknik Komputer), 52 (Sistem Informasi), atau 53 (Informatika).`,
-      400
-    );
-  }
 
   const kataSandiSementara = buatSandiSementara();
   const hash = await bcrypt.hash(kataSandiSementara, 10);
@@ -394,9 +395,9 @@ const resetKataSandi = async ({ id, aktor, ipAddress }) => {
   return denganTransaksi(async (conn) => {
     const akun = await ambilMahasiswaTerkunci(conn, id);
     await conn.query(
-      'UPDATE users SET password = ?, wajib_ganti_sandi = 1, versi_token = versi_token + 1 WHERE id = ?',
+      'UPDATE users SET password = ?, wajib_ganti_sandi = 1, sandi_awal_kedaluwarsa = NULL, versi_token = versi_token + 1 WHERE id = ?',
       [hash, id]
-    ).catch(periksaMigrasi('008_keamanan_sesi.sql'));
+    ).catch(periksaMigrasi('008_keamanan_sesi.sql dan 013_email_notifikasi_sandi_awal.sql'));
     await LogAktivitas.create({
       userId: aktor.id,
       action: 'reset_kata_sandi',
@@ -427,20 +428,10 @@ const imporAkunMahasiswa = async ({ buffer, aktor, ipAddress }) => {
         nama: item.data.nama,
         email: item.data.email,
         no_hp: item.data.no_hp,
-        jenjang: item.data.jenjang,
       });
     } catch (error) {
       if (!(error instanceof GalatAplikasi)) throw error;
       dilewati.push({ baris: item.nomor, alasan: error.message });
-      continue;
-    }
-
-    data.prodi = prodiDariNim(data.identifier);
-    if (!data.prodi) {
-      dilewati.push({
-        baris: item.nomor,
-        alasan: `Kode program studi pada NIM (${item.data.identifier.slice(4, 6)}) tidak dikenal. Gunakan kode 51, 52, atau 53.`,
-      });
       continue;
     }
 
@@ -459,6 +450,10 @@ const imporAkunMahasiswa = async ({ buffer, aktor, ipAddress }) => {
 
   return denganTransaksi(async (conn) => {
     const dibuat = [];
+    const [[{ berlaku_sampai: berlakuSampai }]] = await conn.query(
+      `SELECT DATE_FORMAT(NOW() + INTERVAL ? DAY, '%Y-%m-%d %H:%i') AS berlaku_sampai`,
+      [MASA_SANDI_AWAL_HARI]
+    );
     for (const item of siap) {
       const [[duplikat]] = await conn.query(
         'SELECT id FROM users WHERE identifier = ? OR email = ? LIMIT 1',
@@ -469,16 +464,18 @@ const imporAkunMahasiswa = async ({ buffer, aktor, ipAddress }) => {
         continue;
       }
 
-      const kataSandiSementara = buatSandiSementara();
-      const hash = await bcrypt.hash(kataSandiSementara, 10);
+      // Kata sandi awal = NIM; hanya hash-nya yang disimpan.
+      const hash = await bcrypt.hash(item.data.identifier, 10);
       try {
         await conn.query(
-          `INSERT INTO users (identifier, nama, email, password, role, prodi, jenjang, angkatan, no_hp, wajib_ganti_sandi)
-           VALUES (?, ?, ?, ?, 'mahasiswa', ?, ?, ?, ?, 1)`,
+          `INSERT INTO users (identifier, nama, email, password, role, prodi, jenjang, angkatan, no_hp, wajib_ganti_sandi,
+             sandi_awal_kedaluwarsa)
+           VALUES (?, ?, ?, ?, 'mahasiswa', ?, ?, ?, ?, 1, ?)`,
           [item.data.identifier, item.data.nama, item.data.email, hash, item.data.prodi, item.data.jenjang,
-            item.data.angkatan, item.data.no_hp]
+            item.data.angkatan, item.data.no_hp, `${berlakuSampai}:00`]
         );
       } catch (error) {
+        if (error.code === 'ER_BAD_FIELD_ERROR') periksaMigrasi('013_email_notifikasi_sandi_awal.sql')(error);
         if (error.code !== 'ER_DUP_ENTRY') throw error;
         dilewati.push({ baris: item.baris, alasan: 'NIM atau email baru saja terdaftar oleh proses lain.' });
         continue;
@@ -490,7 +487,6 @@ const imporAkunMahasiswa = async ({ buffer, aktor, ipAddress }) => {
         nama: item.data.nama,
         email: item.data.email,
         prodi: item.data.prodi,
-        kata_sandi_sementara: kataSandiSementara,
       });
     }
 
@@ -502,7 +498,7 @@ const imporAkunMahasiswa = async ({ buffer, aktor, ipAddress }) => {
     }, conn);
 
     dilewati.sort((a, b) => a.baris - b.baris);
-    return { dibuat, dilewati };
+    return { dibuat, dilewati, sandi_awal_berlaku_sampai: berlakuSampai };
   });
 };
 
@@ -519,7 +515,7 @@ const buatFileHasilImpor = async ({ rows, aktor, ipAddress }) => {
     { header: 'Nama', key: 'nama', width: 32 },
     { header: 'Email', key: 'email', width: 36 },
     { header: 'Program Studi', key: 'prodi', width: 24 },
-    { header: 'Sandi Sementara', key: 'kata_sandi_sementara', width: 24 },
+    { header: 'Kata Sandi Awal', key: 'sandi_awal', width: 30 },
   ];
   worksheet.getRow(1).font = { bold: true };
 
@@ -529,14 +525,12 @@ const buatFileHasilImpor = async ({ rows, aktor, ipAddress }) => {
       || typeof row?.nama !== 'string'
       || typeof row?.email !== 'string'
       || typeof row?.prodi !== 'string'
-      || typeof row?.kata_sandi_sementara !== 'string'
-      || !/^[A-HJ-NP-Za-km-z2-9]{12}$/.test(row.kata_sandi_sementara)
       || masalahNimFti(row.identifier)
       || !prodiDariNim(row.identifier)
       || prodiDariNim(row.identifier) !== row.prodi
       || row.nama.length > 100
       || row.email.length > 100
-      || !POLA_EMAIL.test(row.email)
+      || masalahEmailMahasiswa(row.email, row.identifier)
     ) {
       throw new GalatAplikasi(`Data hasil impor pada baris ${index + 1} tidak valid.`, 400);
     }
@@ -545,7 +539,7 @@ const buatFileHasilImpor = async ({ rows, aktor, ipAddress }) => {
       nama: row.nama,
       email: row.email,
       prodi: row.prodi,
-      kata_sandi_sementara: row.kata_sandi_sementara,
+      sandi_awal: 'Sama dengan NIM; wajib diganti saat login pertama',
     });
   }
 

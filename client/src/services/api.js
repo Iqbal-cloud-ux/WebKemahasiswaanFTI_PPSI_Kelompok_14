@@ -69,12 +69,14 @@ const kirimJson = (url, method, data) => fetch(url, {
 })
 
 // Profil milik pengguna yang login: ubah kontak (email, no_hp) dan ganti kata sandi.
-export const ubahKontakRequest = ({ email, no_hp }) => kirimJson('/api/profil', 'PATCH', { email, no_hp })
+// email_notifikasi hanya dikirim mahasiswa (migrasi 013); undefined = tidak diubah.
+export const ubahKontakRequest = ({ email, no_hp, email_notifikasi }) => kirimJson('/api/profil', 'PATCH', { email, no_hp, email_notifikasi })
 
 // Khusus Dekan: nama dan NIP akun sendiri (akun Dekan yang diwariskan). Hasil: { profil, token }.
 export const ubahIdentitasRequest = ({ nama, identifier }) => kirimJson('/api/profil/identitas', 'PATCH', { nama, identifier })
 
-export const ubahKataSandiRequest = ({ kata_sandi_lama, kata_sandi_baru }) => kirimJson('/api/profil/kata-sandi', 'PUT', { kata_sandi_lama, kata_sandi_baru })
+// email_notifikasi wajib bagi mahasiswa yang mengganti kata sandi awal (migrasi 013).
+export const ubahKataSandiRequest = ({ kata_sandi_lama, kata_sandi_baru, email_notifikasi }) => kirimJson('/api/profil/kata-sandi', 'PUT', { kata_sandi_lama, kata_sandi_baru, email_notifikasi })
 
 // Ganti kata sandi mencabut semua token lama di server; simpan token baru dari respons agar sesi ini tetap berjalan.
 export const simpanTokenBaru = (data) => {
@@ -245,6 +247,8 @@ export const daftarAkunPejabatRequest = () => fetch('/api/dekan/akun', { headers
 export const tambahAkunPejabatRequest = (data) => kirimJson('/api/dekan/akun', 'POST', data)
 export const ubahAkunPejabatRequest = (id, data) => kirimJson(`/api/dekan/akun/${encodeURIComponent(id)}`, 'PUT', data)
 export const statusAkunPejabatRequest = (id, aktif) => kirimJson(`/api/dekan/akun/${encodeURIComponent(id)}/status`, 'PATCH', { is_active: aktif })
+// Hapus permanen hanya untuk akun tanpa jejak (server menolak bila ada paraf, riwayat status, atau log).
+export const hapusAkunPejabatRequest = (id) => fetch(`/api/dekan/akun/${encodeURIComponent(id)}`, { method: 'DELETE', headers: authHeader() })
 export const resetSandiAkunPejabatRequest = (id) => fetch(`/api/dekan/akun/${encodeURIComponent(id)}/reset-sandi`, { method: 'POST', headers: authHeader() })
 
 export const unduhTemplateAkunRequest = () => fetch('/api/akun/template-impor', { headers: authHeader() })

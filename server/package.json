@@ -4,13 +4,16 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-  "start": "node index.js",
-  "dev": "nodemon index.js",
-  "seed": "node database/seed.js",
-  "template:resmi": "node database/perbaruiTemplateResmi.js",
-  "buat-dekan": "node database/buatDekan.js",
-  "test": "node --test \"test/*.test.js\""
-},
+    "start": "node index.js",
+    "dev": "nodemon index.js",
+    "seed": "node database/seed.js",
+    "template:resmi": "node database/perbaruiTemplateResmi.js",
+    "buat-dekan": "node database/buatDekan.js",
+  "cadangan": "node database/cadangan.js buat",
+  "cadangan:daftar": "node database/cadangan.js daftar",
+  "pulihkan": "node database/cadangan.js pulihkan",
+    "test": "node --test \"test/*.test.js\""
+  },
   "keywords": [],
   "author": "",
   "license": "ISC",
@@ -24,6 +27,7 @@
     "jsonwebtoken": "^9.0.3",
     "multer": "^2.5.0",
     "mysql2": "^3.24.6",
+    "nodemailer": "^10.6.4",
     "pdf-lib": "^1.17.1",
     "pdfkit": "^0.20.2",
     "qrcode": "^1.5.4"

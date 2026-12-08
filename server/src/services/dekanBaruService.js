@@ -6,10 +6,10 @@ const bcrypt = require('bcryptjs');
 const { LogAktivitas } = require('../models/logModel');
 const { GalatAplikasi } = require('../utils/galat');
 const { buatSandiSementara } = require('./akunService');
+const { masalahEmailPegawai } = require('../utils/identitasAkun');
 
 // Pola sama dengan profilController (ubah identitas) dan akunService.
 const POLA_NIP = /^\d{8,30}$/;
-const POLA_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const bersihkan = (teks) => String(teks ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim();
 
@@ -18,7 +18,8 @@ const periksaData = ({ identifier, nama, email }) => {
   const kurang = [];
   if (!POLA_NIP.test(data.identifier)) kurang.push('NIP harus 8 sampai 30 digit angka (--nip)');
   if (data.nama.length < 3 || data.nama.length > 100) kurang.push('nama harus 3 sampai 100 karakter (--nama)');
-  if (!POLA_EMAIL.test(data.email) || data.email.length > 100) kurang.push('email tidak valid (--email)');
+  const masalahEmail = masalahEmailPegawai(data.email); // email resmi @unand.ac.id atau @it.unand.ac.id
+  if (masalahEmail) kurang.push(`${masalahEmail.replace(/\.$/, '')} (--email)`);
   if (kurang.length) throw new GalatAplikasi(`Data belum lengkap: ${kurang.join('; ')}.`, 400);
   return data;
 };

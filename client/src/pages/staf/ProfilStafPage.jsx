@@ -218,7 +218,8 @@ export function ProfilStafPage({ user, staffName, initials, onUpdateUser, roleLa
             </label>
             <label className="staff-profile-input" htmlFor="staff-profile-email">
               <span>Alamat Surel</span>
-              <input id="staff-profile-email" type="email" required value={email} onChange={(event) => setEmail(event.target.value)} />
+              <input id="staff-profile-email" type="email" required placeholder="nama@it.unand.ac.id" value={email} onChange={(event) => setEmail(event.target.value.toLowerCase())} />
+              <small>Email resmi Unand: @unand.ac.id atau @it.unand.ac.id.</small>
             </label>
             <label className="staff-profile-input" htmlFor="staff-profile-phone">
               <span>Nomor Telepon</span>

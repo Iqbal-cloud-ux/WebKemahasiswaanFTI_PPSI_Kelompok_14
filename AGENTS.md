@@ -95,7 +95,7 @@ client/   Frontend: Vite + React (JavaScript, bukan TypeScript)
     App.jsx                 daftar rute per peran (React Router); jangan menaruh halaman di sini. Portal tiap
                             peran dan /verifikasi dimuat terpisah (React.lazy); CSS tetap diimpor di main.jsx
     main.jsx                titik masuk, BrowserRouter, impor CSS (urutan impor CSS penting)
-    pages/auth/             LoginPage.jsx, GantiSandiAwalPage.jsx (wajib ganti kata sandi sementara) + login.css
+    pages/auth/             LoginPage.jsx, GantiSandiAwalPage.jsx (wajib ganti kata sandi sementara/awal; mahasiswa juga mengisi email notifikasi) + login.css
     pages/mahasiswa/        MahasiswaPortal.jsx (rute /mahasiswa/... + state bersama) dan satu file per halaman
     pages/staf/             StafPortal.jsx (cek akses + rute /staf/...) dan satu file per halaman,
                             termasuk ManajemenAkunPage.jsx (#131)
@@ -134,7 +134,8 @@ server/   Backend: Node.js + Express (REST API)
     models/                 akses data (user, log, layanan, pengajuan, notifikasi)
     routes/                 definisi endpoint, didaftarkan di app.js
     services/               logika bisnis; statusService.js = satu-satunya tempat mengubah
-                            pengajuan.status (riwayat + notifikasi + log dalam satu transaksi)
+                            pengajuan.status (riwayat + notifikasi + log dalam satu transaksi);
+                            emailService.js = antrean dan pengiriman email notifikasi (Nodemailer)
     utils/                  responseHandler.js (format respons), galat.js (GalatAplikasi),
                             transaksi.js (denganTransaksi), semester.js, token.js (buat token login),
                             statusStudi.js (status akun mahasiswa), nim.js, nomorSurat.js, templateSurat.js,
@@ -146,6 +147,8 @@ server/   Backend: Node.js + Express (REST API)
   database/migrations/      perubahan skema bernomor urut (001_..., 002_...)
   database/seed.js          data awal dan akun uji palsu (npm run seed)
   database/buatDekan.js     akun Dekan baru atau atur ulang kata sandi Dekan (npm run buat-dekan); hanya satu Dekan aktif
+  database/cadangan.js      cadangan dan pemulihan database + uploads/ (npm run cadangan, cadangan:daftar, pulihkan);
+                            hasilnya di server/cadangan/ (diabaikan Git, memuat data pribadi)
   database/templateResmi.js template surat mengikuti contoh resmi FTI (npm run template:resmi)
   uploads/letters/          surat hasil generate (PDF)
   uploads/requirements/     berkas persyaratan dari mahasiswa
@@ -280,18 +283,26 @@ Penomoran surat (25 November 2026): format nomor diatur Staf Akademik per jenis 
 migrasi 005): setiap jenis layanan punya urutan sendiri, mulai dari 1 setiap tahun; format nomor tiap layanan
 harus berbeda. Layanan baru (7 Desember 2026, migrasi 012) dibuat nonaktif dan baru bisa diaktifkan setelah
 template suratnya disimpan staf.
-Notifikasi saat ini hanya di dalam aplikasi; pengiriman lewat email (untuk surat selesai, disetujui,
-ditolak, atau perlu perbaikan) dikerjakan belakangan.
+Email notifikasi (8 Desember 2026, migrasi 014, `server/src/services/emailService.js`, Nodemailer): status Selesai,
+Perlu Perbaikan, dan Ditolak juga dikirim lewat email, hanya ke `users.email_notifikasi` (email pribadi mahasiswa,
+wajib diisi dan tidak bisa dikosongkan), tidak pernah ke email resmi Unand. Isi minimal (layanan, nomor referensi,
+status, tautan masuk). Antrean `kiriman_email`; gagal kirim tidak membatalkan perubahan status. Pengaturan
+`EMAIL_MODE` (kosong/ethereal/smtp) dan `SMTP_*` hanya di `server/.env`; alamat dan App Password akun pengirim
+tidak boleh ditulis di kode atau dokumen. Akun uji seed tidak boleh dikirimi email sungguhan.
 Status akun mahasiswa (27 November 2026, migrasi 007): akun ditutup otomatis 30 hari setelah lulus
 (tanggal lulus terisi saat Surat Keterangan Lulus terbit, atau diisi staf) atau bila masa studi melewati
-14 semester tanpa perpanjangan (cuti). Mahasiswa yang masih aktif kuliah tidak boleh dinonaktifkan. NIM FTI 10
-digit: digit 1-2 tahun masuk, digit 3 jenjang (1 = S1), digit 4-5 fakultas (15), dan digit 5-6 kode program
-(51 = Teknik Komputer, 52 = Sistem Informasi, 53 = Informatika). Rincian di `docs/data.md`.
+14 semester tanpa perpanjangan (cuti). Mahasiswa yang masih aktif kuliah tidak boleh dinonaktifkan. NIM S1 FTI 10
+digit (8 Desember 2026): digit 1-2 tahun masuk, digit 3 jenjang (1 = S1), digit 4-5 fakultas (15), digit 6 program
+studi (1 = Teknik Komputer, 2 = Sistem Informasi, 3 = Informatika); digit 7-10 tidak dipakai (arti digit ke-7
+[BELUM FINAL]). Akun mahasiswa hanya untuk NIM `^\d{2}115[123]\d{4}$` dengan email `NIM_nama@student.unand.ac.id`
+(NIM sama); email staf dan pejabat wajib berdomain persis `unand.ac.id` atau `it.unand.ac.id`. Semua pintu akun
+memakai `server/src/utils/identitasAkun.js`. Kepemilikan email tidak diverifikasi. Rincian di `docs/data.md`.
 QR surat berisi tautan ke halaman `/verifikasi` (ALAMAT_VERIFIKASI di `server/.env`).
 Sesi dan kata sandi (27 November 2026, migrasi 008): logout dan ganti kata sandi mencabut semua token akun
 (`users.versi_token`); lupa kata sandi ditangani Staf Akademik lewat Reset Sandi di Manajemen Akun (kata sandi
 sementara wajib diganti saat login). Reset lewat email menunggu fitur pengiriman email.
 Impor akun mahasiswa (1 Desember 2026): Staf Akademik mengunduh dan mengunggah template Excel `.xlsx` dari
-Manajemen Akun. Baris tidak valid atau duplikat dilewati; program studi otomatis dipetakan dari digit ke-5–6
-NIM (51 = Teknik Komputer, 52 = Sistem Informasi, 53 = Informatika). Sandi sementara dibuat acak, hanya
-ditampilkan pada hasil impor dan wajib diganti saat login pertama.
+Manajemen Akun. Baris tidak valid atau duplikat dilewati; program studi otomatis dipetakan dari digit ke-6
+NIM (1 = Teknik Komputer, 2 = Sistem Informasi, 3 = Informatika). Kata sandi awal akun hasil impor = NIM
+(8 Desember 2026, migrasi 013; risiko diterima pengguna), berlaku 7 hari, dan wajib diganti saat login pertama
+bersama email notifikasi (email pribadi mahasiswa untuk pemberitahuan). Tambah satu-satu dan Reset Sandi tetap acak.

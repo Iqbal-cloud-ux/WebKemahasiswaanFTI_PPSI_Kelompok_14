@@ -248,6 +248,7 @@
 .profile-contact-card, .profile-password-card { display: block; min-width: 0; margin: 0; padding: 12px; border: 1px solid #dfe7ec; border-radius: 6px; background: #fff; }
 .profile-contact-card b, .profile-password-card b { color: #b03b3b; }
 .profile-contact-card input, .profile-password-input input { height: 37px; border-color: #e2e8ec; font-size: 10px; }
+.profile-contact-card small { display: block; margin-top: 6px; color: #64727e; font-size: 9px; line-height: 1.4; overflow-wrap: anywhere; }
 .profile-contact-form > .primary-button { justify-self: start; min-width: 150px; margin-top: 1px; }
 .profile-password-card { margin-bottom: 12px; }
 .profile-password-input { position: relative; display: block; }

@@ -94,6 +94,7 @@ Mengubah pengajuan.status (dan pengajuan.catatan_revisi bila ada catatan).
 Menambah satu baris riwayat_status (pengajuan_id, user_id pelaku, status_sebelumnya, status_baru, catatan).
 Membuat notifikasi untuk mahasiswa pemilik pengajuan (judul, pesan, is_read = 0). Teks notifikasi tidak menyebut "Dekan" kecuali penandatangannya memang Dekan; pakai "pimpinan" atau jabatan pejabat.
 Menulis log_aktivitas untuk tindakan penting.
+Khusus perpindahan ke disetujui (Selesai), perlu_perbaikan, dan ditolak: menambah satu baris antrean kiriman_email (migrasi 014, 8 Desember 2026) dalam transaksi yang sama. Setelah transaksi tersimpan, server mengirim email ke users.email_notifikasi mahasiswa (tidak pernah ke email resmi Unand) berisi nama layanan, nomor referensi, status baru, dan tautan masuk; catatan staf tidak ikut dikirim. Gagal kirim tidak membatalkan perubahan status: dicoba ulang sampai 3 kali, lalu ditandai gagal. Mahasiswa tanpa email notifikasi dilewati.
 Ketiga langkah pertama dijalankan dalam satu transaksi database, agar tidak ada status yang berubah tanpa riwayat atau notifikasi.
 
 Alur khusus: Surat Pernyataan Tidak Sedang Menerima Beasiswa (TIDAK-BEASISWA)

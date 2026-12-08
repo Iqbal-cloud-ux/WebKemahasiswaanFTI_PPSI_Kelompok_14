@@ -60,8 +60,13 @@ const User = {
     await db.query('UPDATE users SET nama = ?, identifier = ? WHERE id = ?', [nama, identifier, id]);
   },
 
-  ubahKontak: async (id, { email, noHp }) => {
-    await db.query('UPDATE users SET email = ?, no_hp = ? WHERE id = ?', [email, noHp, id]);
+  // emailNotifikasi: hanya untuk mahasiswa (migrasi 013); undefined = kolom itu tidak diubah.
+  ubahKontak: async (id, { email, noHp, emailNotifikasi }) => {
+    if (emailNotifikasi === undefined) {
+      await db.query('UPDATE users SET email = ?, no_hp = ? WHERE id = ?', [email, noHp, id]);
+      return;
+    }
+    await db.query('UPDATE users SET email = ?, no_hp = ?, email_notifikasi = ? WHERE id = ?', [email, noHp, emailNotifikasi, id]);
   },
 
   ubahFotoProfil: async (id, fotoProfil) => {
@@ -71,10 +76,19 @@ const User = {
   // passwordHash harus sudah di-hash bcrypt; jangan pernah menyimpan kata sandi teks biasa.
   // Mengganti kata sandi sendiri juga menghapus penanda wajib ganti sandi dan mencabut semua token lama
   // (migrasi 008). Pemanggil membuat token baru dari data akun terbaru.
-  ubahPassword: async (id, passwordHash) => {
+  // emailNotifikasi: diisi mahasiswa saat mengganti kata sandi awal (migrasi 013); undefined = tidak diubah.
+  ubahPassword: async (id, passwordHash, emailNotifikasi) => {
+    if (emailNotifikasi !== undefined) {
+      await db.query(
+        `UPDATE users SET password = ?, email_notifikasi = ?, wajib_ganti_sandi = 0, sandi_awal_kedaluwarsa = NULL,
+           versi_token = versi_token + 1 WHERE id = ?`,
+        [passwordHash, emailNotifikasi, id]
+      );
+      return;
+    }
     try {
       await db.query(
-        'UPDATE users SET password = ?, wajib_ganti_sandi = 0, versi_token = versi_token + 1 WHERE id = ?',
+        'UPDATE users SET password = ?, wajib_ganti_sandi = 0, sandi_awal_kedaluwarsa = NULL, versi_token = versi_token + 1 WHERE id = ?',
         [passwordHash, id]
       );
     } catch (error) {

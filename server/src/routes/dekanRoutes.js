@@ -15,6 +15,7 @@ router.post('/akun', ...dekan, akunPejabat.tambah);
 router.put('/akun/:id', ...dekan, akunPejabat.ubah);
 router.patch('/akun/:id/status', ...dekan, akunPejabat.status);
 router.post('/akun/:id/reset-sandi', ...dekan, akunPejabat.resetSandi);
+router.delete('/akun/:id', ...dekan, akunPejabat.hapus);
 router.get('/antrean', ...dekan, antrean);
 router.get('/riwayat', ...dekan, riwayat);
 router.get('/:pengajuanId', ...dekan, detail);

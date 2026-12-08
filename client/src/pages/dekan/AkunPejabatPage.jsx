@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
-import { AlertCircle, AlertTriangle, CheckCircle2, KeyRound, Pencil, RefreshCw, Search, UserCheck, UserPlus, UserX, X } from 'lucide-react'
+import { AlertCircle, AlertTriangle, CheckCircle2, KeyRound, Pencil, RefreshCw, Search, Trash2, UserCheck, UserPlus, UserX, X } from 'lucide-react'
 import { useDataServer } from '../../hooks/useDataServer.js'
 import { DialogKonfirmasi } from '../../components/DialogKonfirmasi.jsx'
 import { useKonfirmasi } from '../../hooks/useKonfirmasi.js'
+import { CONTOH_EMAIL_PEGAWAI, POLA_EMAIL_PEGAWAI } from '../../utils/identitasAkun.js'
 import {
-  bacaHasil, daftarAkunPejabatRequest, resetSandiAkunPejabatRequest, statusAkunPejabatRequest,
+  bacaHasil, daftarAkunPejabatRequest, hapusAkunPejabatRequest, resetSandiAkunPejabatRequest, statusAkunPejabatRequest,
   tambahAkunPejabatRequest, ubahAkunPejabatRequest,
 } from '../../services/api.js'
 
@@ -102,6 +103,29 @@ export function AkunPejabatPage() {
     }
   }
 
+  // Hanya akun yang belum pernah dipakai; server tetap memeriksa jejaknya.
+  const hapus = async (item) => {
+    const setuju = await konfirmasi({
+      jenis: 'bahaya',
+      judul: 'Hapus akun ini secara permanen?',
+      pesan: `Akun ${item.nama} (${labelPeran(item.role)}) akan dihapus dari sistem.`,
+      rincian: ['Hanya akun yang belum pernah dipakai yang bisa dihapus.', 'Tindakan ini tidak bisa dibatalkan.', 'Penghapusan dicatat di Log Aktivitas.'],
+      labelSetuju: 'Ya, hapus akun',
+    })
+    if (!setuju) return
+    setMenyimpan(true)
+    try {
+      const respons = await bacaHasil(await hapusAkunPejabatRequest(item.id))
+      setPesan(respons.peringatan ? { jenis: 'error', teks: respons.peringatan } : { jenis: 'success', teks: `Akun ${item.nama} dihapus.` })
+      setSandiSementara(null)
+      muatUlang()
+    } catch (galat) {
+      setPesan({ jenis: 'error', teks: galat.message })
+    } finally {
+      setMenyimpan(false)
+    }
+  }
+
   const resetSandi = async (item) => {
     const setuju = await konfirmasi({
       jenis: 'peringatan',
@@ -184,7 +208,7 @@ export function AkunPejabatPage() {
             <thead><tr><th>Peran</th><th>Nama / NIP</th><th>Email</th><th>Status</th><th>Aksi</th></tr></thead>
             <tbody>
               {tampil.map((item) => (
-                <tr key={item.id}>
+                <tr key={item.id} className={item.is_active ? undefined : 'akun-pejabat-nonaktif'}>
                   <td>{labelPeran(item.role)}</td>
                   <td><strong>{item.nama}</strong><span>{item.identifier}</span></td>
                   <td>{item.email}</td>
@@ -200,6 +224,7 @@ export function AkunPejabatPage() {
                         {item.is_active
                           ? <button type="button" className="staff-aksi" onClick={() => aturStatus(item, false)} disabled={menyimpan}><UserX size={13} /> Nonaktifkan</button>
                           : <button type="button" className="staff-aksi utama" onClick={() => aturStatus(item, true)} disabled={menyimpan}><UserCheck size={13} /> Aktifkan</button>}
+                        {item.bisa_dihapus && <button type="button" className="staff-aksi akun-pejabat-hapus" onClick={() => hapus(item)} disabled={menyimpan}><Trash2 size={13} /> Hapus</button>}
                       </span>
                     ) : <small className="staff-akun-keterangan">Akun Dekan: ubah lewat Profil</small>}
                   </td>
@@ -209,6 +234,7 @@ export function AkunPejabatPage() {
             </tbody>
           </table>
         </div>
+        <p className="staff-akun-catatan">Akun nonaktif ditampilkan di bawah daftar. Tombol Hapus hanya muncul untuk akun yang belum pernah dipakai (belum pernah masuk, memaraf, atau mengubah status pengajuan); akun lain cukup dinonaktifkan agar riwayat audit tetap utuh.</p>
         <p className="staff-akun-catatan">Nama dan NIP yang tercetak di surat diambil dari data Penanda Tangan, bukan dari akun. Bila pejabat berganti, minta Staf Akademik memperbaruinya di Jenis Layanan, tab Penanda Tangan.</p>
       </section>
 
@@ -233,8 +259,8 @@ export function AkunPejabatPage() {
               <input id="akun-pejabat-nama" required minLength={3} maxLength={100} value={editor.nama} onChange={ubahIsian('nama')} autoFocus={Boolean(editor.id)} />
               <label htmlFor="akun-pejabat-nip">NIP (8–30 digit angka, dipakai untuk masuk)</label>
               <input id="akun-pejabat-nip" required inputMode="numeric" pattern="[0-9]{8,30}" title="NIP: 8 sampai 30 digit angka" maxLength={30} value={editor.identifier} onChange={ubahIsian('identifier')} />
-              <label htmlFor="akun-pejabat-email">Email</label>
-              <input id="akun-pejabat-email" type="email" required maxLength={100} value={editor.email} onChange={ubahIsian('email')} />
+              <label htmlFor="akun-pejabat-email">Email resmi Unand (@unand.ac.id atau @it.unand.ac.id)</label>
+              <input id="akun-pejabat-email" type="email" required maxLength={100} pattern={POLA_EMAIL_PEGAWAI} title="Email resmi Unand: @unand.ac.id atau @it.unand.ac.id" placeholder={CONTOH_EMAIL_PEGAWAI} value={editor.email} onChange={(event) => setEditor((lama) => ({ ...lama, email: event.target.value.toLowerCase() }))} />
               <label htmlFor="akun-pejabat-hp">Nomor telepon (opsional)</label>
               <input id="akun-pejabat-hp" type="tel" maxLength={20} value={editor.no_hp} onChange={ubahIsian('no_hp')} />
               <p className="staff-config-helper">

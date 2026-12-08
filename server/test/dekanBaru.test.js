@@ -24,7 +24,7 @@ const buatConn = (jawab) => {
   };
 };
 
-const MASUKAN = { identifier: '197001012000031001', nama: 'Prof. Dekan Contoh, Ph.D.', email: 'Dekan.Baru@contoh.test' };
+const MASUKAN = { identifier: '197001012000031001', nama: 'Prof. Dekan Contoh, Ph.D.', email: 'Dekan.Baru@unand.ac.id' };
 
 test('NIP dan email baru membuat akun Dekan dan menonaktifkan Dekan lama', async () => {
   log.length = 0;
@@ -38,7 +38,7 @@ test('NIP dan email baru membuat akun Dekan dan menonaktifkan Dekan lama', async
 
   assert.equal(hasil.dipulihkan, false);
   assert.equal(hasil.akun.id, 20);
-  assert.equal(hasil.akun.email, 'dekan.baru@contoh.test');
+  assert.equal(hasil.akun.email, 'dekan.baru@unand.ac.id');
   assert.deepEqual(hasil.dinonaktifkan, ['Dekan Lama']);
   assert.match(hasil.kata_sandi_sementara, /^[A-Za-z0-9]{12}$/);
 
@@ -61,7 +61,7 @@ test('NIP milik Dekan yang ada mengatur ulang kata sandi akun itu (lupa kata san
   log.length = 0;
   const conn = buatConn(async (sql) => {
     if (sql.includes('identifier = ? OR email = ?')) {
-      return [[{ id: 4, identifier: MASUKAN.identifier, email: 'dekan.baru@contoh.test', nama: 'Dekan Lama', role: 'dekan' }]];
+      return [[{ id: 4, identifier: MASUKAN.identifier, email: 'dekan.baru@unand.ac.id', nama: 'Dekan Lama', role: 'dekan' }]];
     }
     if (sql.includes("role = 'dekan' AND is_active = 1")) return [[]];
     return [{ affectedRows: 1 }];
@@ -94,7 +94,7 @@ test('NIP atau email milik akun peran lain ditolak tanpa perubahan', async () =>
 test('NIP dan email milik dua akun Dekan berbeda ditolak', async () => {
   const conn = buatConn(async () => [[
     { id: 4, identifier: MASUKAN.identifier, email: 'a@contoh.test', nama: 'A', role: 'dekan' },
-    { id: 5, identifier: '198001012000031002', email: 'dekan.baru@contoh.test', nama: 'B', role: 'dekan' },
+    { id: 5, identifier: '198001012000031002', email: 'dekan.baru@unand.ac.id', nama: 'B', role: 'dekan' },
   ]]);
   await assert.rejects(siapkanAkunDekan(conn, MASUKAN), { status: 409 });
 });
@@ -103,7 +103,15 @@ test('data tidak valid ditolak sebelum menyentuh database', async () => {
   const conn = buatConn(async () => [[]]);
   await assert.rejects(
     siapkanAkunDekan(conn, { identifier: '12ab', nama: 'X', email: 'bukan-email' }),
-    { status: 400, message: /NIP harus 8 sampai 30 digit.*nama harus 3 sampai 100.*email tidak valid/ }
+    { status: 400, message: /NIP harus 8 sampai 30 digit.*nama harus 3 sampai 100.*Format email belum benar/ }
   );
   assert.equal(conn.kueri.length, 0);
+});
+
+test('email pribadi atau domain mirip Unand ditolak untuk akun Dekan', async () => {
+  for (const email of ['dekan.contoh@gmail.com', 'dekan.contoh@evilunand.ac.id', 'dekan.contoh@unand.ac.id.contoh.com']) {
+    const conn = buatConn(async () => [[]]);
+    await assert.rejects(siapkanAkunDekan(conn, { ...MASUKAN, email }), { status: 400, message: /email resmi Unand/ }, email);
+    assert.equal(conn.kueri.length, 0);
+  }
 });

@@ -7,23 +7,24 @@ const NOV_2026 = new Date(2026, 10, 27);
 const mahasiswa = (ubahan = {}) => ({ role: 'mahasiswa', is_active: 1, angkatan: 2023, tgl_lulus: null, tambahan_semester: 0, ...ubahan });
 
 test('NIM dibaca menjadi angkatan, jenjang, dan kode fakultas', () => {
-  assert.deepEqual(bacaNim('2311599001'), { angkatan: 2023, jenjang: 'S1', kodeFakultas: '15' });
-  assert.deepEqual(bacaNim('2421599001'), { angkatan: 2024, jenjang: null, kodeFakultas: '15' });
-  assert.equal(bacaNim('23115990'), null);
+  assert.deepEqual(bacaNim('2311529001'), { angkatan: 2023, jenjang: 'S1', kodeFakultas: '15' });
+  assert.deepEqual(bacaNim('2421529001'), { angkatan: 2024, jenjang: null, kodeFakultas: '15' });
+  assert.equal(bacaNim('23115290'), null);
   assert.equal(bacaNim('23115A9001'), null);
 });
 
-test('hanya NIM 10 digit milik FTI (kode 15) yang diterima', () => {
-  assert.equal(masalahNimFti('2311599001', NOV_2026), null);
-  assert.match(masalahNimFti('2310999001', NOV_2026), /bukan NIM Fakultas Teknologi Informasi/);
+test('hanya NIM S1 FTI (digit 3-5 "115", digit 6 = 1, 2, atau 3) yang diterima', () => {
+  assert.equal(masalahNimFti('2311529001', NOV_2026), null);
+  assert.match(masalahNimFti('2310929001', NOV_2026), /bukan NIM mahasiswa S1 FTI Unand/);
+  assert.match(masalahNimFti('2311599001', NOV_2026), /bukan NIM mahasiswa S1 FTI Unand/);
   assert.match(masalahNimFti('99', NOV_2026), /10 digit/);
 });
 
-test('kode prodi NIM digit 5-6 dipetakan untuk tiga program studi FTI', () => {
-  assert.equal(prodiDariNim('2311513022'), 'Teknik Komputer');
-  assert.equal(prodiDariNim('2311523022'), 'Sistem Informasi');
-  assert.equal(prodiDariNim('2311533022'), 'Informatika');
-  assert.equal(prodiDariNim('2311593022'), null);
+test('digit ke-6 NIM dipetakan ke tiga program studi FTI', () => {
+  assert.equal(prodiDariNim('2311519022'), 'Teknik Komputer');
+  assert.equal(prodiDariNim('2311529022'), 'Sistem Informasi');
+  assert.equal(prodiDariNim('2311539022'), 'Informatika');
+  assert.equal(prodiDariNim('2311599022'), null);
 });
 
 test('mahasiswa sampai semester 14 aktif; angkatan 2020 masih aktif pada November 2026', () => {

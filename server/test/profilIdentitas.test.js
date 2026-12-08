@@ -19,6 +19,10 @@ require.cache[userPath] = {
     findById: async (id) => (akun.has(id) ? { ...akun.get(id) } : undefined),
     identifierDipakaiAkunLain: async (identifier) => nipLain.has(identifier),
     ubahIdentitas: async (id, { nama, identifier }) => { akun.set(id, { ...akun.get(id), nama, identifier }); },
+    emailDipakaiAkunLain: async () => false,
+    ubahKontak: async (id, { email, noHp, emailNotifikasi }) => {
+      akun.set(id, { ...akun.get(id), email, no_hp: noHp, ...(emailNotifikasi !== undefined ? { email_notifikasi: emailNotifikasi } : {}) });
+    },
   },
 };
 require.cache[logPath] = {
@@ -27,7 +31,7 @@ require.cache[logPath] = {
   loaded: true,
   exports: { catatAktivitas: async (data) => { log.push(data); }, LogAktivitas: { create: async () => {} } },
 };
-const { ubahIdentitas } = require('../src/controllers/profilController');
+const { ubahIdentitas, ubahKontak } = require('../src/controllers/profilController');
 
 const DEKAN_LAMA = { id: 4, identifier: '990000000000000004', nama: 'Dekan Uji Lama', email: 'dekan@contoh.test', role: 'dekan', versi_token: 3 };
 
@@ -91,4 +95,52 @@ test('data yang sama tidak dicatat sebagai perubahan', async () => {
   assert.equal(res.statusCode, 200);
   assert.match(res.body.message, /Tidak ada/);
   assert.equal(log.length, 0);
+});
+
+// Ubah kontak di Profil memakai aturan email resmi yang sama dengan pintu pembuatan akun.
+const ubahKontakSebagai = async (id, body) => {
+  const res = {
+    statusCode: 200,
+    body: null,
+    status(kode) { this.statusCode = kode; return this; },
+    json(isi) { this.body = isi; return this; },
+  };
+  await ubahKontak({ user: { id }, body, ip: '127.0.0.1' }, res);
+  return res;
+};
+
+test('ubah kontak: mahasiswa wajib email NIM_nama@student.unand.ac.id dengan NIM sendiri', async () => {
+  akun.set(7, { id: 7, identifier: '2311529007', nama: 'Mahasiswa Uji', email: '2311529007_lama@student.unand.ac.id', role: 'mahasiswa' });
+  assert.equal((await ubahKontakSebagai(7, { email: 'pribadi.uji@gmail.com', no_hp: '' })).statusCode, 400);
+  assert.equal((await ubahKontakSebagai(7, { email: '2311529008_uji@student.unand.ac.id', no_hp: '' })).statusCode, 400);
+  const res = await ubahKontakSebagai(7, { email: '2311529007_Baru@Student.Unand.ac.id', no_hp: '' });
+  assert.equal(res.statusCode, 200);
+  assert.equal(akun.get(7).email, '2311529007_baru@student.unand.ac.id');
+});
+
+test('ubah kontak: staf dan pejabat wajib domain persis unand.ac.id atau it.unand.ac.id', async () => {
+  for (const email of ['dekan.uji@gmail.com', 'dekan.uji@evilunand.ac.id', 'dekan.uji@unand.ac.id.contoh.com']) {
+    assert.equal((await ubahKontakSebagai(4, { email, no_hp: '' })).statusCode, 400, email);
+  }
+  assert.equal((await ubahKontakSebagai(4, { email: 'dekan.uji@it.unand.ac.id', no_hp: '' })).statusCode, 200);
+});
+
+test('ubah kontak: email lama yang belum sesuai aturan boleh dipertahankan saat hanya nomor telepon diubah', async () => {
+  const res = await ubahKontakSebagai(4, { email: 'dekan@contoh.test', no_hp: '081234567890' });
+  assert.equal(res.statusCode, 200);
+  assert.equal(akun.get(4).no_hp, '081234567890');
+});
+
+test('ubah kontak: email notifikasi mahasiswa boleh diganti tetapi tidak boleh dikosongkan', async () => {
+  akun.set(8, { id: 8, identifier: '2311529008', nama: 'Mahasiswa Uji', email: '2311529008_uji@student.unand.ac.id', role: 'mahasiswa', email_notifikasi: 'lama.uji@gmail.com' });
+  const email = '2311529008_uji@student.unand.ac.id';
+  for (const notif of ['', '   ', 'bukan-email']) {
+    const res = await ubahKontakSebagai(8, { email, no_hp: '', email_notifikasi: notif });
+    assert.equal(res.statusCode, 400, notif);
+    assert.match(res.body.message, /email notifikasi/i);
+  }
+  assert.equal(akun.get(8).email_notifikasi, 'lama.uji@gmail.com');
+  const res = await ubahKontakSebagai(8, { email, no_hp: '', email_notifikasi: 'Baru.Uji@Gmail.com' });
+  assert.equal(res.statusCode, 200);
+  assert.equal(akun.get(8).email_notifikasi, 'baru.uji@gmail.com');
 });

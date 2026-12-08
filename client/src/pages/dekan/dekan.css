@@ -47,3 +47,8 @@
   .akun-pejabat-filter { grid-template-columns: 1fr; }
   .akun-pejabat-filter .akun-pejabat-tambah { width: 100%; justify-content: center; }
 }
+/* Akun nonaktif di bawah daftar, dibuat redup; tombol Hapus hanya untuk akun tanpa jejak */
+.akun-pejabat-nonaktif td { background: #fafbfc; color: #8a96a0; }
+.akun-pejabat-nonaktif td strong { color: #64727e; }
+.staff-aksi.akun-pejabat-hapus { border-color: #f1c9ca; color: #b3262b; }
+.staff-aksi.akun-pejabat-hapus:hover { background: #fff0f0; }

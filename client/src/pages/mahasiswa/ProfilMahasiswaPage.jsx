@@ -12,6 +12,7 @@ export function ProfilMahasiswaPage({ user, onUpdateUser }) {
   const [saving, setSaving] = useState(false)
   const [profileEmail, setProfileEmail] = useState(user.email || '')
   const [profilePhone, setProfilePhone] = useState(user.no_hp || '')
+  const [profileNotifEmail, setProfileNotifEmail] = useState(user.email_notifikasi || '')
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -62,8 +63,12 @@ export function ProfilMahasiswaPage({ user, onUpdateUser }) {
     event.preventDefault()
     setSaving(true)
     try {
-      const profil = await bacaHasil(await ubahKontakRequest({ email: profileEmail.trim(), no_hp: profilePhone.trim() }))
-      onUpdateUser({ ...user, email: profil.email, no_hp: profil.no_hp })
+      const profil = await bacaHasil(await ubahKontakRequest({
+        email: profileEmail.trim(),
+        no_hp: profilePhone.trim(),
+        email_notifikasi: profileNotifEmail.trim(),
+      }))
+      onUpdateUser({ ...user, email: profil.email, no_hp: profil.no_hp, email_notifikasi: profil.email_notifikasi })
       setNotice({ type: 'success', message: 'Informasi kontak berhasil disimpan.' })
     } catch (galat) {
       setNotice({ type: 'error', message: galat.message })
@@ -126,7 +131,8 @@ export function ProfilMahasiswaPage({ user, onUpdateUser }) {
                   <div className="profile-readonly-field"><label htmlFor="profile-identifier">NIM</label><div><input id="profile-identifier" value={user.identifier || ''} readOnly /><LockKeyhole size={15} /></div><small>Data akademik · hanya baca</small></div>
                   <div className="profile-readonly-field"><label htmlFor="profile-program">Program Studi</label><div><input id="profile-program" value={user.prodi || 'Belum diatur'} readOnly /><LockKeyhole size={15} /></div><small>Data akademik · hanya baca</small></div>
                   <div className="profile-readonly-field"><label htmlFor="profile-semester">Semester</label><div><input id="profile-semester" value={teksSemester(user.angkatan)} readOnly /><LockKeyhole size={15} /></div><small>Data akademik · hanya baca</small></div>
-                  <label className="profile-contact-card" htmlFor="profile-email"><span>Email <b>*</b></span><input id="profile-email" type="email" autoComplete="email" required value={profileEmail} onChange={(event) => setProfileEmail(event.target.value)} /></label>
+                  <label className="profile-contact-card" htmlFor="profile-email"><span>Email <b>*</b></span><input id="profile-email" type="email" autoComplete="email" required placeholder={`${user.identifier || 'NIM'}_nama@student.unand.ac.id`} value={profileEmail} onChange={(event) => setProfileEmail(event.target.value.toLowerCase())} /><small>Email mahasiswa Unand: {user.identifier || 'NIM'}_nama@student.unand.ac.id</small></label>
+                  <label className="profile-contact-card" htmlFor="profile-notif-email"><span>Email Notifikasi <b>*</b></span><input id="profile-notif-email" type="email" autoComplete="email" required maxLength={100} placeholder="nama@gmail.com" value={profileNotifEmail} onChange={(event) => setProfileNotifEmail(event.target.value.toLowerCase())} /><small>Email pribadi (misalnya Gmail) yang sering Anda buka. Pemberitahuan pengajuan hanya dikirim ke alamat ini.</small></label>
                   <label className="profile-contact-card" htmlFor="profile-phone"><span>Nomor Telepon/WhatsApp <b>*</b></span><input id="profile-phone" type="tel" autoComplete="tel" required value={profilePhone} onChange={(event) => setProfilePhone(event.target.value)} /></label>
                   <button type="submit" className="primary-button" disabled={saving}>Simpan Perubahan</button>
                 </form>

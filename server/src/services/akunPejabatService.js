@@ -11,6 +11,7 @@ const { GalatAplikasi } = require('../utils/galat');
 const { denganTransaksi } = require('../utils/transaksi');
 const { STATUS_TUNGGU } = require('../utils/rantaiPersetujuan');
 const { buatSandiSementara } = require('./akunService');
+const { masalahEmailPegawai } = require('../utils/identitasAkun');
 
 const PERAN_DIKELOLA = ['staf', 'kasi', 'kakor', 'wadek1'];
 const PERAN_PEJABAT = ['kasi', 'kakor', 'wadek1'];
@@ -22,7 +23,6 @@ const NAMA_PERAN = {
   dekan: 'Dekan',
 };
 const POLA_NIP = /^\d{8,30}$/;
-const POLA_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const POLA_NO_HP = /^\+?[0-9][0-9 -]{7,18}$/;
 
 const pastikanDekan = (aktor) => {
@@ -41,7 +41,16 @@ const bentuk = (row) => ({
   is_active: Number(row.is_active ?? 1) === 1,
   wajib_ganti_sandi: Number(row.wajib_ganti_sandi ?? 0) === 1,
   dikelola: PERAN_DIKELOLA.includes(row.role),
+  // Hapus permanen hanya untuk akun tanpa jejak (lihat hapusAkunPejabat).
+  bisa_dihapus: PERAN_DIKELOLA.includes(row.role) && Number(row.punya_jejak ?? 1) === 0,
 });
+
+// Jejak akun: paraf/tanda tangan (persetujuan), perubahan status pengajuan, dan catatan log (termasuk login).
+// Menghapus akun yang punya jejak akan menghapus catatan persetujuannya (ON DELETE CASCADE) dan mengosongkan
+// pelaku di riwayat status dan log, sehingga jejak audit rusak. Akun seperti itu cukup dinonaktifkan.
+const SQL_JEJAK = `(EXISTS (SELECT 1 FROM persetujuan p WHERE p.pimpinan_id = users.id)
+    OR EXISTS (SELECT 1 FROM riwayat_status rs WHERE rs.user_id = users.id)
+    OR EXISTS (SELECT 1 FROM log_aktivitas la WHERE la.user_id = users.id))`;
 
 // Isian formulir tambah/ubah: identifier (NIP), nama, email wajib; no_hp opsional.
 const periksaIsian = (data = {}) => {
@@ -54,7 +63,8 @@ const periksaIsian = (data = {}) => {
   const kurang = [];
   if (!POLA_NIP.test(hasil.identifier)) kurang.push('NIP harus 8 sampai 30 digit angka');
   if (hasil.nama.length < 3 || hasil.nama.length > 100) kurang.push('nama harus 3 sampai 100 karakter');
-  if (!POLA_EMAIL.test(hasil.email) || hasil.email.length > 100) kurang.push('email tidak valid');
+  const masalahEmail = masalahEmailPegawai(hasil.email); // email resmi @unand.ac.id atau @it.unand.ac.id
+  if (masalahEmail) kurang.push(masalahEmail.replace(/\.$/, '').replace(/^./, (h) => h.toLowerCase()));
   if (hasil.no_hp && !POLA_NO_HP.test(hasil.no_hp)) kurang.push('nomor telepon tidak valid');
   if (kurang.length) throw new GalatAplikasi(`Periksa isian: ${kurang.join('; ')}.`, 400);
   return hasil;
@@ -108,9 +118,10 @@ const hitungPeringatan = (daftar) => {
 const daftarAkunPejabat = async (aktor) => {
   pastikanDekan(aktor);
   const [rows] = await db.query(
-    `SELECT id, identifier, nama, email, role, no_hp, is_active, wajib_ganti_sandi FROM users
+    // Akun aktif di atas, akun nonaktif di bawah (keputusan pengguna 8 Desember 2026); lalu urut jabatan dan nama.
+    `SELECT id, identifier, nama, email, role, no_hp, is_active, wajib_ganti_sandi, ${SQL_JEJAK} AS punya_jejak FROM users
      WHERE role <> 'mahasiswa'
-     ORDER BY FIELD(role, 'dekan', 'wadek1', 'kakor', 'kasi', 'staf'), is_active DESC, nama, id`
+     ORDER BY is_active DESC, FIELD(role, 'dekan', 'wadek1', 'kakor', 'kasi', 'staf'), nama, id`
   );
   const akun = rows.map(bentuk);
   return { akun, peringatan: hitungPeringatan(akun) };
@@ -177,6 +188,28 @@ const ubahAkunPejabat = async ({ id, data, aktor, ipAddress }) => {
   });
 };
 
+// Akun aktif terakhir sebuah peran tidak boleh hilang bila masih ada surat yang menunggu peran itu
+// (staf: selalu, karena tidak ada yang memverifikasi berkas). Mengembalikan peringatan atau null.
+const periksaAktifTerakhir = async (conn, akun) => {
+  if (Number(akun.is_active) !== 1) return null;
+  const [[{ jumlah }]] = await conn.query(
+    'SELECT COUNT(*) AS jumlah FROM users WHERE role = ? AND is_active = 1 AND id <> ? FOR UPDATE',
+    [akun.role, akun.id]
+  );
+  if (Number(jumlah) > 0) return null;
+  if (akun.role === 'staf') {
+    throw new GalatAplikasi('Ini akun Staf Akademik aktif terakhir. Tambahkan atau aktifkan akun staf lain lebih dulu.', 409);
+  }
+  const [[{ menunggu }]] = await conn.query(
+    'SELECT COUNT(*) AS menunggu FROM pengajuan WHERE status = ?',
+    [STATUS_TUNGGU[akun.role]]
+  );
+  if (Number(menunggu) > 0) {
+    throw new GalatAplikasi(`Masih ada ${menunggu} surat yang menunggu ${NAMA_PERAN[akun.role]}, dan ini akun aktif terakhir untuk peran itu. Tambahkan atau aktifkan akun pengganti lebih dulu.`, 409);
+  }
+  return `Tidak ada lagi akun ${NAMA_PERAN[akun.role]} yang aktif. Surat baru untuk peran ini tidak akan diproses sampai ada akun aktif.`;
+};
+
 // Menonaktifkan mencabut semua sesi akun itu. Akun aktif terakhir sebuah peran tidak boleh dinonaktifkan
 // bila masih ada surat yang menunggu peran itu (staf: selalu, karena tidak ada yang memverifikasi berkas).
 const aturStatusAkunPejabat = async ({ id, aktif, aktor, ipAddress }) => {
@@ -190,23 +223,7 @@ const aturStatusAkunPejabat = async ({ id, aktif, aktor, ipAddress }) => {
 
     let peringatan = null;
     if (!aktif) {
-      const [[{ jumlah }]] = await conn.query(
-        'SELECT COUNT(*) AS jumlah FROM users WHERE role = ? AND is_active = 1 AND id <> ? FOR UPDATE',
-        [akun.role, id]
-      );
-      if (Number(jumlah) === 0) {
-        if (akun.role === 'staf') {
-          throw new GalatAplikasi('Ini akun Staf Akademik aktif terakhir. Tambahkan atau aktifkan akun staf lain lebih dulu.', 409);
-        }
-        const [[{ menunggu }]] = await conn.query(
-          'SELECT COUNT(*) AS menunggu FROM pengajuan WHERE status = ?',
-          [STATUS_TUNGGU[akun.role]]
-        );
-        if (Number(menunggu) > 0) {
-          throw new GalatAplikasi(`Masih ada ${menunggu} surat yang menunggu ${NAMA_PERAN[akun.role]}, dan ini akun aktif terakhir untuk peran itu. Tambahkan atau aktifkan akun pengganti lebih dulu.`, 409);
-        }
-        peringatan = `Tidak ada lagi akun ${NAMA_PERAN[akun.role]} yang aktif. Surat baru untuk peran ini tidak akan diproses sampai ada akun aktif.`;
-      }
+      peringatan = await periksaAktifTerakhir(conn, akun);
       await conn.query('UPDATE users SET is_active = 0, versi_token = versi_token + 1 WHERE id = ?', [id]);
     } else {
       await conn.query('UPDATE users SET is_active = 1 WHERE id = ?', [id]);
@@ -229,6 +246,38 @@ const aturStatusAkunPejabat = async ({ id, aktif, aktor, ipAddress }) => {
   });
 };
 
+// Hapus permanen (keputusan pengguna 8 Desember 2026): hanya akun staf/pejabat TANPA jejak, misalnya akun yang
+// salah dibuat dan belum pernah dipakai. Akun yang punya jejak ditolak dan cukup dinonaktifkan (tampil di bawah daftar).
+const hapusAkunPejabat = async ({ id, aktor, ipAddress }) => {
+  pastikanDekan(aktor);
+  return denganTransaksi(async (conn) => {
+    const akun = await ambilTerkunci(conn, id);
+    const [[jejak]] = await conn.query(
+      `SELECT (SELECT COUNT(*) FROM persetujuan WHERE pimpinan_id = ?) AS persetujuan,
+              (SELECT COUNT(*) FROM riwayat_status WHERE user_id = ?) AS riwayat,
+              (SELECT COUNT(*) FROM log_aktivitas WHERE user_id = ?) AS log`,
+      [id, id, id]
+    );
+    const rincian = [
+      Number(jejak.persetujuan) && `${jejak.persetujuan} paraf/persetujuan surat`,
+      Number(jejak.riwayat) && `${jejak.riwayat} perubahan status pengajuan`,
+      Number(jejak.log) && `${jejak.log} catatan log aktivitas`,
+    ].filter(Boolean);
+    if (rincian.length) {
+      throw new GalatAplikasi(`Akun ${akun.nama} tidak bisa dihapus karena punya jejak (${rincian.join(', ')}). Menghapusnya akan merusak riwayat audit. Nonaktifkan saja; akun nonaktif ditaruh di bawah daftar.`, 409);
+    }
+    const peringatan = await periksaAktifTerakhir(conn, akun);
+    await conn.query('DELETE FROM users WHERE id = ?', [id]);
+    await LogAktivitas.create({
+      userId: aktor.id,
+      action: 'hapus_akun_pejabat',
+      description: `Menghapus akun ${NAMA_PERAN[akun.role]} ${akun.nama} (belum pernah dipakai)`,
+      ipAddress,
+    }, conn);
+    return { akun: bentuk({ ...akun, punya_jejak: 0 }), peringatan };
+  });
+};
+
 // Kata sandi sementara dikembalikan SEKALI ke Dekan; tidak disimpan teks biasa dan tidak ditulis ke log.
 const resetSandiAkunPejabat = async ({ id, aktor, ipAddress }) => {
   pastikanDekan(aktor);
@@ -237,7 +286,7 @@ const resetSandiAkunPejabat = async ({ id, aktor, ipAddress }) => {
   return denganTransaksi(async (conn) => {
     const akun = await ambilTerkunci(conn, id);
     await conn.query(
-      'UPDATE users SET password = ?, wajib_ganti_sandi = 1, versi_token = versi_token + 1 WHERE id = ?',
+      'UPDATE users SET password = ?, wajib_ganti_sandi = 1, sandi_awal_kedaluwarsa = NULL, versi_token = versi_token + 1 WHERE id = ?',
       [hash, id]
     );
     await LogAktivitas.create({
@@ -257,4 +306,5 @@ module.exports = {
   ubahAkunPejabat,
   aturStatusAkunPejabat,
   resetSandiAkunPejabat,
+  hapusAkunPejabat,
 };

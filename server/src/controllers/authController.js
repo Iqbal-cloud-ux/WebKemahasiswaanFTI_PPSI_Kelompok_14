@@ -21,6 +21,7 @@ const createUserData = (user) => ({
   angkatan: user.angkatan ?? null,
   no_hp: user.no_hp,
   foto_profil: user.foto_profil ?? null,
+  email_notifikasi: user.email_notifikasi ?? null,
   wajib_ganti_sandi: Number(user.wajib_ganti_sandi || 0) === 1,
   token: buatToken(user)
 });
@@ -58,6 +59,12 @@ const login = async (req, res) => {
     if (!status.bolehLogin) {
       await catatAktivitas({ userId: user.id, action: 'login_ditolak', description: `Login ditolak: ${status.label.toLowerCase()}`, ipAddress: req.ip });
       return sendError(res, status.pesan, 403);
+    }
+
+    // Kata sandi awal = NIM (akun hasil impor) hanya berlaku sampai sandi_awal_kedaluwarsa (migrasi 013).
+    if (Number(user.wajib_ganti_sandi) === 1 && user.sandi_awal_kedaluwarsa && new Date(user.sandi_awal_kedaluwarsa) < new Date()) {
+      await catatAktivitas({ userId: user.id, action: 'login_ditolak', description: 'Login ditolak: kata sandi awal kedaluwarsa', ipAddress: req.ip });
+      return sendError(res, 'Kata sandi awal Anda sudah kedaluwarsa. Hubungi Staf Akademik untuk Reset Sandi.', 403);
     }
 
     await catatAktivitas({ userId: user.id, action: 'login', description: 'Login berhasil', ipAddress: req.ip });
@@ -100,25 +107,26 @@ const logout = async (req, res) => {
 // ===== Login pintasan KHUSUS PENGUJIAN LOKAL =====
 // Aktif hanya bila NODE_ENV bukan 'production' DAN LOGIN_UJI=aktif di server/.env.
 // Bila tidak aktif, rutenya tidak didaftarkan sama sekali (lihat routes/authRoutes.js).
-// Hanya bisa masuk ke akun uji palsu dari seed (email @contoh.test), tidak pernah ke akun asli.
+// Hanya bisa masuk ke akun uji palsu dari seed (database/seed.js): NIM/NIP DAN email harus sama persis
+// dengan daftar di bawah, sehingga tidak pernah masuk ke akun asli.
 const loginUjiAktif = process.env.NODE_ENV !== 'production' && process.env.LOGIN_UJI === 'aktif';
 const AKUN_UJI = {
-  mahasiswa: 'mahasiswa1@contoh.test',
-  staf: 'staf-pintasan@contoh.test',
-  kasi: 'kasi@contoh.test',
-  kakor: 'kakor@contoh.test',
-  wadek1: 'wadek1@contoh.test',
-  dekan: 'dekan@contoh.test',
+  mahasiswa: { identifier: '2311529001', email: '2311529001_mahasiswauji@student.unand.ac.id' },
+  staf: { identifier: '990000000000000015', email: 'staf.pintasan.uji@it.unand.ac.id' },
+  kasi: { identifier: '990000000000000016', email: 'kasi.uji@it.unand.ac.id' },
+  kakor: { identifier: '990000000000000012', email: 'kakor.uji@it.unand.ac.id' },
+  wadek1: { identifier: '990000000000000013', email: 'wadek1.uji@it.unand.ac.id' },
+  dekan: { identifier: '990000000000000014', email: 'dekan.uji@it.unand.ac.id' },
 };
 
 // POST /api/auth/login-uji  { role }
 const loginUji = async (req, res) => {
   try {
-    const email = AKUN_UJI[req.body.role];
-    if (!email) return sendError(res, 'Peran tidak dikenal', 400);
-    const user = await User.findByIdentifierOrEmail(email);
-    if (!user || user.role !== req.body.role || !user.email.endsWith('@contoh.test')) {
-      return sendError(res, `Akun uji ${email} belum ada. Jalankan "npm run seed" di folder server`, 404);
+    const uji = Object.hasOwn(AKUN_UJI, req.body.role) ? AKUN_UJI[req.body.role] : null;
+    if (!uji) return sendError(res, 'Peran tidak dikenal', 400);
+    const user = await User.findByIdentifierOrEmail(uji.email);
+    if (!user || user.role !== req.body.role || user.identifier !== uji.identifier || user.email !== uji.email) {
+      return sendError(res, `Akun uji ${uji.email} belum ada. Jalankan "npm run seed" di folder server`, 404);
     }
     const status = statusStudi(user);
     if (!status.bolehLogin) return sendError(res, `Akun uji ini tidak bisa dipakai. ${status.pesan}`, 403);

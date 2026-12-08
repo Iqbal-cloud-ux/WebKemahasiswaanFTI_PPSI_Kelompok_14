@@ -5,12 +5,12 @@ import { usePesanOtomatis } from '../../hooks/usePesanOtomatis.js'
 import { DialogKonfirmasi } from '../../components/DialogKonfirmasi.jsx'
 import { useKonfirmasi } from '../../hooks/useKonfirmasi.js'
 import { aktifkanAkunRequest, bacaHasil, daftarAkunRequest, imporAkunRequest, resetSandiAkunRequest, tambahAkunRequest, ubahAkunRequest, unduhHasilImporAkunRequest, unduhTemplateAkunRequest } from '../../services/api.js'
-import { bacaNim, prodiDariNim } from '../../utils/nim.js'
+import { PROGRAM_STUDI, POLA_NIM_INPUT, bacaNim, pesanNim, prodiDariNim } from '../../utils/nim.js'
+import { contohEmailMahasiswa, masalahEmailMahasiswa, polaEmailMahasiswa } from '../../utils/identitasAkun.js'
 import { ROLE_LABELS, normalizeRole } from '../../utils/roles.js'
 
 const PAGE_SIZE = 10
 // Sama dengan daftar di server/src/services/akunService.js dan server/src/utils/statusStudi.js.
-const JENJANG = ['D3', 'D4', 'S1', 'S2', 'S3']
 const MAKS_SEMESTER = 14
 // Status akun (status_studi.kode dari server) -> label filter dan warna lencana.
 const STATUS_AKUN = {
@@ -22,6 +22,19 @@ const STATUS_AKUN = {
 }
 
 const labelPeran = (role) => ROLE_LABELS[normalizeRole(role)] || role
+// 'YYYY-MM-DD HH:mm' dari server -> "15 Desember 2026 pukul 10.00".
+const formatWaktu = (nilai) => (nilai
+  ? new Date(nilai.replace(' ', 'T')).toLocaleString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+  : '-')
+// Penanda akun yang belum mengganti kata sandi awal/sementara (migrasi 013).
+const keteranganSandi = (item) => {
+  if (!item.wajib_ganti_sandi) return null
+  if (!item.sandi_awal_kedaluwarsa) return { teks: 'Belum mengganti kata sandi sementara', kedaluwarsa: false }
+  if (new Date(item.sandi_awal_kedaluwarsa.replace(' ', 'T')) < new Date()) {
+    return { teks: 'Kata sandi awal (NIM) kedaluwarsa: lakukan Reset Sandi', kedaluwarsa: true }
+  }
+  return { teks: `Belum mengganti kata sandi awal (NIM), berlaku s.d. ${formatWaktu(item.sandi_awal_kedaluwarsa)}`, kedaluwarsa: false }
+}
 const hariIni = () => {
   const sekarang = new Date()
   return `${sekarang.getFullYear()}-${String(sekarang.getMonth() + 1).padStart(2, '0')}-${String(sekarang.getDate()).padStart(2, '0')}`
@@ -41,7 +54,7 @@ const isianDari = (akun) => ({
   tambahan_semester: String(akun.tambahan_semester || 0),
 })
 // Isian kosong formulir Tambah Mahasiswa.
-const ISIAN_TAMBAH = { identifier: '', nama: '', email: '', no_hp: '', jenjang: '' }
+const ISIAN_TAMBAH = { identifier: '', nama: '', email: '', no_hp: '', prodi: '' }
 
 // Pesan di bawah kolom formulir Ubah Data Mahasiswa atau Tambah Mahasiswa yang salah (kolom itu juga diberi warna merah oleh
 // utils/validasiForm.js). Dibaca dari validity browser, jadi selalu sesuai atribut required/pattern/min/max.
@@ -51,16 +64,14 @@ const pesanKolom = (kolom) => {
   // Kolom Tambah Mahasiswa (id tambah-...) memakai pesan yang sama dengan kolom Ubah (id akun-...).
   switch (kolom.id.replace(/^tambah-/, 'akun-')) {
     case 'akun-nim':
-      if (v.valueMissing) return 'NIM wajib diisi.'
-      if (!/^\d+$/.test(nilai)) return 'NIM hanya boleh berisi angka.'
-      if (nilai.length !== 10) return `NIM harus 10 digit (sekarang ${nilai.length} digit).`
-      if (nilai.slice(3, 5) !== '15') return 'Digit ke-4 dan ke-5 NIM harus 15 (kode Fakultas Teknologi Informasi).'
-      return 'Digit ke-5 dan ke-6 NIM harus 51, 52, atau 53 (kode program studi).'
+      return pesanNim(nilai) || kolom.validationMessage
     case 'akun-nama':
       return 'Nama wajib diisi.'
-    case 'akun-email':
-      if (v.valueMissing) return 'Email wajib diisi.'
-      return 'Format email belum benar, contoh: nama@contoh.test.'
+    case 'akun-email': {
+      // NIM dibaca dari kolom NIM pada formulir yang sama (tambah-nim atau akun-nim).
+      const nim = document.getElementById(kolom.id.replace(/email$/, 'nim'))?.value
+      return masalahEmailMahasiswa(nilai, nim) || kolom.validationMessage
+    }
     case 'akun-lulus':
       if (v.rangeOverflow) return 'Tanggal lulus tidak boleh setelah hari ini.'
       return 'Tanggal lulus belum lengkap.'
@@ -100,8 +111,9 @@ export function ManajemenAkunPage() {
   const formImporRef = useRef(null)
   // Formulir impor tersembunyi sampai staf menekan "Impor dari Excel", agar daftar akun langsung terlihat.
   const [imporTerbuka, setImporTerbuka] = useState(false)
-  // Panel Tambah Mahasiswa: tertutup sampai staf menekan "Tambah Mahasiswa", lalu mengembang.
+  // Jendela Tambah Mahasiswa dan Ubah Data Mahasiswa (mengambang). galatForm = galat server di dalam jendela.
   const [tambahTerbuka, setTambahTerbuka] = useState(false)
+  const [galatForm, setGalatForm] = useState('')
   const [isianTambah, setIsianTambah] = useState(ISIAN_TAMBAH)
   const nimTambahRef = useRef(null)
   usePesanOtomatis(pesan, () => setPesan(null), pesan?.jenis === 'success')
@@ -116,29 +128,45 @@ export function ManajemenAkunPage() {
   const tampil = tersaring.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
   const jumlahTertutup = akun.data.filter((item) => item.role === 'mahasiswa' && !['aktif', 'masa_tenggang'].includes(item.status_studi.kode)).length
   const dariNimTambah = bacaNim(isianTambah.identifier)
-  const prodiTambah = prodiDariNim(isianTambah.identifier)
   const dariNim = sunting ? bacaNim(sunting.isian.identifier) : null
-  const prodiDari = sunting ? prodiDariNim(sunting.isian.identifier) : null
 
-  // Setelah panel Tambah terbuka (dan tidak lagi inert), arahkan kursor ke kolom NIM.
+  // Setelah jendela Tambah terbuka, arahkan kursor ke kolom NIM.
   useEffect(() => {
     if (tambahTerbuka) nimTambahRef.current?.focus({ preventScroll: true })
   }, [tambahTerbuka])
 
   const ubahFilter = (setter) => (event) => { setter(event.target.value); setPage(1) }
-  const ubahIsian = (kolom) => (event) => setSunting((lama) => ({ ...lama, isian: { ...lama.isian, [kolom]: event.target.value } }))
+  // Email disimpan huruf kecil (aturan server). NIM baru yang sah ikut memperbarui saran program studi.
+  const nilaiIsian = (kolom, event) => (kolom === 'email' ? event.target.value.toLowerCase() : event.target.value)
+  const saranProdi = (kolom, nilai) => (kolom === 'identifier' && prodiDariNim(nilai) ? { prodi: prodiDariNim(nilai) } : {})
+  const ubahIsian = (kolom) => (event) => {
+    const nilai = nilaiIsian(kolom, event)
+    setSunting((lama) => ({ ...lama, isian: { ...lama.isian, [kolom]: nilai, ...saranProdi(kolom, nilai) } }))
+  }
 
-  const ubahTambah = (kolom) => (event) => setIsianTambah((lama) => ({ ...lama, [kolom]: event.target.value }))
+  const ubahTambah = (kolom) => (event) => {
+    const nilai = nilaiIsian(kolom, event)
+    setIsianTambah((lama) => ({ ...lama, [kolom]: nilai, ...saranProdi(kolom, nilai) }))
+  }
   const hapusGalatTambah = () => setGalatKolom((lama) => Object.fromEntries(Object.entries(lama).filter(([id]) => !id.startsWith('tambah-'))))
   const tutupTambah = () => {
+    if (menyimpan) return
     setTambahTerbuka(false)
     setIsianTambah(ISIAN_TAMBAH)
+    setGalatForm('')
     hapusGalatTambah()
   }
-  const alihTambah = () => {
-    if (tambahTerbuka) return tutupTambah()
+  const bukaTambah = () => {
     setPesan(null)
+    setGalatForm('')
+    setSunting(null)
     setTambahTerbuka(true)
+  }
+  const tutupSunting = () => {
+    if (menyimpan) return
+    setSunting(null)
+    setGalatForm('')
+    setGalatKolom({})
   }
 
   const simpanTambah = async (event) => {
@@ -146,10 +174,13 @@ export function ManajemenAkunPage() {
     setMenyimpan(true)
     setPesan(null)
     setSandiSementara(null)
+    setGalatForm('')
     try {
       const hasil = await bacaHasil(await tambahAkunRequest(isianTambah))
       setSandiSementara({ nama: hasil.akun.nama, identifier: hasil.akun.identifier, sandi: hasil.kata_sandi_sementara, baru: true })
-      tutupTambah()
+      setTambahTerbuka(false)
+      setIsianTambah(ISIAN_TAMBAH)
+      hapusGalatTambah()
       // Daftar langsung menampilkan akun yang baru dibuat.
       setCari(hasil.akun.identifier)
       setPeran('mahasiswa')
@@ -157,7 +188,7 @@ export function ManajemenAkunPage() {
       setPage(1)
       muatAkun()
     } catch (galat) {
-      setPesan({ jenis: 'error', teks: galat.message })
+      setGalatForm(galat.message)
     } finally {
       setMenyimpan(false)
     }
@@ -165,6 +196,7 @@ export function ManajemenAkunPage() {
 
   const mulaiSunting = (item) => {
     setPesan(null)
+    setGalatForm('')
     setGalatKolom({})
     setSunting({ id: item.id, isian: isianDari(item) })
   }
@@ -194,6 +226,7 @@ export function ManajemenAkunPage() {
     event.preventDefault()
     setMenyimpan(true)
     setPesan(null)
+    setGalatForm('')
     try {
       const hasil = await bacaHasil(await ubahAkunRequest(sunting.id, sunting.isian))
       setPesan({
@@ -201,9 +234,10 @@ export function ManajemenAkunPage() {
         teks: hasil.berubah.length ? `Data ${hasil.akun.nama} disimpan (${hasil.berubah.join(', ')}).` : 'Tidak ada data yang berubah.',
       })
       setSunting(null)
+      setGalatKolom({})
       muatAkun()
     } catch (galat) {
-      setPesan({ jenis: 'error', teks: galat.message })
+      setGalatForm(galat.message)
     } finally {
       setMenyimpan(false)
     }
@@ -338,63 +372,7 @@ export function ManajemenAkunPage() {
             <p>Buat satu akun mahasiswa. Kata sandi sementara dibuat sistem dan wajib diganti saat login pertama.</p>
           </div>
           <div className="staff-akun-impor-tombol">
-            <button type="button" className={tambahTerbuka ? 'staff-aksi' : 'staff-aksi utama'} onClick={alihTambah} disabled={menyimpan} aria-expanded={tambahTerbuka} aria-controls="akun-tambah-lipat">
-              {tambahTerbuka ? <><X size={13} /> Tutup</> : <><UserPlus size={13} /> Tambah Mahasiswa</>}
-            </button>
-          </div>
-        </div>
-        <div id="akun-tambah-lipat" className="staff-akun-lipat" data-terbuka={tambahTerbuka} inert={!tambahTerbuka}>
-          <div className="staff-akun-lipat-isi">
-            <form onSubmit={simpanTambah} onInvalidCapture={catatKolomSalah} onChangeCapture={periksaKolomSalah}>
-              <div className="staff-akun-form-grid">
-                <label className="staff-profile-input" htmlFor="tambah-nim">
-                  <span>NIM</span>
-                  <input ref={nimTambahRef} id="tambah-nim" inputMode="numeric" required maxLength={10} pattern="[0-9]{3}15[1-3][0-9]{4}" title="NIM FTI: 10 digit angka; digit ke-4 dan ke-5 = 15; digit ke-5 dan ke-6 = 51, 52, atau 53" value={isianTambah.identifier} onChange={ubahTambah('identifier')} aria-describedby={keterangan('tambah-nim')} />
-                  {galat('tambah-nim')}
-                </label>
-                <label className="staff-profile-input" htmlFor="tambah-nama">
-                  <span>Nama</span>
-                  <input id="tambah-nama" required maxLength={100} value={isianTambah.nama} onChange={ubahTambah('nama')} aria-describedby={keterangan('tambah-nama')} />
-                  {galat('tambah-nama')}
-                </label>
-                <label className="staff-profile-input" htmlFor="tambah-email">
-                  <span>Email</span>
-                  <input id="tambah-email" type="email" required maxLength={100} value={isianTambah.email} onChange={ubahTambah('email')} aria-describedby={keterangan('tambah-email')} />
-                  {galat('tambah-email')}
-                </label>
-                <label className="staff-profile-input" htmlFor="tambah-hp">
-                  <span>Nomor telepon (opsional)</span>
-                  <input id="tambah-hp" type="tel" maxLength={20} value={isianTambah.no_hp} onChange={ubahTambah('no_hp')} />
-                </label>
-                <label className="staff-profile-input" htmlFor="tambah-prodi">
-                  <span>Program studi (otomatis dari NIM)</span>
-                  <input id="tambah-prodi" value={prodiTambah || ''} placeholder="Terisi setelah NIM lengkap" readOnly />
-                </label>
-                <label className="staff-profile-input" htmlFor="tambah-jenjang">
-                  <span>Jenjang{dariNimTambah?.jenjang ? ' (dari NIM)' : ''}</span>
-                  {dariNimTambah?.jenjang ? (
-                    <input id="tambah-jenjang" value={dariNimTambah.jenjang} readOnly />
-                  ) : (
-                    <select id="tambah-jenjang" value={isianTambah.jenjang} onChange={ubahTambah('jenjang')}>
-                      <option value="">Belum diisi</option>
-                      {JENJANG.map((jenjang) => <option key={jenjang} value={jenjang}>{jenjang}</option>)}
-                    </select>
-                  )}
-                </label>
-                <label className="staff-profile-input" htmlFor="tambah-angkatan">
-                  <span>Angkatan (dari NIM)</span>
-                  <input id="tambah-angkatan" value={dariNimTambah ? dariNimTambah.angkatan : ''} placeholder="Terisi setelah NIM lengkap" readOnly />
-                </label>
-              </div>
-              <p className="staff-akun-catatan">
-                NIM atau email yang sudah terdaftar, misalnya dari impor Excel, ditolak; perbaiki akun itu lewat tombol Ubah.
-                Tanggal lulus dan perpanjangan semester diatur lewat Ubah setelah akun dibuat.
-              </p>
-              <div className="staff-akun-aksi">
-                <button type="submit" className="staff-profile-save" disabled={menyimpan}>{menyimpan ? 'Menyimpan...' : 'Buat Akun'}</button>
-                <button type="button" className="staff-clear-filters" onClick={tutupTambah} disabled={menyimpan}>Batal</button>
-              </div>
-            </form>
+            <button type="button" className="staff-aksi utama" onClick={bukaTambah} disabled={menyimpan}><UserPlus size={13} /> Tambah Mahasiswa</button>
           </div>
         </div>
       </section>
@@ -403,7 +381,7 @@ export function ManajemenAkunPage() {
         <div className="staff-panel-heading">
           <div>
             <h2><FileSpreadsheet size={15} /> Impor Akun Mahasiswa</h2>
-            <p>Unduh template, isi data mahasiswa, lalu unggah kembali. Maksimal 100 baris data per file.</p>
+            <p>Unduh template, isi data mahasiswa, lalu unggah kembali. Maksimal 100 baris data per file. Kata sandi awal = NIM, berlaku 7 hari.</p>
           </div>
           <div className="staff-akun-impor-tombol">
             <button type="button" className="staff-aksi" onClick={unduhTemplate} disabled={memprosesImpor}>
@@ -427,7 +405,7 @@ export function ManajemenAkunPage() {
             <Trash2 size={13} /> Hapus pilihan / batal
           </button>
         </form>
-        <p className="staff-akun-catatan">NIM, nama, dan email wajib diisi. Program studi, angkatan, dan jenjang S1 dibaca dari NIM; baris dengan kode prodi tak dikenal akan dilewati. Sandi sementara dibuat sistem, dapat diunduh pada hasil impor, dan harus disampaikan secara pribadi kepada mahasiswa; sandi wajib diganti saat login pertama.</p>
+        <p className="staff-akun-catatan">NIM, nama, dan email wajib diisi. Hanya NIM mahasiswa S1 FTI (digit ke-3 sampai ke-5 "115", digit ke-6 1, 2, atau 3) dengan email NIM_nama@student.unand.ac.id yang diterima; baris lain dilewati dan dilaporkan alasannya. Program studi, angkatan, dan jenjang S1 dibaca dari NIM. Sandi sementara dibuat sistem, dapat diunduh pada hasil impor, dan harus disampaikan secara pribadi kepada mahasiswa; sandi wajib diganti saat login pertama.</p>
         </>}
       </section>
 
@@ -460,18 +438,22 @@ export function ManajemenAkunPage() {
               <p>{hasilImpor.dibuat.length} akun dibuat · {hasilImpor.dilewati.length} baris dilewati.</p>
             </div>
             <div className="staff-akun-impor-hasil-aksi">
-              {hasilImpor.dibuat.length > 0 && <button type="button" className="staff-review-button staff-akun-ubah" onClick={unduhHasilImpor}><Download size={13} /> Unduh hasil + sandi</button>}
+              {hasilImpor.dibuat.length > 0 && <button type="button" className="staff-review-button staff-akun-ubah" onClick={unduhHasilImpor}><Download size={13} /> Unduh hasil</button>}
               <button type="button" className="staff-review-button staff-akun-ubah staff-akun-hapus-hasil" onClick={bersihkanImpor}><Trash2 size={13} /> Hapus hasil / impor ulang</button>
             </div>
           </div>
           {hasilImpor.dibuat.length > 0 && (
             <>
-              <p className="staff-akun-catatan">Sandi sementara hanya tersedia di halaman ini dan file hasil unduhan. Simpan dengan aman, sampaikan melalui jalur pribadi, lalu hapus hasil setelah selesai.</p>
+              <p className="staff-akun-catatan">
+                Kata sandi awal setiap akun = NIM-nya, berlaku sampai <strong>{formatWaktu(hasilImpor.sandi_awal_berlaku_sampai)}</strong>.
+                Mahasiswa wajib menggantinya dan mengisi email notifikasi saat login pertama. Setelah lewat batas itu, akun yang belum
+                login perlu Reset Sandi.
+              </p>
               <div className="staff-table-wrap">
                 <table className="staff-submission-table staff-akun-kredensial">
-                  <thead><tr><th>Nama</th><th>NIM</th><th>Email</th><th>Program Studi</th><th>Sandi sementara</th></tr></thead>
+                  <thead><tr><th>Nama</th><th>NIM</th><th>Email</th><th>Program Studi</th></tr></thead>
                   <tbody>{hasilImpor.dibuat.map((item) => (
-                    <tr key={item.baris}><td>{item.nama}</td><td>{item.identifier}</td><td>{item.email}</td><td>{item.prodi}</td><td><code>{item.kata_sandi_sementara}</code></td></tr>
+                    <tr key={item.baris}><td>{item.nama}</td><td>{item.identifier}</td><td>{item.email}</td><td>{item.prodi}</td></tr>
                   ))}</tbody>
                 </table>
               </div>
@@ -486,77 +468,6 @@ export function ManajemenAkunPage() {
         </section>
       )}
 
-      {sunting && (
-        <section className="staff-panel staff-akun-form-panel" aria-label="Ubah data mahasiswa">
-          <div className="staff-panel-heading">
-            <div>
-              <h2>Ubah Data Mahasiswa</h2>
-              <p>{akunDisunting ? `${akunDisunting.nama} · ${akunDisunting.identifier}` : ''}. Kata sandi dan peran akun tidak diubah di sini.</p>
-            </div>
-          </div>
-          <form onSubmit={simpan} onInvalidCapture={catatKolomSalah} onChangeCapture={periksaKolomSalah}>
-            <div className="staff-akun-form-grid">
-              <label className="staff-profile-input" htmlFor="akun-nim">
-                <span>NIM</span>
-                <input id="akun-nim" inputMode="numeric" required maxLength={10} pattern="[0-9]{3}15[0-9]{5}" title="NIM FTI: 10 digit angka, digit ke-4 dan ke-5 = 15" value={sunting.isian.identifier} onChange={ubahIsian('identifier')} aria-describedby={keterangan('akun-nim')} />
-                {galat('akun-nim')}
-              </label>
-              <label className="staff-profile-input" htmlFor="akun-nama">
-                <span>Nama</span>
-                <input id="akun-nama" required maxLength={100} value={sunting.isian.nama} onChange={ubahIsian('nama')} aria-describedby={keterangan('akun-nama')} />
-                {galat('akun-nama')}
-              </label>
-              <label className="staff-profile-input" htmlFor="akun-email">
-                <span>Email</span>
-                <input id="akun-email" type="email" required maxLength={100} value={sunting.isian.email} onChange={ubahIsian('email')} aria-describedby={keterangan('akun-email')} />
-                {galat('akun-email')}
-              </label>
-              <label className="staff-profile-input" htmlFor="akun-hp">
-                <span>Nomor telepon (opsional)</span>
-                <input id="akun-hp" type="tel" maxLength={20} value={sunting.isian.no_hp} onChange={ubahIsian('no_hp')} />
-              </label>
-              <label className="staff-profile-input" htmlFor="akun-prodi">
-                <span>Program studi{prodiDari ? ' (otomatis dari NIM)' : ''}</span>
-                <input id="akun-prodi" maxLength={100} value={prodiDari || sunting.isian.prodi} readOnly={Boolean(prodiDari)} onChange={ubahIsian('prodi')} />
-              </label>
-              <label className="staff-profile-input" htmlFor="akun-jenjang">
-                <span>Jenjang{dariNim?.jenjang ? ' (dari NIM)' : ''}</span>
-                {dariNim?.jenjang ? (
-                  <input id="akun-jenjang" value={dariNim.jenjang} readOnly />
-                ) : (
-                  <select id="akun-jenjang" value={sunting.isian.jenjang} onChange={ubahIsian('jenjang')}>
-                    <option value="">Belum diisi</option>
-                    {JENJANG.map((jenjang) => <option key={jenjang} value={jenjang}>{jenjang}</option>)}
-                  </select>
-                )}
-              </label>
-              <label className="staff-profile-input" htmlFor="akun-angkatan">
-                <span>Angkatan (dari NIM)</span>
-                <input id="akun-angkatan" value={dariNim ? dariNim.angkatan : '-'} readOnly />
-              </label>
-              <label className="staff-profile-input" htmlFor="akun-lulus">
-                <span>Tanggal lulus (kosongkan bila belum lulus)</span>
-                <input id="akun-lulus" type="date" max={hariIni()} value={sunting.isian.tgl_lulus} onChange={ubahIsian('tgl_lulus')} aria-describedby={keterangan('akun-lulus')} />
-                {galat('akun-lulus')}
-              </label>
-              <label className="staff-profile-input" htmlFor="akun-perpanjangan">
-                <span>Perpanjangan semester (cuti)</span>
-                <input id="akun-perpanjangan" type="number" min="0" max={MAKS_SEMESTER} step="1" value={sunting.isian.tambahan_semester} onChange={ubahIsian('tambahan_semester')} aria-describedby={keterangan('akun-perpanjangan')} />
-                {galat('akun-perpanjangan')}
-              </label>
-            </div>
-            <p className="staff-akun-catatan">
-              Angkatan dan jenjang diambil dari NIM, lalu dipakai untuk menghitung masa studi dan syarat Permohonan Penyesuaian UKT.
-              Akun ditutup 30 hari setelah tanggal lulus; tanggal ini terisi otomatis saat Surat Keterangan Lulus terbit.
-              Perpanjangan semester menambah batas {MAKS_SEMESTER} semester, misalnya untuk mahasiswa yang pernah cuti.
-            </p>
-            <div className="staff-akun-aksi">
-              <button type="submit" className="staff-profile-save" disabled={menyimpan}>{menyimpan ? 'Menyimpan...' : 'Simpan Perubahan'}</button>
-              <button type="button" className="staff-clear-filters" onClick={() => { setSunting(null); setGalatKolom({}) }} disabled={menyimpan}>Batal</button>
-            </div>
-          </form>
-        </section>
-      )}
 
       <section className="staff-panel staff-filters-panel staff-akun-filter" aria-label="Filter akun">
         <div className="staff-filter-grid">
@@ -604,6 +515,9 @@ export function ManajemenAkunPage() {
                   <td>
                     <span className={`staff-submission-status ${STATUS_AKUN[item.status_studi.kode]?.kelas || ''}`}>{item.status_studi.label}</span>
                     {item.role === 'mahasiswa' && keteranganStatus(item.status_studi) && <small className="staff-akun-keterangan">{keteranganStatus(item.status_studi)}</small>}
+                    {keteranganSandi(item) && (
+                      <small className={`staff-akun-keterangan staff-akun-sandi-awal${keteranganSandi(item).kedaluwarsa ? ' kedaluwarsa' : ''}`}>{keteranganSandi(item).teks}</small>
+                    )}
                   </td>
                   <td>
                     {item.role === 'mahasiswa' ? (
@@ -629,6 +543,133 @@ export function ManajemenAkunPage() {
           </div>
         </div>
       </section>
+      {tambahTerbuka && (
+        <div className="staff-editor-overlay" onKeyDown={(event) => { if (event.key === 'Escape') tutupTambah() }}>
+          <section className="staff-config-editor staff-akun-jendela" role="dialog" aria-modal="true" aria-labelledby="akun-tambah-judul">
+            <header>
+              <div><span>MANAJEMEN AKUN</span><h2 id="akun-tambah-judul">Tambah Mahasiswa</h2></div>
+              <button type="button" onClick={tutupTambah} disabled={menyimpan} aria-label="Tutup formulir"><X size={18} /></button>
+            </header>
+            <form onSubmit={simpanTambah} onInvalidCapture={catatKolomSalah} onChangeCapture={periksaKolomSalah}>
+              <div className="staff-akun-form-grid">
+                <label className="staff-profile-input" htmlFor="tambah-nim">
+                  <span>NIM</span>
+                  <input ref={nimTambahRef} id="tambah-nim" inputMode="numeric" required maxLength={10} pattern={POLA_NIM_INPUT} title="NIM S1 FTI: 10 digit, digit ke-3 sampai ke-5 = 115, digit ke-6 = 1, 2, atau 3" placeholder="Contoh: 2311529001" value={isianTambah.identifier} onChange={ubahTambah('identifier')} aria-describedby={keterangan('tambah-nim')} />
+                  {galat('tambah-nim')}
+                </label>
+                <label className="staff-profile-input" htmlFor="tambah-nama">
+                  <span>Nama</span>
+                  <input id="tambah-nama" required maxLength={100} value={isianTambah.nama} onChange={ubahTambah('nama')} aria-describedby={keterangan('tambah-nama')} />
+                  {galat('tambah-nama')}
+                </label>
+                <label className="staff-profile-input" htmlFor="tambah-email">
+                  <span>Email</span>
+                  <input id="tambah-email" type="email" required maxLength={100} pattern={polaEmailMahasiswa(isianTambah.identifier)} placeholder={contohEmailMahasiswa(isianTambah.identifier)} value={isianTambah.email} onChange={ubahTambah('email')} aria-describedby={keterangan('tambah-email')} />
+                  {galat('tambah-email') || <small className="staff-akun-keterangan">Email mahasiswa Unand, diawali NIM yang sama.</small>}
+                </label>
+                <label className="staff-profile-input" htmlFor="tambah-hp">
+                  <span>Nomor telepon (opsional)</span>
+                  <input id="tambah-hp" type="tel" maxLength={20} value={isianTambah.no_hp} onChange={ubahTambah('no_hp')} />
+                </label>
+                <label className="staff-profile-input" htmlFor="tambah-prodi">
+                  <span>Program studi (saran dari NIM, boleh diganti)</span>
+                  <select id="tambah-prodi" value={isianTambah.prodi} onChange={ubahTambah('prodi')}>
+                    <option value="">Terisi setelah NIM lengkap</option>
+                    {PROGRAM_STUDI.map((prodi) => <option key={prodi} value={prodi}>{prodi}</option>)}
+                  </select>
+                </label>
+                <label className="staff-profile-input" htmlFor="tambah-jenjang">
+                  <span>Jenjang</span>
+                  <input id="tambah-jenjang" value="S1" readOnly />
+                </label>
+                <label className="staff-profile-input" htmlFor="tambah-angkatan">
+                  <span>Angkatan (dari NIM)</span>
+                  <input id="tambah-angkatan" value={dariNimTambah ? dariNimTambah.angkatan : ''} placeholder="Terisi setelah NIM lengkap" readOnly />
+                </label>
+              </div>
+              <p className="staff-akun-catatan">
+                NIM atau email yang sudah terdaftar, misalnya dari impor Excel, ditolak; perbaiki akun itu lewat tombol Ubah.
+                Tanggal lulus dan perpanjangan semester diatur lewat Ubah setelah akun dibuat.
+              </p>
+              {galatForm && <p className="staff-editor-error" role="alert">{galatForm}</p>}
+              <div className="staff-editor-actions">
+                <button type="button" className="staff-editor-cancel" onClick={tutupTambah} disabled={menyimpan}>Batal</button>
+                <button type="submit" className="staff-editor-save" disabled={menyimpan}>{menyimpan ? 'Menyimpan...' : 'Buat Akun'}</button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
+
+      {sunting && (
+        <div className="staff-editor-overlay" onKeyDown={(event) => { if (event.key === 'Escape') tutupSunting() }}>
+          <section className="staff-config-editor staff-akun-jendela" role="dialog" aria-modal="true" aria-labelledby="akun-ubah-judul">
+            <header>
+              <div><span>MANAJEMEN AKUN</span><h2 id="akun-ubah-judul">Ubah Data Mahasiswa</h2><p>{akunDisunting ? `${akunDisunting.nama} · ${akunDisunting.identifier}` : ''}. Kata sandi dan peran akun tidak diubah di sini.</p></div>
+              <button type="button" onClick={tutupSunting} disabled={menyimpan} aria-label="Tutup formulir"><X size={18} /></button>
+            </header>
+            <form onSubmit={simpan} onInvalidCapture={catatKolomSalah} onChangeCapture={periksaKolomSalah}>
+              <div className="staff-akun-form-grid">
+                <label className="staff-profile-input" htmlFor="akun-nim">
+                  <span>NIM</span>
+                  <input id="akun-nim" inputMode="numeric" required maxLength={10} pattern={POLA_NIM_INPUT} title="NIM S1 FTI: 10 digit, digit ke-3 sampai ke-5 = 115, digit ke-6 = 1, 2, atau 3" value={sunting.isian.identifier} onChange={ubahIsian('identifier')} aria-describedby={keterangan('akun-nim')} />
+                  {galat('akun-nim')}
+                </label>
+                <label className="staff-profile-input" htmlFor="akun-nama">
+                  <span>Nama</span>
+                  <input id="akun-nama" required maxLength={100} value={sunting.isian.nama} onChange={ubahIsian('nama')} aria-describedby={keterangan('akun-nama')} />
+                  {galat('akun-nama')}
+                </label>
+                <label className="staff-profile-input" htmlFor="akun-email">
+                  <span>Email</span>
+                  <input id="akun-email" type="email" required maxLength={100} pattern={polaEmailMahasiswa(sunting.isian.identifier)} placeholder={contohEmailMahasiswa(sunting.isian.identifier)} value={sunting.isian.email} onChange={ubahIsian('email')} aria-describedby={keterangan('akun-email')} />
+                  {galat('akun-email') || <small className="staff-akun-keterangan">Email mahasiswa Unand, diawali NIM yang sama.</small>}
+                </label>
+                <label className="staff-profile-input" htmlFor="akun-hp">
+                  <span>Nomor telepon (opsional)</span>
+                  <input id="akun-hp" type="tel" maxLength={20} value={sunting.isian.no_hp} onChange={ubahIsian('no_hp')} />
+                </label>
+                <label className="staff-profile-input" htmlFor="akun-prodi">
+                  <span>Program studi (saran dari NIM, boleh diganti)</span>
+                  <select id="akun-prodi" value={PROGRAM_STUDI.includes(sunting.isian.prodi) ? sunting.isian.prodi : ''} onChange={ubahIsian('prodi')}>
+                    <option value="">{prodiDariNim(sunting.isian.identifier) ? `Ikuti NIM (${prodiDariNim(sunting.isian.identifier)})` : 'Pilih program studi'}</option>
+                    {PROGRAM_STUDI.map((prodi) => <option key={prodi} value={prodi}>{prodi}</option>)}
+                  </select>
+                </label>
+                <label className="staff-profile-input" htmlFor="akun-jenjang">
+                  <span>Jenjang</span>
+                  <input id="akun-jenjang" value="S1" readOnly />
+                </label>
+                <label className="staff-profile-input" htmlFor="akun-angkatan">
+                  <span>Angkatan (dari NIM)</span>
+                  <input id="akun-angkatan" value={dariNim ? dariNim.angkatan : '-'} readOnly />
+                </label>
+                <label className="staff-profile-input" htmlFor="akun-lulus">
+                  <span>Tanggal lulus (kosongkan bila belum lulus)</span>
+                  <input id="akun-lulus" type="date" max={hariIni()} value={sunting.isian.tgl_lulus} onChange={ubahIsian('tgl_lulus')} aria-describedby={keterangan('akun-lulus')} />
+                  {galat('akun-lulus')}
+                </label>
+                <label className="staff-profile-input" htmlFor="akun-perpanjangan">
+                  <span>Perpanjangan semester (cuti)</span>
+                  <input id="akun-perpanjangan" type="number" min="0" max={MAKS_SEMESTER} step="1" value={sunting.isian.tambahan_semester} onChange={ubahIsian('tambahan_semester')} aria-describedby={keterangan('akun-perpanjangan')} />
+                  {galat('akun-perpanjangan')}
+                </label>
+              </div>
+              <p className="staff-akun-catatan">
+                Angkatan dan jenjang diambil dari NIM, lalu dipakai untuk menghitung masa studi dan syarat Permohonan Penyesuaian UKT.
+                Akun ditutup 30 hari setelah tanggal lulus; tanggal ini terisi otomatis saat Surat Keterangan Lulus terbit.
+                Perpanjangan semester menambah batas {MAKS_SEMESTER} semester, misalnya untuk mahasiswa yang pernah cuti.
+              </p>
+              {galatForm && <p className="staff-editor-error" role="alert">{galatForm}</p>}
+              <div className="staff-editor-actions">
+                <button type="button" className="staff-editor-cancel" onClick={tutupSunting} disabled={menyimpan}>Batal</button>
+                <button type="submit" className="staff-editor-save" disabled={menyimpan}>{menyimpan ? 'Menyimpan...' : 'Simpan Perubahan'}</button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
+
       <DialogKonfirmasi dialog={dialog} />
     </>
   )

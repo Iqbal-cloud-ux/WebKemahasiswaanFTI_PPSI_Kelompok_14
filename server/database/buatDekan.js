@@ -1,5 +1,5 @@
 // Membuat akun Dekan baru, atau mengatur ulang kata sandi Dekan yang lupa. Jalankan dari folder server:
-//   npm run buat-dekan -- --nip 197001012000031001 --nama "Prof. Contoh Dekan, Ph.D." --email dekan.baru@contoh.test
+//   npm run buat-dekan -- --nip 197001012000031001 --nama "Prof. Contoh Dekan, Ph.D." --email dekan.contoh@it.unand.ac.id
 //
 // - NIP atau email milik akun Dekan yang sudah ada: kata sandi akun itu diatur ulang (Dekan lupa kata sandi).
 // - NIP dan email baru: akun Dekan baru dibuat (Dekan berganti orang).

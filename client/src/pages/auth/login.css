@@ -15,6 +15,8 @@
 .password-input { position: relative; }
 .password-input input { padding-right: 30px; }
 .icon-button { position: absolute; top: 0; right: 0; width: 30px; height: 30px; display: grid; place-items: center; border: 0; background: transparent; color: #647686; cursor: pointer; }
+.field-hint { display: block; margin-top: 5px; color: #70808c; font-size: 7px; line-height: 1.45; }
+.password-field label svg { vertical-align: -2px; }
 .field-error { display: block; margin-top: 5px; color: #c33f3f; font-size: 7px; }
 .notice { display: flex; gap: 7px; align-items: flex-start; margin-top: 13px; padding: 9px; border-radius: 4px; font-size: 8px; line-height: 1.4; }
 .notice.error { color: #a52e32; background: #fff0f0; border: 1px solid #f4cccc; }

@@ -39,7 +39,7 @@ function App() {
   // Kata sandi sementara (direset Staf Akademik) wajib diganti sebelum halaman lain dibuka.
   // Halaman verifikasi publik tetap bisa dibuka.
   if (user?.wajib_ganti_sandi && location.pathname !== '/verifikasi') {
-    return <GantiSandiAwalPage user={user} onLogout={logout} onSelesai={() => updateUser({ ...user, wajib_ganti_sandi: false })} />
+    return <GantiSandiAwalPage user={user} onLogout={logout} onSelesai={(tambahan) => updateUser({ ...user, ...tambahan, wajib_ganti_sandi: false })} />
   }
 
   return (

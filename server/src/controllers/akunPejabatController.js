@@ -68,4 +68,16 @@ const resetSandi = async (req, res) => {
   }
 };
 
-module.exports = { daftar, tambah, ubah, status, resetSandi };
+// DELETE /api/dekan/akun/:id  (hanya akun staf/pejabat tanpa jejak)
+const hapus = async (req, res) => {
+  try {
+    const id = idDariParam(req);
+    if (!id) return sendError(res, 'Akun tidak ditemukan', 404);
+    const hasil = await layanan.hapusAkunPejabat({ id, aktor: aktorDari(req), ipAddress: req.ip });
+    return sendSuccess(res, 'Akun dihapus', hasil);
+  } catch (error) {
+    return tanganiGalat(res, error, 'Hapus Akun Pejabat');
+  }
+};
+
+module.exports = { daftar, tambah, ubah, status, resetSandi, hapus };

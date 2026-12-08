@@ -824,12 +824,6 @@ img.staff-profile-avatar { display: block; object-fit: cover; }
 .staff-akun-impor-tombol { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 .staff-akun-impor > .staff-panel-heading { align-items: center; margin-bottom: 0; }
 .staff-akun-impor > .staff-akun-impor-form { margin-top: 14px; }
-/* Panel Tambah Mahasiswa: isi mengembang dan menyusut (grid 0fr -> 1fr), tanpa mengukur tinggi lewat skrip. */
-.staff-akun-lipat { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .3s ease, opacity .25s ease; }
-.staff-akun-lipat[data-terbuka="true"] { grid-template-rows: 1fr; opacity: 1; }
-.staff-akun-lipat-isi { min-height: 0; overflow: hidden; }
-.staff-akun-lipat-isi > form { margin-top: 14px; padding-top: 14px; border-top: 1px solid #e8eef2; }
-@media (prefers-reduced-motion: reduce) { .staff-akun-lipat { transition: none; } }
 .staff-akun-filter { margin: 14px 0; }
 .staff-pagination > div { align-items: center; }
 .staff-akun-tombol { flex-wrap: wrap; gap: 6px; }
@@ -947,3 +941,18 @@ img.staff-profile-avatar { display: block; object-fit: cover; }
   .staff-template-variabel-daftar { max-height: 320px; }
   .staff-template-pratinjau .pimpinan-pdf { height: 70vh; }
 }
+
+/* Jendela mengambang Tambah Mahasiswa dan Ubah Data Mahasiswa (ManajemenAkunPage.jsx) */
+.staff-akun-jendela { width: min(100%, 760px); }
+.staff-akun-jendela header p { margin: 4px 0 0; color: #64727e; font-size: 9px; }
+.staff-akun-jendela form { gap: 12px; }
+.staff-akun-jendela .staff-akun-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
+.staff-akun-jendela form label.staff-profile-input { margin-top: 0; }
+.staff-akun-jendela .staff-akun-catatan { margin: 2px 0 0; }
+@media (max-width: 620px) {
+  .staff-akun-jendela .staff-akun-form-grid { grid-template-columns: 1fr; }
+}
+
+/* Penanda kata sandi awal/sementara belum diganti (migrasi 013). */
+.staff-akun-sandi-awal { color: #8a6312; }
+.staff-akun-sandi-awal.kedaluwarsa { color: #b3261e; font-weight: 600; }

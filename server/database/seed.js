@@ -1,7 +1,7 @@
 // Seed data awal untuk pengembangan dan pengujian: 8 jenis layanan, syaratnya, satu template per
 // layanan, penanda tangan uji, dan akun uji untuk 6 peran. Jalankan dari folder server: npm run seed
 //
-// - Semua data akun PALSU (nama, NIM/NIP, email @contoh.test). Jangan ganti dengan data asli mahasiswa.
+// - Semua data akun PALSU (nama, NIM/NIP, email). Jangan ganti dengan data asli mahasiswa.
 // - Kata sandi akun uji diambil dari SEED_PASSWORD di server/.env, tidak pernah ditulis di repo.
 // - Aman dijalankan berulang: data yang sudah ada tidak ditimpa (termasuk template yang sudah disunting
 //   staf dan kata sandi akun). Tidak ada baris yang dihapus.
@@ -11,6 +11,7 @@ const bcrypt = require('bcryptjs');
 const db = require('../src/config/db');
 const { KEPALA_SURAT, KAKI_SURAT } = require('../src/utils/templateSurat');
 const { TEMPLATE_RESMI } = require('./templateResmi');
+const { masalahIdentitasAkun } = require('../src/utils/identitasAkun');
 
 const TIPE_FILE = 'pdf,jpg,png';
 
@@ -133,21 +134,24 @@ const PENUNJUKAN_TTD = {
   'UNDUR-DIRI': ['wadek1', 'a.n. Dekan'],
 };
 
-// Akun uji (palsu). NIP berawalan 99 agar tidak sama dengan nomor asli.
-// NIM mengikuti struktur NIM FTI (utils/nim.js: tahun masuk, 1 = S1, 15 = FTI) dengan nomor urut 99xxx yang palsu;
-// angkatan harus sama dengan dua digit pertama NIM.
+// Akun uji (palsu), mengikuti aturan identitas akun (utils/identitasAkun.js, keputusan pengguna 8 Desember 2026):
+// NIM S1 FTI (digit 3-5 "115", digit 6 = prodi) dengan nomor urut 9xxx, email NIM_nama@student.unand.ac.id,
+// dan email staf/pejabat @it.unand.ac.id. NIP berawalan 99 agar tidak sama dengan nomor asli.
+// PERHATIAN: alamat ini berada di domain Unand sungguhan. Jangan pernah mengirim email sungguhan ke akun uji;
+// fitur email harus memakai kotak surat uji (misalnya Ethereal) selama pengembangan.
+// Angkatan harus sama dengan dua digit pertama NIM.
 const AKUN = [
-  { identifier: '2311599001', nama: 'Mahasiswa Uji Satu', email: 'mahasiswa1@contoh.test', role: 'mahasiswa', prodi: 'Sistem Informasi', jenjang: 'S1', angkatan: 2023, no_hp: '080000000001', is_active: 1 },
-  { identifier: '2611599002', nama: 'Mahasiswa Uji Dua', email: 'mahasiswa2@contoh.test', role: 'mahasiswa', prodi: 'Teknik Komputer', jenjang: 'S1', angkatan: 2026, no_hp: '080000000002', is_active: 1 },
-  { identifier: '2211599003', nama: 'Mahasiswa Uji Nonaktif', email: 'mahasiswa3@contoh.test', role: 'mahasiswa', prodi: 'Informatika', jenjang: 'S1', angkatan: 2022, no_hp: '080000000003', is_active: 0 },
+  { identifier: '2311529001', nama: 'Mahasiswa Uji Satu', email: '2311529001_mahasiswauji@student.unand.ac.id', role: 'mahasiswa', prodi: 'Sistem Informasi', jenjang: 'S1', angkatan: 2023, no_hp: '080000000001', is_active: 1 },
+  { identifier: '2611519002', nama: 'Mahasiswa Uji Dua', email: '2611519002_mahasiswauji@student.unand.ac.id', role: 'mahasiswa', prodi: 'Teknik Komputer', jenjang: 'S1', angkatan: 2026, no_hp: '080000000002', is_active: 1 },
+  { identifier: '2211539003', nama: 'Mahasiswa Uji Nonaktif', email: '2211539003_mahasiswauji@student.unand.ac.id', role: 'mahasiswa', prodi: 'Informatika', jenjang: 'S1', angkatan: 2022, no_hp: '080000000003', is_active: 0 },
   // Angkatan 2018 sudah melewati 14 semester: login ditolak sampai staf memberi perpanjangan (migrasi 007).
-  { identifier: '1811599004', nama: 'Mahasiswa Uji Lewat Masa Studi', email: 'mahasiswa4@contoh.test', role: 'mahasiswa', prodi: 'Sistem Informasi', jenjang: 'S1', angkatan: 2018, no_hp: '080000000004', is_active: 1 },
-  { identifier: '990000000000000001', nama: 'Staf Akademik Uji', email: 'staf@contoh.test', role: 'staf', is_active: 1 },
-  { identifier: '990000000000000005', nama: 'Staf Akademik Uji Pintasan', email: 'staf-pintasan@contoh.test', role: 'staf', is_active: 1 },
-  { identifier: '990000000000000006', nama: 'Kepala Seksi Umum dan Akademik Uji', email: 'kasi@contoh.test', role: 'kasi', is_active: 1 },
-  { identifier: '990000000000000002', nama: 'Kepala Kantor Uji', email: 'kakor@contoh.test', role: 'kakor', is_active: 1 },
-  { identifier: '990000000000000003', nama: 'Wakil Dekan 1 Uji', email: 'wadek1@contoh.test', role: 'wadek1', is_active: 1 },
-  { identifier: '990000000000000004', nama: 'Dekan Uji', email: 'dekan@contoh.test', role: 'dekan', is_active: 1 },
+  { identifier: '1811529004', nama: 'Mahasiswa Uji Lewat Masa Studi', email: '1811529004_mahasiswauji@student.unand.ac.id', role: 'mahasiswa', prodi: 'Sistem Informasi', jenjang: 'S1', angkatan: 2018, no_hp: '080000000004', is_active: 1 },
+  { identifier: '990000000000000011', nama: 'Staf Akademik Uji', email: 'staf.uji@it.unand.ac.id', role: 'staf', is_active: 1 },
+  { identifier: '990000000000000015', nama: 'Staf Akademik Uji Pintasan', email: 'staf.pintasan.uji@it.unand.ac.id', role: 'staf', is_active: 1 },
+  { identifier: '990000000000000016', nama: 'Kepala Seksi Umum dan Akademik Uji', email: 'kasi.uji@it.unand.ac.id', role: 'kasi', is_active: 1 },
+  { identifier: '990000000000000012', nama: 'Kepala Kantor Uji', email: 'kakor.uji@it.unand.ac.id', role: 'kakor', is_active: 1 },
+  { identifier: '990000000000000013', nama: 'Wakil Dekan 1 Uji', email: 'wadek1.uji@it.unand.ac.id', role: 'wadek1', is_active: 1 },
+  { identifier: '990000000000000014', nama: 'Dekan Uji', email: 'dekan.uji@it.unand.ac.id', role: 'dekan', is_active: 1 },
 ];
 
 // Seed butuh kolom dari migrasi 002 sampai 005 dan 009; beri pesan jelas bila belum dijalankan.
@@ -249,6 +253,11 @@ const seedPenandaTangan = async (conn) => {
 };
 
 const seedAkun = async (conn, kataSandi) => {
+  // Akun uji ikut aturan identitas akun yang sama dengan pintu lain.
+  for (const akun of AKUN) {
+    const [masalah] = masalahIdentitasAkun(akun);
+    if (masalah) throw new Error(`Akun uji ${akun.email} melanggar aturan identitas: ${masalah.pesan}`);
+  }
   const hash = await bcrypt.hash(kataSandi, 10);
   let akunBaru = 0;
   for (const akun of AKUN) {

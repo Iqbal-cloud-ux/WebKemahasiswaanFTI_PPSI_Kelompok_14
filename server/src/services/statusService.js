@@ -1,9 +1,11 @@
 // Satu-satunya tempat yang boleh mengubah pengajuan.status (AGENTS.md aturan 2, docs/alur-status.md).
-// Setiap perpindahan: ubah status, tulis riwayat_status, kirim notifikasi ke mahasiswa, tulis log.
+// Setiap perpindahan: ubah status, tulis riwayat_status, kirim notifikasi ke mahasiswa, tulis log, dan untuk
+// Selesai/Perlu Perbaikan/Ditolak antrekan email notifikasi (services/emailService.js, migrasi 014).
 // Fungsi di sini menerima koneksi transaksi (conn) dari pemanggil agar semuanya ikut satu transaksi
 // bersama perubahan lain (misalnya simpan berkas atau terbitkan surat). Lihat utils/transaksi.js.
 const { GalatAplikasi } = require('../utils/galat');
 const { LogAktivitas } = require('../models/logModel');
+const { antrekanEmail } = require('./emailService');
 const { STATUS_TUNGGU, PERAN_DARI_STATUS, PERAN_PENANDATANGAN, RANTAI_LAMA } = require('../utils/rantaiPersetujuan');
 
 // Perpindahan sebelum draf diteruskan ke pejabat: sama untuk semua surat.
@@ -96,6 +98,8 @@ const tulisRiwayatDanNotifikasi = async (conn, { pengajuan, dari, ke, aktorId, c
     [pengajuan.mahasiswa_id, pengajuan.id, `Pengajuan ${pengajuan.no_referensi}: ${LABEL_STATUS[ke] || ke}`,
       pesanNotifikasi(dari, ke, catatan)]
   );
+  // Email ke email_notifikasi mahasiswa untuk Selesai, Perlu Perbaikan, Ditolak (dikirim setelah transaksi tersimpan).
+  await antrekanEmail(conn, { pengajuanId: pengajuan.id, userId: pengajuan.mahasiswa_id, statusBaru: ke });
   await LogAktivitas.create({
     userId: aktorId,
     action: 'ubah_status',

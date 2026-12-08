@@ -24,12 +24,12 @@ require.cache[logPath] = {
 };
 const bcrypt = require('bcryptjs');
 const {
-  daftarAkunPejabat, tambahAkunPejabat, ubahAkunPejabat, aturStatusAkunPejabat, resetSandiAkunPejabat,
+  daftarAkunPejabat, tambahAkunPejabat, ubahAkunPejabat, aturStatusAkunPejabat, resetSandiAkunPejabat, hapusAkunPejabat,
 } = require('../src/services/akunPejabatService');
 
 const DEKAN = { id: 1, role: 'dekan' };
 const KAKOR = { id: 9, identifier: '990000000000000002', nama: 'Kepala Kantor Uji', email: 'kakor@contoh.test', role: 'kakor', no_hp: null, is_active: 1, wajib_ganti_sandi: 0 };
-const ISIAN = { identifier: '199001012020121009', nama: 'Kepala Kantor Baru', email: 'Kakor.Baru@contoh.test', no_hp: '' };
+const ISIAN = { identifier: '199001012020121009', nama: 'Kepala Kantor Baru', email: 'Kakor.Baru@IT.unand.ac.id', no_hp: '' };
 
 const mulai = (fn) => { kueri.length = 0; log.length = 0; jawab = fn; };
 
@@ -64,7 +64,7 @@ test('tambah akun pejabat: kata sandi sementara di-hash, wajib ganti, tanpa sand
   const hasil = await tambahAkunPejabat({ data: { ...ISIAN, role: 'kakor' }, aktor: DEKAN });
   const insert = kueri.find((k) => k.sql.startsWith('INSERT INTO users'));
   assert.equal(insert.parameter[4], 'kakor');
-  assert.equal(insert.parameter[2], 'kakor.baru@contoh.test');
+  assert.equal(insert.parameter[2], 'kakor.baru@it.unand.ac.id');
   assert.match(insert.sql, /1, 1\)/);
   assert.ok(await bcrypt.compare(hasil.kata_sandi_sementara, insert.parameter[3]));
   assert.match(hasil.peringatan, /2 akun Kepala Kantor aktif/);
@@ -137,7 +137,62 @@ test('reset sandi pejabat mencabut sesi dan wajib ganti sandi', async () => {
   mulai(async (sql) => (sql.includes('FOR UPDATE') ? [[{ ...KAKOR }]] : [{ affectedRows: 1 }]));
   const hasil = await resetSandiAkunPejabat({ id: 9, aktor: DEKAN });
   const update = kueri.find((k) => k.sql.startsWith('UPDATE users'));
-  assert.match(update.sql, /wajib_ganti_sandi = 1, versi_token = versi_token \+ 1/);
+  assert.match(update.sql, /wajib_ganti_sandi = 1, sandi_awal_kedaluwarsa = NULL, versi_token = versi_token \+ 1/);
   assert.ok(await bcrypt.compare(hasil.kata_sandi_sementara, update.parameter[0]));
   assert.ok(!log[0].description.includes(hasil.kata_sandi_sementara));
+});
+
+test('email pejabat dan staf wajib email resmi Unand, baik saat tambah maupun ubah', async () => {
+  mulai(async (sql) => (sql.includes('FOR UPDATE') ? [[{ ...KAKOR }]] : [[]]));
+  for (const email of ['kakor.contoh@gmail.com', 'kakor.contoh@evilunand.ac.id', 'kakor.contoh@student.unand.ac.id']) {
+    await assert.rejects(tambahAkunPejabat({ data: { ...ISIAN, email, role: 'kakor' }, aktor: DEKAN }), { status: 400, message: /email resmi Unand/ }, email);
+    await assert.rejects(ubahAkunPejabat({ id: 9, data: { ...ISIAN, email }, aktor: DEKAN }), { status: 400, message: /email resmi Unand/ }, email);
+  }
+  assert.equal(kueri.length, 0);
+});
+
+test('hapus akun tanpa jejak berhasil dan dicatat; akun dengan jejak ditolak tanpa DELETE', async () => {
+  mulai(async (sql) => {
+    if (sql.includes('FROM users WHERE id = ?')) return [[{ ...KAKOR }]];
+    if (sql.includes('AS persetujuan')) return [[{ persetujuan: 0, riwayat: 0, log: 0 }]];
+    if (sql.includes('COUNT(*) AS jumlah')) return [[{ jumlah: 1 }]];
+    return [{ affectedRows: 1 }];
+  });
+  const hasil = await hapusAkunPejabat({ id: 9, aktor: DEKAN });
+  assert.equal(hasil.akun.id, 9);
+  assert.ok(kueri.some((k) => k.sql.startsWith('DELETE FROM users')));
+  assert.equal(log[0].action, 'hapus_akun_pejabat');
+
+  mulai(async (sql) => {
+    if (sql.includes('FROM users WHERE id = ?')) return [[{ ...KAKOR }]];
+    if (sql.includes('AS persetujuan')) return [[{ persetujuan: 2, riwayat: 0, log: 5 }]];
+    return [{ affectedRows: 1 }];
+  });
+  await assert.rejects(hapusAkunPejabat({ id: 9, aktor: DEKAN }), { status: 409, message: /2 paraf\/persetujuan surat, 5 catatan log/ });
+  assert.ok(!kueri.some((k) => k.sql.startsWith('DELETE')));
+  assert.equal(log.length, 0);
+});
+
+test('hapus ditolak untuk akun Dekan, mahasiswa, peran lain, dan akun aktif terakhir dengan surat menunggu', async () => {
+  await assert.rejects(hapusAkunPejabat({ id: 9, aktor: { id: 2, role: 'staf' } }), { status: 403 });
+  for (const role of ['dekan', 'mahasiswa']) {
+    mulai(async (sql) => (sql.includes('FROM users WHERE id = ?') ? [[{ ...KAKOR, role }]] : [[]]));
+    await assert.rejects(hapusAkunPejabat({ id: 9, aktor: DEKAN }), { status: 403 });
+  }
+  mulai(async (sql) => {
+    if (sql.includes('FROM users WHERE id = ?')) return [[{ ...KAKOR }]];
+    if (sql.includes('AS persetujuan')) return [[{ persetujuan: 0, riwayat: 0, log: 0 }]];
+    if (sql.includes('COUNT(*) AS jumlah')) return [[{ jumlah: 0 }]];
+    if (sql.includes('FROM pengajuan')) return [[{ menunggu: 1 }]];
+    return [{ affectedRows: 1 }];
+  });
+  await assert.rejects(hapusAkunPejabat({ id: 9, aktor: DEKAN }), { status: 409, message: /akun aktif terakhir/ });
+  assert.ok(!kueri.some((k) => k.sql.startsWith('DELETE')));
+});
+
+test('daftar menaruh akun aktif di atas dan menandai akun yang boleh dihapus', async () => {
+  mulai(async () => [[{ ...KAKOR, punya_jejak: 0 }, { ...KAKOR, id: 10, punya_jejak: 1 }, { id: 1, role: 'dekan', nama: 'Dekan', is_active: 1, punya_jejak: 0 }]]);
+  const hasil = await daftarAkunPejabat(DEKAN);
+  assert.match(kueri[0].sql, /ORDER BY is_active DESC/);
+  assert.deepEqual(hasil.akun.map((a) => a.bisa_dihapus), [true, false, false]);
 });
