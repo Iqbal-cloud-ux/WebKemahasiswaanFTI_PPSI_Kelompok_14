@@ -11,9 +11,12 @@ const NAVIGATION = [
   { label: 'Manajemen Akun', icon: Users },
 ]
 
-export function StaffLayout({ staffName, initials, photoUrl, activePage, sidebarOpen, setSidebarOpen, onOpenPage, onLogout, children }) {
+// tugas = { periksa, draf } dari data pengajuan sungguhan (StafPortal), atau null selama belum dimuat.
+export function StaffLayout({ staffName, initials, photoUrl, activePage, sidebarOpen, setSidebarOpen, onOpenPage, onLogout, tugas, children }) {
   const [profileOpen, setProfileOpen] = useState(false)
   const [notificationsOpen, setNotificationsOpen] = useState(false)
+  const totalTugas = tugas ? tugas.periksa + tugas.draf : 0
+  const bukaTugas = (label, filter) => { setNotificationsOpen(false); onOpenPage(label, filter) }
 
   return (
     <main className={`staff-dashboard-page${activePage === 'Rekapitulasi & Laporan' ? ' staff-report-print-page' : ''}`}>
@@ -45,8 +48,17 @@ export function StaffLayout({ staffName, initials, photoUrl, activePage, sidebar
           <div className="staff-topbar-title"><strong>{staffName}</strong><span>Staf Akademik</span></div>
           <div className="staff-topbar-actions">
             <div className="staff-popover-anchor">
-              <button type="button" className={`staff-icon-button${notificationsOpen ? ' active' : ''}`} onClick={() => { setNotificationsOpen((open) => !open); setProfileOpen(false) }} aria-label="Notifikasi"><Bell size={17} /><i /></button>
-              {notificationsOpen && <div className="staff-popover staff-notification-popover"><strong>Notifikasi terbaru</strong><p>3 pengajuan baru menunggu pemeriksaan.</p><span>Terakhir diperbarui beberapa menit lalu</span></div>}
+              <button type="button" className={`staff-icon-button${notificationsOpen ? ' active' : ''}`} onClick={() => { setNotificationsOpen((open) => !open); setProfileOpen(false) }} aria-label={totalTugas ? `Notifikasi: ${totalTugas} tugas menunggu` : 'Notifikasi'} aria-expanded={notificationsOpen}><Bell size={17} />{totalTugas > 0 && <i />}</button>
+              {notificationsOpen && (
+                <div className="staff-popover staff-notification-popover">
+                  <strong>Tugas menunggu</strong>
+                  {!tugas && <p>Memuat data pengajuan...</p>}
+                  {tugas && totalTugas === 0 && <p>Tidak ada pengajuan yang menunggu tindakan Anda.</p>}
+                  {tugas?.periksa > 0 && <button type="button" className="staff-notification-item" onClick={() => bukaTugas('Daftar Pengajuan', { tab: 'Perlu Diverifikasi' })}>{tugas.periksa} pengajuan menunggu pemeriksaan berkas</button>}
+                  {tugas?.draf > 0 && <button type="button" className="staff-notification-item" onClick={() => bukaTugas('Draf Surat')}>{tugas.draf} pengajuan perlu disusun atau direvisi drafnya</button>}
+                  <span>Diperbarui otomatis setiap menit</span>
+                </div>
+              )}
             </div>
             <div className="staff-popover-anchor">
               <button type="button" className="staff-profile-button" onClick={() => { setProfileOpen((open) => !open); setNotificationsOpen(false) }} aria-expanded={profileOpen}>

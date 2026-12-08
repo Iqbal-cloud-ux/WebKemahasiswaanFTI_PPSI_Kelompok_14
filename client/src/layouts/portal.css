@@ -120,3 +120,10 @@ img.staff-avatar { display: block; object-fit: cover; }
 @media (prefers-reduced-motion: reduce) {
   .dialog-konfirmasi-latar, .dialog-konfirmasi { animation: none; }
 }
+
+/* Lonceng tugas Staf Akademik: tiap baris membuka halaman terkait. */
+.staff-notification-item { display: block; width: 100%; margin-top: 7px; padding: 8px 10px; border: 1px solid #e3eaee; border-radius: 6px; background: #f7fafb; color: #1f2d3a; font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
+.staff-notification-item:hover, .staff-notification-item:focus-visible { border-color: #9cc3d6; background: #eef6fa; }
+
+/* Angka antrean di menu sidebar pejabat (hooks/useJumlahAntrean.js). */
+.staff-side-badge { margin-left: auto; min-width: 20px; padding: 1px 6px; border-radius: 99px; background: #d94d4d; color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }

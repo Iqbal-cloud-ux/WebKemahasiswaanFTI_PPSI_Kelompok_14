@@ -2,6 +2,7 @@ const ExcelJS = require('exceljs');
 const db = require('../config/db');
 const { LogAktivitas } = require('../models/logModel');
 const { GalatAplikasi } = require('../utils/galat');
+const { PROGRAM_STUDI } = require('../utils/nim');
 
 const STATUS_FILTER = new Set(['Selesai', 'Diproses', 'Ditolak']);
 const POLA_TANGGAL = /^\d{4}-\d{2}-\d{2}$/;
@@ -22,7 +23,7 @@ const tanggalValid = (tanggal, nama) => {
   return tanggal;
 };
 
-const validasiFilter = ({ mulai, sampai, jenisLayananId, status } = {}) => {
+const validasiFilter = ({ mulai, sampai, jenisLayananId, status, prodi } = {}) => {
   const tanggalMulai = tanggalValid(mulai, 'Tanggal mulai');
   const tanggalSampai = tanggalValid(sampai, 'Tanggal akhir');
   if (tanggalMulai && tanggalSampai && tanggalMulai > tanggalSampai) {
@@ -45,7 +46,16 @@ const validasiFilter = ({ mulai, sampai, jenisLayananId, status } = {}) => {
     statusFilter = status;
   }
 
-  return { mulai: tanggalMulai, sampai: tanggalSampai, jenisLayananId: idLayanan, status: statusFilter };
+  // Program studi pemohon (A3 UC-11: laporan per program studi), dari users.prodi.
+  let prodiFilter = null;
+  if (prodi !== undefined && prodi !== null && prodi !== '') {
+    if (typeof prodi !== 'string' || !PROGRAM_STUDI.includes(prodi)) {
+      throw new GalatAplikasi('Program studi tidak valid', 400);
+    }
+    prodiFilter = prodi;
+  }
+
+  return { mulai: tanggalMulai, sampai: tanggalSampai, jenisLayananId: idLayanan, status: statusFilter, prodi: prodiFilter };
 };
 
 const kondisiStatus = (status, alias = 'p') => {
@@ -69,6 +79,10 @@ const bangunFilterSql = (filter, alias = 'p') => {
   if (filter.jenisLayananId) {
     kondisi.push(`${alias}.jenis_layanan_id = ?`);
     parameter.push(filter.jenisLayananId);
+  }
+  if (filter.prodi) {
+    kondisi.push(`${alias}.mahasiswa_id IN (SELECT u.id FROM users u WHERE u.prodi = ?)`);
+    parameter.push(filter.prodi);
   }
   const status = kondisiStatus(filter.status, alias);
   if (status) kondisi.push(status);
@@ -168,6 +182,7 @@ const susunLaporan = async (input, aktor) => {
     ['Rekapitulasi dan Laporan'],
     ['Rentang tanggal', `${data.filter.mulai || 'Semua tanggal'} – ${data.filter.sampai || 'Semua tanggal'}`],
     ['Jenis layanan', namaLayanan],
+    ['Program studi', data.filter.prodi || 'Semua program studi'],
     ['Status', data.filter.status || 'Semua status'],
     [],
     ['Ringkasan', 'Jumlah'],

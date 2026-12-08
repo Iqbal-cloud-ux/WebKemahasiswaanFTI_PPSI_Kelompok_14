@@ -7,6 +7,8 @@ import { TidakDitemukanPage } from '../galat/TidakDitemukanPage.jsx'
 import { LogAktivitasPage } from './LogAktivitasPage.jsx'
 import { ProfilStafPage } from '../staf/ProfilStafPage.jsx'
 import { ROLE_ROUTES, normalizeRole } from '../../utils/roles.js'
+import { antreanDekanRequest } from '../../services/api.js'
+import { useJumlahAntrean } from '../../hooks/useJumlahAntrean.js'
 import { AntreanKeputusanPage } from './AntreanKeputusanPage.jsx'
 import { BerandaDekanPage } from './BerandaDekanPage.jsx'
 import { DetailKeputusanPage } from './DetailKeputusanPage.jsx'
@@ -41,6 +43,7 @@ export function DekanPortal({ user, onUpdateUser, onLogout }) {
   const nama = user.nama || 'Dekan'
   const sisa = location.pathname.replace(base, '').replace(/\/+$/, '')
   const activePage = halamanAktif(sisa)
+  const jumlahAntrean = useJumlahAntrean(antreanDekanRequest, location.pathname)
   const initials = nama.split(/\s+/).slice(0, 2).map((part) => part.charAt(0)).join('').toUpperCase()
 
   const openPage = (kunci) => {
@@ -54,6 +57,7 @@ export function DekanPortal({ user, onUpdateUser, onLogout }) {
       peranLabel="Dekan"
       photoUrl={user.foto_profil}
       navigasi={NAVIGASI}
+      jumlah={{ antrean: jumlahAntrean }}
       activePage={activePage}
       sidebarOpen={sidebarOpen}
       setSidebarOpen={setSidebarOpen}

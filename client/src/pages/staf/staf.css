@@ -371,7 +371,7 @@
 .staff-report-state { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 100px; padding: 20px; color: #526170; font-size: 12px; }
 .staff-report-state-error { color: #a52e32; }
 .staff-report-state button { min-height: 32px; padding: 0 12px; border: 1px solid #126d3a; border-radius: 4px; color: #126d3a; background: #fff; font-size: 11px; font-weight: 600; cursor: pointer; }
-.staff-report-filters { display: grid; grid-template-columns: minmax(190px, 1.45fr) minmax(145px, 1.2fr) minmax(130px, 1.15fr) minmax(110px, .9fr) 72px; align-items: stretch; gap: 10px; margin-bottom: 13px; }
+.staff-report-filters { display: grid; grid-template-columns: minmax(190px, 1.45fr) minmax(145px, 1.2fr) minmax(130px, 1.1fr) minmax(120px, 1fr) minmax(110px, .9fr) 72px; align-items: stretch; gap: 10px; margin-bottom: 13px; }
 .staff-report-filter-card { min-width: 0; display: grid; align-content: start; gap: 7px; padding: 9px 10px; border: 1px solid #e3eaed; border-radius: 6px; color: #344252; background: #fff; font-size: 8px; font-weight: 600; }
 .staff-report-filter-card select { width: 100%; min-width: 0; height: 28px; padding: 0 7px; border: 1px solid #dfe7ec; border-radius: 4px; outline: 0; color: #64727e; background: #fff; font: inherit; font-size: 8px; }
 .staff-report-filter-card select:focus, .staff-report-date-range input:focus { border-color: #55a979; box-shadow: 0 0 0 2px #e6f5eb; }

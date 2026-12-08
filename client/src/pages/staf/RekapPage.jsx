@@ -3,6 +3,7 @@ import { AlertCircle, CalendarDays, CheckCircle2, Clock3, Download, FileText, Li
 import { eksporRekapRequest, rekapRequest } from '../../services/api.js'
 import { useDataServer } from '../../hooks/useDataServer.js'
 import { usePesanOtomatis } from '../../hooks/usePesanOtomatis.js'
+import { PROGRAM_STUDI } from '../../utils/nim.js'
 
 const formatAngka = (nilai) => new Intl.NumberFormat('id-ID').format(nilai || 0)
 
@@ -31,6 +32,7 @@ export function RekapPage() {
   const [endDate, setEndDate] = useState('')
   const [serviceFilter, setServiceFilter] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
+  const [prodiFilter, setProdiFilter] = useState('')
   const [exportFormat, setExportFormat] = useState('excel')
   const [exporting, setExporting] = useState(false)
   const [notice, setNotice] = useState('')
@@ -42,7 +44,8 @@ export function RekapPage() {
     sampai: endDate,
     jenisLayananId: serviceFilter,
     status: statusFilter,
-  }), [startDate, endDate, serviceFilter, statusFilter])
+    prodi: prodiFilter,
+  }), [startDate, endDate, serviceFilter, statusFilter, prodiFilter])
   const [laporan, muatUlang] = useDataServer(request, null)
   const data = laporan.data
   const ringkasan = data?.ringkasan
@@ -67,12 +70,13 @@ export function RekapPage() {
   const terbanyak = serviceRows[0]?.total ? serviceRows[0] : null
   const periode = teksPeriode(startDate, endDate)
   const namaLayananDipilih = semuaLayanan.find((service) => String(service.id) === serviceFilter)?.nama_layanan
-  const filterAktif = Boolean(startDate || endDate || serviceFilter || statusFilter)
+  const filterAktif = Boolean(startDate || endDate || serviceFilter || statusFilter || prodiFilter)
   const resetFilter = () => {
     setStartDate('')
     setEndDate('')
     setServiceFilter('')
     setStatusFilter('')
+    setProdiFilter('')
   }
   const maxServiceCount = Math.max(1, ...serviceRows.map((service) => service.total))
   const trendRows = data?.tren || []
@@ -104,6 +108,7 @@ export function RekapPage() {
         sampai: endDate,
         jenisLayananId: serviceFilter,
         status: statusFilter,
+        prodi: prodiFilter,
       })
       if (!response.ok) {
         const hasil = await response.json().catch(() => null)
@@ -153,6 +158,13 @@ export function RekapPage() {
           <select id="staff-report-service" value={serviceFilter} onChange={(event) => setServiceFilter(event.target.value)}>
             <option value="">Semua layanan</option>
             {semuaLayanan.map((service) => <option value={service.id} key={service.id}>{service.nama_layanan}</option>)}
+          </select>
+        </label>
+        <label className="staff-report-filter-card" htmlFor="staff-report-prodi">
+          <span>Program Studi</span>
+          <select id="staff-report-prodi" value={prodiFilter} onChange={(event) => setProdiFilter(event.target.value)}>
+            <option value="">Semua program studi</option>
+            {PROGRAM_STUDI.map((prodi) => <option value={prodi} key={prodi}>{prodi}</option>)}
           </select>
         </label>
         <label className="staff-report-filter-card" htmlFor="staff-report-status">

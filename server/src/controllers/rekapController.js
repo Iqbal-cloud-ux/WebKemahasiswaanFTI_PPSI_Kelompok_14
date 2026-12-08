@@ -7,6 +7,7 @@ const bacaFilter = (query) => ({
   sampai: query.sampai,
   jenisLayananId: query.jenis_layanan_id,
   status: query.status,
+  prodi: query.prodi,
 });
 
 const ambilRekap = async (req, res) => {

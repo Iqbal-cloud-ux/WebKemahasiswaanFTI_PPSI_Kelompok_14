@@ -4,7 +4,8 @@ import { ChevronDown, LogOut, Menu, UserRound, X } from 'lucide-react'
 // Kerangka halaman pimpinan (Kepala Seksi Umum & Akademik, Kepala Kantor, Wakil Dekan I): sidebar kiri + bar atas.
 // Memakai gaya yang sama dengan portal staf (layouts/portal.css, pages/staf/staf.css).
 // navigasi = [{ kunci, label, icon }], activePage = kunci menu yang aktif.
-export function PimpinanLayout({ nama, peranLabel, photoUrl, navigasi, activePage, sidebarOpen, setSidebarOpen, onOpenPage, onLogout, children }) {
+// jumlah = { [kunci]: angka } untuk angka di menu (misalnya surat di antrean); 0 atau null tidak ditampilkan.
+export function PimpinanLayout({ nama, peranLabel, photoUrl, navigasi, activePage, sidebarOpen, setSidebarOpen, onOpenPage, onLogout, jumlah = {}, children }) {
   const [profileOpen, setProfileOpen] = useState(false)
   const initials = (nama || peranLabel).split(/\s+/).slice(0, 2).map((part) => part.charAt(0)).join('').toUpperCase()
 
@@ -22,6 +23,7 @@ export function PimpinanLayout({ nama, peranLabel, photoUrl, navigasi, activePag
           {navigasi.map(({ kunci, label, icon: Icon }) => (
             <button type="button" className={`staff-side-link${kunci === activePage ? ' active' : ''}`} key={kunci} onClick={() => onOpenPage(kunci)}>
               <Icon size={16} /><span>{label}</span>
+              {jumlah[kunci] > 0 && <b className="staff-side-badge" aria-label={`${jumlah[kunci]} menunggu`}>{jumlah[kunci]}</b>}
             </button>
           ))}
         </nav>

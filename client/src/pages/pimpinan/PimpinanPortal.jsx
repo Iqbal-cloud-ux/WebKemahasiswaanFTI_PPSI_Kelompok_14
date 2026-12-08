@@ -6,7 +6,8 @@ import { PimpinanLayout } from '../../layouts/PimpinanLayout.jsx'
 import { TidakDitemukanPage } from '../galat/TidakDitemukanPage.jsx'
 import { ProfilStafPage } from '../staf/ProfilStafPage.jsx'
 import { ROLE_LABELS, ROLE_ROUTES, normalizeRole } from '../../utils/roles.js'
-import { pengaturanTtePimpinanRequest, simpanPengaturanTtePimpinanRequest } from '../../services/api.js'
+import { antreanParafRequest, pengaturanTtePimpinanRequest, simpanPengaturanTtePimpinanRequest } from '../../services/api.js'
+import { useJumlahAntrean } from '../../hooks/useJumlahAntrean.js'
 import { PengaturanTtePage } from '../dekan/PengaturanTtePage.jsx'
 import { AntreanParafPage } from './AntreanParafPage.jsx'
 import { DetailPemeriksaanPage } from './DetailPemeriksaanPage.jsx'
@@ -41,6 +42,7 @@ export function PimpinanPortal({ user, onUpdateUser, onLogout }) {
 
   const sisa = location.pathname.replace(base, '').replace(/\/+$/, '')
   const activePage = halamanAktif(sisa)
+  const jumlahAntrean = useJumlahAntrean(antreanParafRequest, location.pathname)
 
   const openPage = (kunci) => {
     setSidebarOpen(false)
@@ -54,6 +56,7 @@ export function PimpinanPortal({ user, onUpdateUser, onLogout }) {
       peranLabel={peranLabel}
       photoUrl={user.foto_profil}
       navigasi={NAVIGASI}
+      jumlah={{ antrean: jumlahAntrean }}
       activePage={activePage}
       sidebarOpen={sidebarOpen}
       setSidebarOpen={setSidebarOpen}

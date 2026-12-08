@@ -45,6 +45,18 @@ export function StafPortal({ user, onUpdateUser, onLogout }) {
   const [selectedSubmission, setSelectedSubmission] = useState(null)
   // Seluruh pengajuan dari server; dimuat ulang setelah staf mengambil keputusan pemeriksaan.
   const [pengajuan, muatPengajuan] = useDataServer(daftarSemuaPengajuanRequest)
+  // Muat ulang tiap menit agar lonceng tugas dan daftar mengikuti pengajuan baru.
+  useEffect(() => {
+    const pewaktu = window.setInterval(muatPengajuan, 60 * 1000)
+    return () => window.clearInterval(pewaktu)
+  }, [muatPengajuan])
+  // Jumlah tugas untuk lonceng: berkas menunggu diperiksa dan draf yang perlu disusun/direvisi.
+  const tugas = pengajuan.status === 'siap'
+    ? {
+        periksa: pengajuan.data.filter((item) => item.status === 'diajukan').length,
+        draf: pengajuan.data.filter((item) => item.status === 'diverifikasi').length,
+      }
+    : null
 
   useEffect(() => {
     let active = true
@@ -102,6 +114,7 @@ export function StafPortal({ user, onUpdateUser, onLogout }) {
       setSidebarOpen={setSidebarOpen}
       onOpenPage={openPage}
       onLogout={onLogout}
+      tugas={tugas}
     >
       {access.status === 'checking' && <div className="staff-access-message" role="status"><span className="staff-spinner" /> Memeriksa hak akses...</div>}
       {access.status === 'denied' && (

@@ -224,12 +224,13 @@ export const daftarArsipSuratRequest = () => fetch('/api/surat/arsip', { headers
 export const qrSuratTerbitRequest = (pengajuanId) => fetch(`/api/surat/arsip/${encodeURIComponent(pengajuanId)}/qr`, { headers: authHeader() })
 
 // Staf: laporan agregat dan ekspor Excel (.xlsx) atau CSV.
-const parameterRekap = ({ mulai, sampai, jenisLayananId, status } = {}) => {
+const parameterRekap = ({ mulai, sampai, jenisLayananId, status, prodi } = {}) => {
   const params = new URLSearchParams()
   if (mulai) params.set('mulai', mulai)
   if (sampai) params.set('sampai', sampai)
   if (jenisLayananId) params.set('jenis_layanan_id', jenisLayananId)
   if (status) params.set('status', status)
+  if (prodi) params.set('prodi', prodi)
   return params.toString()
 }
 

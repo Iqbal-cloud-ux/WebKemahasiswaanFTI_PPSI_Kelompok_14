@@ -160,3 +160,19 @@ test('ekspor Excel (.xlsx) berisi laporan yang sama, rumus disimpan sebagai teks
   assert.equal(log[0].description, 'Mengekspor laporan rekapitulasi Excel untuk semua_semua');
   await assert.rejects(eksporExcel({}, { id: 2, role: 'mahasiswa' }, '127.0.0.1'), { status: 403 });
 });
+
+test('filter program studi: hanya pengajuan mahasiswa prodi itu, nilai di luar daftar ditolak', async () => {
+  const panggilan = [];
+  siapkanQueryLaporan(panggilan);
+  const hasil = await ambilRekap({ prodi: 'Sistem Informasi' }, { id: 7, role: 'staf' });
+  assert.equal(hasil.filter.prodi, 'Sistem Informasi');
+  for (const { sql, params } of panggilan) {
+    assert.match(sql, /mahasiswa_id IN \(SELECT u\.id FROM users u WHERE u\.prodi = \?\)/);
+    assert.ok(params.includes('Sistem Informasi'));
+  }
+  await assert.rejects(ambilRekap({ prodi: "Sistem Informasi' OR 1=1 --" }, { id: 7, role: 'staf' }), { status: 400, message: /Program studi tidak valid/ });
+
+  siapkanQueryLaporan([]);
+  const isi = (await eksporCsv({ prodi: 'Informatika' }, { id: 7, role: 'staf' }, '127.0.0.1')).buffer.toString('utf8');
+  assert.match(isi, /"Program studi","Informatika"/);
+});
