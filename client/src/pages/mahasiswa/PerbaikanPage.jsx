@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { AlertCircle, CheckCircle2, ChevronRight, Upload } from 'lucide-react'
+import { ProgresUnggah } from '../../components/ProgresUnggah.jsx'
 import { ajukanUlangRequest, bacaHasil, detailPengajuanRequest } from '../../services/api.js'
 import { acceptUntuk, periksaBerkas, ukuranTampil } from '../../utils/berkas.js'
 import { InputIsian } from '../../components/InputIsian.jsx'
@@ -17,6 +18,7 @@ export function PerbaikanPage({ onSelesai, onOpenHistory }) {
   const [fileErrors, setFileErrors] = useState({})
   const [dragOver, setDragOver] = useState(null)
   const [sending, setSending] = useState(false)
+  const [progres, setProgres] = useState(null)
   const [error, setError] = useState('')
   const [result, setResult] = useState(null)
   const [galatIsian, setGalatIsian] = useState({}) // nama isian -> pesan di bawah kolom
@@ -123,15 +125,17 @@ export function PerbaikanPage({ onSelesai, onOpenHistory }) {
     Object.entries(files).forEach(([syaratId, file]) => formData.append(`berkas_${syaratId}`, file))
 
     setSending(true)
+    setProgres(0)
     setError('')
     try {
-      const hasil = await bacaHasil(await ajukanUlangRequest(data.id, formData))
+      const hasil = await bacaHasil(await ajukanUlangRequest(data.id, formData, setProgres))
       setResult(hasil)
       onSelesai(hasil)
     } catch (galat) {
       setError(galat.message)
     } finally {
       setSending(false)
+      setProgres(null)
     }
   }
 
@@ -187,6 +191,7 @@ export function PerbaikanPage({ onSelesai, onOpenHistory }) {
       </section>
 
       {error && <div className="flow-error" role="alert"><AlertCircle size={15} />{error}</div>}
+      <ProgresUnggah persen={progres} />
       <div className="flow-actions">
         <button type="button" className="outline-button" disabled={sending} onClick={onOpenHistory}>Batal</button>
         <button type="button" className="primary-button" disabled={sending} onClick={submit}>{sending ? 'Mengirim...' : 'Ajukan Ulang'} {!sending && <ChevronRight size={15} />}</button>

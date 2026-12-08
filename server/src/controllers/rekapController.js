@@ -22,16 +22,23 @@ const ambilRekap = async (req, res) => {
   }
 };
 
+// format=xlsx (Excel) atau csv. PDF dibuat di client lewat cetak browser.
+const FORMAT_EKSPOR = {
+  csv: { fungsi: 'eksporCsv', tipe: 'text/csv; charset=utf-8' },
+  xlsx: { fungsi: 'eksporExcel', tipe: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' },
+};
+
 const eksporRekap = async (req, res) => {
-  if (req.query.format !== 'csv') return sendError(res, 'Format ekspor tidak didukung', 400);
+  const format = FORMAT_EKSPOR[req.query.format];
+  if (!format) return sendError(res, 'Format ekspor tidak didukung. Pilih Excel (.xlsx) atau CSV', 400);
   try {
-    const { buffer, namaFile } = await rekapService.eksporCsv(
+    const { buffer, namaFile } = await rekapService[format.fungsi](
       bacaFilter(req.query),
       { id: req.user.id, role: req.user.role },
       req.ip
     );
     res.set({
-      'Content-Type': 'text/csv; charset=utf-8',
+      'Content-Type': format.tipe,
       'Content-Length': buffer.length,
       'Content-Disposition': `attachment; filename="${namaFile}"`,
       'Cache-Control': 'private, no-store',

@@ -57,8 +57,30 @@ export const unduhFormulirRequest = (layananId, dataIsian, noHp) => fetch(`/api/
 // Layanan aktif beserta syarat dokumen (untuk mahasiswa juga berisi kelayakan tiap layanan).
 export const daftarLayananRequest = () => fetch('/api/layanan', { headers: authHeader() })
 
-// formData: jenis_layanan_id, keperluan, no_hp, berkas_<id syarat>. Content-Type diisi otomatis oleh peramban.
-export const kirimPengajuanRequest = (formData) => fetch('/api/pengajuan', { method: 'POST', headers: authHeader(), body: formData })
+// Kirim FormData berisi berkas sambil melaporkan progres unggah (KNF-05.c). fetch belum bisa melaporkan progres
+// unggah, jadi dipakai XMLHttpRequest. onProgres(persen 0-100) dipanggil selama berkas terkirim. Hasilnya Response
+// biasa, sehingga tetap dibaca dengan bacaHasil(). Content-Type multipart diisi otomatis oleh peramban.
+const kirimFormDenganProgres = (url, method, formData, onProgres) => new Promise((selesai, gagal) => {
+  const xhr = new XMLHttpRequest()
+  xhr.open(method, url)
+  Object.entries(authHeader()).forEach(([nama, nilai]) => xhr.setRequestHeader(nama, nilai))
+  if (onProgres) {
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable) onProgres(Math.min(100, Math.round((event.loaded / event.total) * 100)))
+    }
+    xhr.upload.onload = () => onProgres(100)
+  }
+  xhr.onload = () => selesai(new Response(xhr.status === 204 ? null : xhr.responseText, {
+    status: xhr.status,
+    headers: { 'Content-Type': xhr.getResponseHeader('Content-Type') || 'application/json' },
+  }))
+  xhr.onerror = () => gagal(new Error('Koneksi terputus saat mengunggah berkas. Periksa internet Anda lalu coba lagi.'))
+  xhr.onabort = xhr.onerror
+  xhr.send(formData)
+})
+
+// formData: jenis_layanan_id, keperluan, no_hp, berkas_<id syarat>.
+export const kirimPengajuanRequest = (formData, onProgres) => kirimFormDenganProgres('/api/pengajuan', 'POST', formData, onProgres)
 
 export const pengajuanSayaRequest = () => fetch('/api/pengajuan/saya', { headers: authHeader() })
 
@@ -94,7 +116,7 @@ export const daftarSemuaPengajuanRequest = () => fetch('/api/pengajuan', { heade
 export const periksaPengajuanRequest = (id, data) => kirimJson(`/api/pengajuan/${encodeURIComponent(id)}/pemeriksaan`, 'POST', data)
 
 // Mahasiswa: kirim perbaikan (formData berisi berkas_<id syarat> pengganti dan keperluan bila diubah).
-export const ajukanUlangRequest = (id, formData) => fetch(`/api/pengajuan/${encodeURIComponent(id)}/ajukan-ulang`, { method: 'PUT', headers: authHeader(), body: formData })
+export const ajukanUlangRequest = (id, formData, onProgres) => kirimFormDenganProgres(`/api/pengajuan/${encodeURIComponent(id)}/ajukan-ulang`, 'PUT', formData, onProgres)
 
 // Berkas persyaratan lewat endpoint yang memeriksa hak akses (bukan URL file langsung).
 export const ambilBerkasRequest = (id) => fetch(`/api/berkas/${encodeURIComponent(id)}`, { headers: authHeader() })
@@ -201,7 +223,7 @@ export const daftarArsipSuratRequest = () => fetch('/api/surat/arsip', { headers
 
 export const qrSuratTerbitRequest = (pengajuanId) => fetch(`/api/surat/arsip/${encodeURIComponent(pengajuanId)}/qr`, { headers: authHeader() })
 
-// Staf: laporan agregat dan ekspor CSV kompatibel Excel.
+// Staf: laporan agregat dan ekspor Excel (.xlsx) atau CSV.
 const parameterRekap = ({ mulai, sampai, jenisLayananId, status } = {}) => {
   const params = new URLSearchParams()
   if (mulai) params.set('mulai', mulai)
@@ -213,7 +235,8 @@ const parameterRekap = ({ mulai, sampai, jenisLayananId, status } = {}) => {
 
 export const rekapRequest = (filter) => fetch(`/api/rekap?${parameterRekap(filter)}`, { headers: authHeader() })
 
-export const eksporRekapCsvRequest = (filter) => fetch(`/api/rekap/ekspor?format=csv&${parameterRekap(filter)}`, { headers: authHeader() })
+// format: 'xlsx' (Excel) atau 'csv'.
+export const eksporRekapRequest = (format, filter) => fetch(`/api/rekap/ekspor?format=${format}&${parameterRekap(filter)}`, { headers: authHeader() })
 
 // Staf: perpindahan status pengajuan terbaru untuk "Aktivitas Terbaru" di Beranda Staf.
 export const aktivitasStafRequest = () => fetch('/api/pengajuan/aktivitas?jumlah=6', { headers: authHeader() })

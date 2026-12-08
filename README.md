@@ -175,7 +175,21 @@ npm run pulihkan -- cadangan-20261209-101500 --ya      # pulihkan sungguhan
 - `data.sql` juga bisa diimpor manual lewat phpMyAdmin.
 - **Cadangan memuat data pribadi mahasiswa dan hash kata sandi.** Folder `server/cadangan/` diabaikan Git; jangan
   di-commit, diunggah ke tempat umum, atau dibagikan. Simpan salinan di media terpisah (misalnya diska eksternal).
-- Masa simpan cadangan belum diputuskan `[BELUM FINAL]`; skrip tidak menghapus cadangan lama.
+- **Cadangan otomatis setiap hari:** isi `CADANGAN_JAM=02:00` di `server/.env`. Selama server menyala, cadangan
+  `...-harian` dibuat setiap hari pada jam itu; bila server mati pada jam itu, cadangan dibuat saat server menyala lagi.
+  Hanya 7 cadangan harian terakhir yang disimpan (ubah lewat `CADANGAN_SIMPAN`); cadangan manual dan
+  `...-sebelum-pulih` tidak pernah dihapus otomatis.
+
+---
+
+## Pemantauan ketersediaan (uptime)
+
+`GET /api/kesehatan` (tanpa login) menjawab `200` dengan `{ "status": "sehat", "database": "tersambung" }` bila server dan
+database berjalan, atau `503` bila database bermasalah. Isinya sengaja minimal (tanpa data pengguna atau konfigurasi).
+
+Untuk bukti KNF-02.b (ketersediaan minimal 90% per bulan), daftarkan alamat ini di layanan pemantau gratis
+seperti UptimeRobot (jenis HTTP(s), interval 5 menit) setelah sistem dipasang di server. Laporan uptime-nya
+dipakai sebagai catatan pemantauan. Alamat `localhost` tidak bisa dipantau dari internet.
 
 ---
 

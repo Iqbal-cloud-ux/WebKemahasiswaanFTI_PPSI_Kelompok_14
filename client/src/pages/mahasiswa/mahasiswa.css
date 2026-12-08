@@ -420,3 +420,13 @@
   .history-table td:nth-child(5) { grid-column: 2; grid-row: 1 / span 4; }
   .history-table td.history-empty { grid-column: 1 / -1; grid-row: auto; padding: 14px 0; text-align: center; }
 }
+
+/* Indikator progres unggah berkas (KNF-05.c), components/ProgresUnggah.jsx. */
+.progres-unggah { margin-top: 14px; padding: 11px 13px; border: 1px solid #d6e6dc; border-radius: 8px; background: #f5fbf7; }
+.progres-unggah-teks { display: flex; justify-content: space-between; gap: 10px; color: #24452f; font-size: 12px; }
+.progres-unggah-jalur { height: 8px; margin-top: 7px; overflow: hidden; border-radius: 99px; background: #dcebe1; }
+.progres-unggah-isi { height: 100%; border-radius: inherit; background: #116d38; transition: width .2s ease; }
+.progres-unggah-isi.menyimpan { animation: progres-unggah-denyut 1.2s ease-in-out infinite; }
+.progres-unggah small { display: block; margin-top: 6px; color: #6b7a72; font-size: 11px; }
+@keyframes progres-unggah-denyut { 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .progres-unggah-isi { transition: none; } .progres-unggah-isi.menyimpan { animation: none; } }

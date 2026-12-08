@@ -11,7 +11,8 @@ require.cache[logPath] = {
   loaded: true,
   exports: { LogAktivitas: logAktivitas },
 };
-const { ambilRekap, eksporCsv } = require('../src/services/rekapService');
+const ExcelJS = require('exceljs');
+const { ambilRekap, eksporCsv, eksporExcel } = require('../src/services/rekapService');
 
 const siapkanQueryLaporan = (panggilan) => {
   db.query = async (sql, params) => {
@@ -130,4 +131,32 @@ test('ekspor CSV menetralkan teks yang bisa dibaca Excel sebagai rumus', async (
   assert.match(isi, /"'=HYPERLINK\(""http:\/\/contoh\.test"",""Klik""\)"/);
   assert.doesNotMatch(isi, /(^|,)"=HYPERLINK/m);
   assert.match(isi, /"Total pengajuan","12"/);
+});
+
+test('ekspor Excel (.xlsx) berisi laporan yang sama, rumus disimpan sebagai teks, dan dicatat', async () => {
+  siapkanQueryLaporan([]);
+  const queryAsli = db.query;
+  db.query = async (sql, params) => {
+    const hasil = await queryAsli(sql, params);
+    if (sql.includes('FROM jenis_layanan j')) hasil[0][0].nama_layanan = '=HYPERLINK("http://contoh.test","Klik")';
+    return hasil;
+  };
+  const log = [];
+  logAktivitas.create = async (data) => log.push(data);
+
+  const hasil = await eksporExcel({}, { id: 7, role: 'staf' }, '127.0.0.1');
+  assert.equal(hasil.namaFile, 'rekapitulasi_semua_semua.xlsx');
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.load(hasil.buffer);
+  const sheet = workbook.getWorksheet('Rekapitulasi');
+  const nilai = [];
+  sheet.eachRow((baris) => nilai.push(baris.values.slice(1)));
+  assert.deepEqual(nilai.find((b) => b[0] === 'Total pengajuan'), ['Total pengajuan', 12]);
+  const sel = nilai.find((b) => String(b[0]).startsWith('=HYPERLINK'));
+  assert.equal(typeof sel[0], 'string', 'disimpan sebagai teks, bukan rumus');
+  let adaRumus = false;
+  sheet.eachRow((baris) => baris.eachCell((c) => { if (c.formula) adaRumus = true; }));
+  assert.equal(adaRumus, false);
+  assert.equal(log[0].description, 'Mengekspor laporan rekapitulasi Excel untuk semua_semua');
+  await assert.rejects(eksporExcel({}, { id: 2, role: 'mahasiswa' }, '127.0.0.1'), { status: 403 });
 });

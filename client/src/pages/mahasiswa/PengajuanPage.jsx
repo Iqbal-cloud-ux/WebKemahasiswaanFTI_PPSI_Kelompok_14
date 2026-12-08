@@ -5,6 +5,7 @@ import { acceptUntuk, periksaBerkas, teksTipe, ukuranTampil } from '../../utils/
 import { StatusMuat } from './BerandaMahasiswaPage.jsx'
 import { tandaiSalah } from '../../utils/validasiForm.js'
 import { InputIsian } from '../../components/InputIsian.jsx'
+import { ProgresUnggah } from '../../components/ProgresUnggah.jsx'
 import { fokusKolom, periksaIsian, pesanIsian, tampilIsian } from '../../utils/isian.js'
 
 const LANGKAH = ['Pilih Layanan', 'Isi Formulir & Unggah Dokumen', 'Tinjau & Kirim']
@@ -24,6 +25,7 @@ export function PengajuanPage({ user, layanan, initialLayananId = null, onCancel
   const [dragOver, setDragOver] = useState(null)
   const [confirmation, setConfirmation] = useState(false)
   const [sending, setSending] = useState(false)
+  const [progres, setProgres] = useState(null)
   const [mengunduh, setMengunduh] = useState(false)
   const [error, setError] = useState('')
   const [result, setResult] = useState(null)
@@ -153,15 +155,17 @@ export function PengajuanPage({ user, layanan, initialLayananId = null, onCancel
     Object.entries(files).forEach(([syaratId, file]) => formData.append(`berkas_${syaratId}`, file))
 
     setSending(true)
+    setProgres(0)
     setError('')
     try {
-      const hasil = await bacaHasil(await kirimPengajuanRequest(formData))
+      const hasil = await bacaHasil(await kirimPengajuanRequest(formData, setProgres))
       setResult(hasil)
       onSubmitted(hasil, noHp.trim())
     } catch (galat) {
       setError(galat.message || 'Pengajuan gagal dikirim. Coba lagi beberapa saat lagi.')
     } finally {
       setSending(false)
+      setProgres(null)
     }
   }
 
@@ -289,6 +293,7 @@ export function PengajuanPage({ user, layanan, initialLayananId = null, onCancel
       )}
 
       {error && <div className="flow-error" role="alert"><AlertCircle size={15} />{error}</div>}
+      <ProgresUnggah persen={progres} />
       <div className="flow-actions">
         <button type="button" className="outline-button" disabled={sending} onClick={step === 1 ? onCancel : () => { setError(''); setStep((current) => current - 1) }}>{step === 1 ? 'Kembali ke Beranda' : 'Kembali'}</button>
         {step === 2

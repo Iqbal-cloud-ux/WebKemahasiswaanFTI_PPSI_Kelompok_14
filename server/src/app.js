@@ -81,6 +81,7 @@ const verifikasiRoutes = require('./routes/verifikasiRoutes');
 const rekapRoutes = require('./routes/rekapRoutes');
 const akunRoutes = require('./routes/akunRoutes');
 const logRoutes = require('./routes/logRoutes');
+const kesehatanRoutes = require('./routes/kesehatanRoutes');
 
 // Daftarkan Routes API
 app.use('/api/auth', authRoutes);
@@ -97,6 +98,7 @@ app.use('/api/verifikasi', verifikasiRoutes);
 app.use('/api/rekap', rekapRoutes);
 app.use('/api/akun', akunRoutes);
 app.use('/api/log', logRoutes);
+app.use('/api/kesehatan', kesehatanRoutes);
 
 // Endpoint uji coba API
 app.get('/', (req, res) => {

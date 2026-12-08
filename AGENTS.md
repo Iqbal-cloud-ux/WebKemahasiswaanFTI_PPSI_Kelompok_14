@@ -148,7 +148,9 @@ server/   Backend: Node.js + Express (REST API)
   database/seed.js          data awal dan akun uji palsu (npm run seed)
   database/buatDekan.js     akun Dekan baru atau atur ulang kata sandi Dekan (npm run buat-dekan); hanya satu Dekan aktif
   database/cadangan.js      cadangan dan pemulihan database + uploads/ (npm run cadangan, cadangan:daftar, pulihkan);
-                            hasilnya di server/cadangan/ (diabaikan Git, memuat data pribadi)
+                            hasilnya di server/cadangan/ (diabaikan Git, memuat data pribadi). Cadangan harian otomatis
+                            (src/services/cadanganHarianService.js, CADANGAN_JAM di .env) menyimpan 7 cadangan harian
+                            terakhir (keputusan pengguna 9 Desember 2026); cadangan manual tidak dihapus otomatis
   database/templateResmi.js template surat mengikuti contoh resmi FTI (npm run template:resmi)
   uploads/letters/          surat hasil generate (PDF)
   uploads/requirements/     berkas persyaratan dari mahasiswa

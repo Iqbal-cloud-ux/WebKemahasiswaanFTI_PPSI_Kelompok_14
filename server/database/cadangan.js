@@ -76,6 +76,9 @@ const buatCadangan = async ({ label = '' } = {}) => {
   fs.mkdirSync(folder, { recursive: true });
   const conn = await koneksi();
   try {
+    // Satu potret data yang konsisten walau server sedang dipakai (cadangan harian berjalan saat server hidup).
+    await conn.query('SET SESSION TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+    await conn.query('START TRANSACTION WITH CONSISTENT SNAPSHOT');
     const tabel = await daftarTabel(conn);
     const keluaran = fs.createWriteStream(path.join(folder, 'data.sql'), { encoding: 'utf8' });
     const tulis = (teks) => new Promise((ok) => (keluaran.write(`${teks}\n`) ? ok() : keluaran.once('drain', ok)));
@@ -230,4 +233,24 @@ if (require.main === module) {
   });
 }
 
-module.exports = { buatCadangan, pulihkan, daftarBerkas };
+// Cadangan harian otomatis (label "harian"): hanya cadangan berlabel ini yang dihapus bila melebihi batas simpan.
+// Cadangan manual dan "sebelum-pulih" tidak pernah dihapus otomatis.
+const POLA_HARIAN = /^cadangan-\d{8}-\d{6}-harian$/;
+const daftarCadanganHarian = () => (fs.existsSync(FOLDER_CADANGAN)
+  ? fs.readdirSync(FOLDER_CADANGAN).filter((nama) => POLA_HARIAN.test(nama)).sort()
+  : []);
+const hapusCadanganHarianLama = (simpan) => {
+  const semua = daftarCadanganHarian();
+  const dihapus = semua.slice(0, Math.max(0, semua.length - simpan));
+  for (const nama of dihapus) fs.rmSync(path.join(FOLDER_CADANGAN, nama), { recursive: true, force: true });
+  return dihapus;
+};
+// Waktu cadangan harian terakhir (dari nama folder), atau null.
+const waktuCadanganHarianTerakhir = () => {
+  const terakhir = daftarCadanganHarian().at(-1);
+  if (!terakhir) return null;
+  const [, t, j] = terakhir.match(/^cadangan-(\d{8})-(\d{6})/);
+  return new Date(Number(t.slice(0, 4)), Number(t.slice(4, 6)) - 1, Number(t.slice(6, 8)), Number(j.slice(0, 2)), Number(j.slice(2, 4)), Number(j.slice(4, 6)));
+};
+
+module.exports = { buatCadangan, pulihkan, daftarBerkas, hapusCadanganHarianLama, waktuCadanganHarianTerakhir, FOLDER_CADANGAN };

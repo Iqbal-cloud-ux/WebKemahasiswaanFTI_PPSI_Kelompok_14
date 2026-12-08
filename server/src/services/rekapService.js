@@ -1,3 +1,4 @@
+const ExcelJS = require('exceljs');
 const db = require('../config/db');
 const { LogAktivitas } = require('../models/logModel');
 const { GalatAplikasi } = require('../utils/galat');
@@ -155,7 +156,8 @@ const csvEscape = (value) => {
   return `"${aman.replace(/"/g, '""')}"`;
 };
 
-const eksporCsv = async (input, aktor, ipAddress) => {
+// Isi laporan yang sama untuk CSV dan Excel: data agregat saja, tanpa data pribadi mahasiswa.
+const susunLaporan = async (input, aktor) => {
   const data = await ambilRekap(input, aktor);
   const namaLayanan = data.per_jenis_layanan.find((item) => item.id === data.filter.jenisLayananId)?.nama_layanan
     || 'Semua layanan';
@@ -183,16 +185,44 @@ const eksporCsv = async (input, aktor, ipAddress) => {
     ['Periode', 'Pengajuan masuk', 'Surat selesai'],
     ...data.tren.map((item) => [item.periode, item.masuk, item.selesai]),
   ];
-  const csv = `\uFEFF${rows.map((row) => row.map(csvEscape).join(',')).join('\r\n')}`;
-  const periode = `${data.filter.mulai || 'semua'}_${data.filter.sampai || 'semua'}`;
+  return { rows, periode: `${data.filter.mulai || 'semua'}_${data.filter.sampai || 'semua'}` };
+};
 
-  await LogAktivitas.create({
-    userId: aktor.id,
-    action: 'ekspor_rekap',
-    description: `Mengekspor laporan rekapitulasi CSV untuk ${periode}`,
-    ipAddress,
-  });
+const catatEkspor = (aktor, jenis, periode, ipAddress) => LogAktivitas.create({
+  userId: aktor.id,
+  action: 'ekspor_rekap',
+  description: `Mengekspor laporan rekapitulasi ${jenis} untuk ${periode}`,
+  ipAddress,
+});
+
+const eksporCsv = async (input, aktor, ipAddress) => {
+  const { rows, periode } = await susunLaporan(input, aktor);
+  const csv = `\uFEFF${rows.map((row) => row.map(csvEscape).join(',')).join('\r\n')}`;
+  await catatEkspor(aktor, 'CSV', periode, ipAddress);
   return { buffer: Buffer.from(csv, 'utf8'), namaFile: `rekapitulasi_${periode}.csv` };
 };
 
-module.exports = { ambilRekap, eksporCsv, validasiFilter };
+// Excel asli (.xlsx) untuk TC-19. Teks disimpan sebagai sel teks biasa, jadi tidak pernah dijalankan sebagai rumus.
+const eksporExcel = async (input, aktor, ipAddress) => {
+  const { rows, periode } = await susunLaporan(input, aktor);
+  const workbook = new ExcelJS.Workbook();
+  workbook.creator = 'SILMA FTI Unand';
+  workbook.created = new Date();
+  const sheet = workbook.addWorksheet('Rekapitulasi');
+  sheet.columns = [{ width: 42 }, { width: 18 }, { width: 14 }, { width: 14 }, { width: 14 }];
+  rows.forEach((row, indeks) => {
+    const baris = sheet.addRow(row.map((nilai) => (typeof nilai === 'number' ? nilai : String(nilai ?? ''))));
+    if (indeks === 0) baris.font = { bold: true, size: 14 };
+    // Kepala tabel: baris setelah baris kosong yang semua selnya teks dan lebih dari satu kolom.
+    const kepalaTabel = indeks > 0 && rows[indeks - 1].length === 0 && row.length > 1 && row.every((nilai) => typeof nilai === 'string');
+    if (kepalaTabel) {
+      baris.font = { bold: true };
+      baris.eachCell((sel) => { sel.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE8F1F6' } }; });
+    }
+  });
+  const buffer = Buffer.from(await workbook.xlsx.writeBuffer());
+  await catatEkspor(aktor, 'Excel', periode, ipAddress);
+  return { buffer, namaFile: `rekapitulasi_${periode}.xlsx` };
+};
+
+module.exports = { ambilRekap, eksporCsv, eksporExcel, validasiFilter };

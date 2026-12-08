@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import { AlertCircle, CalendarDays, CheckCircle2, Clock3, Download, FileText, Lightbulb, X, XCircle } from 'lucide-react'
-import { eksporRekapCsvRequest, rekapRequest } from '../../services/api.js'
+import { eksporRekapRequest, rekapRequest } from '../../services/api.js'
 import { useDataServer } from '../../hooks/useDataServer.js'
 import { usePesanOtomatis } from '../../hooks/usePesanOtomatis.js'
 
@@ -98,7 +98,8 @@ export function RekapPage() {
 
     setExporting(true)
     try {
-      const response = await eksporRekapCsvRequest({
+      const ekstensi = exportFormat === 'csv' ? 'csv' : 'xlsx'
+      const response = await eksporRekapRequest(ekstensi, {
         mulai: startDate,
         sampai: endDate,
         jenisLayananId: serviceFilter,
@@ -112,13 +113,13 @@ export function RekapPage() {
       const fileUrl = URL.createObjectURL(await response.blob())
       const link = document.createElement('a')
       link.href = fileUrl
-      link.download = `rekapitulasi_${startDate || 'semua'}_${endDate || 'semua'}.csv`
+      link.download = `rekapitulasi_${startDate || 'semua'}_${endDate || 'semua'}.${ekstensi}`
       document.body.appendChild(link)
       link.click()
       link.remove()
       window.setTimeout(() => URL.revokeObjectURL(fileUrl), 1000)
       setNoticeType('success')
-      setNotice('Laporan Excel (CSV) berhasil diunduh menggunakan filter yang dipilih.')
+      setNotice(`Laporan ${ekstensi === 'csv' ? 'CSV' : 'Excel'} berhasil diunduh menggunakan filter yang dipilih.`)
     } catch (error) {
       setNoticeType('error')
       setNotice(error.message)
@@ -166,8 +167,9 @@ export function RekapPage() {
         <label className="staff-report-filter-card" htmlFor="staff-report-format">
           <span>Format Ekspor</span>
           <select id="staff-report-format" value={exportFormat} onChange={(event) => setExportFormat(event.target.value)}>
-            <option value="excel">Excel (.csv)</option>
+            <option value="excel">Excel (.xlsx)</option>
             <option value="pdf">PDF (cetak)</option>
+            <option value="csv">CSV</option>
           </select>
         </label>
         <button type="button" className="staff-report-export" onClick={handleExport} disabled={laporan.status !== 'siap' || exporting}>
