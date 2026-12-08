@@ -5,6 +5,8 @@ import { bacaHasil, detailPengajuanRequest, periksaPengajuanRequest } from '../.
 import { formatWaktu, statusStaf } from '../../utils/statusPengajuan.js'
 import { teksSemester } from '../../utils/semester.js'
 import { usePesanOtomatis } from '../../hooks/usePesanOtomatis.js'
+import { DialogKonfirmasi } from '../../components/DialogKonfirmasi.jsx'
+import { useKonfirmasi } from '../../hooks/useKonfirmasi.js'
 import { tandaiSalah } from '../../utils/validasiForm.js'
 import { tampilIsian } from '../../utils/isian.js'
 
@@ -17,6 +19,7 @@ const KEPUTUSAN = {
 // Periksa dan verifikasi satu pengajuan (#71, #72, #74). Data diambil dari GET /api/pengajuan/:id;
 // keputusan dikirim ke POST /api/pengajuan/:id/pemeriksaan. onSelesai memuat ulang daftar di StafPortal.
 export function PeriksaPengajuanPage({ pengajuanId, onClose, onSelesai, onBuatDraf }) {
+  const { konfirmasi, dialog } = useKonfirmasi()
   const [detail, setDetail] = useState({ status: 'memuat', data: null, pesan: '' })
   const [versi, setVersi] = useState(0)
   const [hasilBerkas, setHasilBerkas] = useState({}) // id berkas -> { status_verifikasi, catatan }
@@ -84,7 +87,13 @@ export function PeriksaPengajuanPage({ pengajuanId, onClose, onSelesai, onBuatDr
       setFeedback(null)
       return tandaiSalah(document.getElementById('catatan-pemeriksaan'))
     }
-    if (keputusan === 'tolak' && !window.confirm('Tolak pengajuan ini? Penolakan bersifat akhir dan mahasiswa harus membuat pengajuan baru.')) return
+    if (keputusan === 'tolak' && !(await konfirmasi({
+      jenis: 'bahaya',
+      judul: 'Tolak pengajuan ini?',
+      pesan: 'Penolakan bersifat akhir dan tidak bisa dibatalkan.',
+      rincian: ['Mahasiswa menerima notifikasi beserta catatan penolakan Anda.', 'Untuk melanjutkan, mahasiswa harus membuat pengajuan baru.'],
+      labelSetuju: 'Ya, tolak pengajuan',
+    }))) return
 
     setSending(true)
     setFeedback(null)
@@ -239,6 +248,7 @@ export function PeriksaPengajuanPage({ pengajuanId, onClose, onSelesai, onBuatDr
           </section>
         </div>
       )}
+      <DialogKonfirmasi dialog={dialog} />
     </>
   )
 }

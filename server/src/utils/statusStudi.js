@@ -11,6 +11,8 @@ const MAKS_SEMESTER = 14;
 const MASA_TENGGANG_HARI = 30;
 
 const PESAN_NONAKTIF = 'Akun Anda dinonaktifkan. Hubungi Staf Akademik untuk mengaktifkannya kembali';
+// Akun staf dan pejabat diaktifkan kembali oleh Dekan (Manajemen Akun, 8 Desember 2026).
+const PESAN_NONAKTIF_PEGAWAI = 'Akun Anda dinonaktifkan. Hubungi Dekan untuk mengaktifkannya kembali';
 
 // Nilai DATE dari database bisa berupa objek Date atau teks 'YYYY-MM-DD'; hasilnya tengah malam waktu lokal.
 const keTanggal = (nilai) => {
@@ -29,7 +31,7 @@ const tanggalIndonesia = (tanggal) => tanggal.toLocaleDateString('id-ID', { day:
 // Hasil: { kode, label, bolehLogin, bolehAjukan, pesan, semester, batasSemester, tutupPada }.
 const statusStudi = (user, sekarang = new Date()) => {
   if (Number(user?.is_active ?? 1) === 0) {
-    return { kode: 'nonaktif', label: 'Nonaktif', bolehLogin: false, bolehAjukan: false, pesan: PESAN_NONAKTIF };
+    return { kode: 'nonaktif', label: 'Nonaktif', bolehLogin: false, bolehAjukan: false, pesan: user?.role === 'mahasiswa' || !user?.role ? PESAN_NONAKTIF : PESAN_NONAKTIF_PEGAWAI };
   }
   if (user?.role !== 'mahasiswa') {
     return { kode: 'aktif', label: 'Aktif', bolehLogin: true, bolehAjukan: true, pesan: null };

@@ -49,6 +49,17 @@ const User = {
     return rows.length > 0;
   },
 
+  // true bila NIM/NIP sudah dipakai akun lain (selain akun id ini).
+  identifierDipakaiAkunLain: async (identifier, id) => {
+    const [rows] = await db.query('SELECT id FROM users WHERE identifier = ? AND id <> ? LIMIT 1', [identifier, id]);
+    return rows.length > 0;
+  },
+
+  // Nama dan NIP akun sendiri; saat ini hanya untuk Dekan (akun Dekan yang diwariskan ke pejabat baru).
+  ubahIdentitas: async (id, { nama, identifier }) => {
+    await db.query('UPDATE users SET nama = ?, identifier = ? WHERE id = ?', [nama, identifier, id]);
+  },
+
   ubahKontak: async (id, { email, noHp }) => {
     await db.query('UPDATE users SET email = ?, no_hp = ? WHERE id = ?', [email, noHp, id]);
   },

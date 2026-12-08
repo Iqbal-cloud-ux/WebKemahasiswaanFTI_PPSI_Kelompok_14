@@ -104,7 +104,8 @@ client/   Frontend: Vite + React (JavaScript, bukan TypeScript)
                             atau tanda tangan menurut rantai surat,
                             detail pemeriksaan, riwayat pengesahan + pimpinan.css (juga dipakai halaman Dekan)
     pages/dekan/            DekanPortal.jsx (rute /dekan/...): beranda, antrean keputusan, tinjau surat,
-                            riwayat keputusan, log aktivitas (khusus Dekan)
+                            riwayat keputusan, log aktivitas (khusus Dekan), Manajemen Akun staf dan pejabat
+                            (AkunPejabatPage.jsx, /dekan/akun)
     pages/verifikasi/       VerifikasiSuratPage.jsx: halaman publik /verifikasi (tanpa login)
     pages/PeranBelumTersediaPage.jsx  cadangan untuk peran yang tidak dikenal
     layouts/                StudentLayout.jsx, StaffLayout.jsx, PimpinanLayout.jsx (sidebar + bar atas) + portal.css
@@ -144,6 +145,7 @@ server/   Backend: Node.js + Express (REST API)
   database/schema.sql       struktur tabel (tanpa data), diimpor lewat phpMyAdmin
   database/migrations/      perubahan skema bernomor urut (001_..., 002_...)
   database/seed.js          data awal dan akun uji palsu (npm run seed)
+  database/buatDekan.js     akun Dekan baru atau atur ulang kata sandi Dekan (npm run buat-dekan); hanya satu Dekan aktif
   database/templateResmi.js template surat mengikuti contoh resmi FTI (npm run template:resmi)
   uploads/letters/          surat hasil generate (PDF)
   uploads/requirements/     berkas persyaratan dari mahasiswa
@@ -182,7 +184,7 @@ disimpan sebelum migrasi 009 (salinan penanda tangan tanpa peran; lihat `docs/al
 | Kepala Seksi Umum & Akademik (peran `kasi`)            | Menandatangani Surat Keterangan Aktif Kuliah Keperluan Orang Tua a.n. Wakil Dekan I (tanpa paraf), atau kembalikan; kelola Pengaturan TTE miliknya                                                                                              |
 | Kepala Kantor (Kepala Kantor Sekretariat)              | Menandatangani Surat Keterangan Aktif Kuliah Keperluan Pribadi a.n. Wakil Dekan I; memaraf surat yang ditandatangani Wakil Dekan I atau Dekan; kembalikan dengan catatan; kelola Pengaturan TTE miliknya                                   |
 | Wakil Dekan (Wakil Dekan 1)                            | Menandatangani surat Pengunduran Diri a.n. Dekan; "Mengetahui" Pernyataan Tidak Menerima Beasiswa; memaraf surat yang ditandatangani Dekan; kembalikan dengan catatan; kelola Pengaturan TTE miliknya                                     |
-| Dekan                                                  | Menandatangani langsung surat tertentu (dari contoh resmi: Surat Keterangan Lulus) setelah paraf Kepala Kantor dan Wakil Dekan I, atau kembalikan/tolak; satu-satunya yang membaca Log Aktivitas; kelola Pengaturan TTE miliknya            |
+| Dekan                                                  | Menandatangani langsung surat tertentu (dari contoh resmi: Surat Keterangan Lulus) setelah paraf Kepala Kantor dan Wakil Dekan I, atau kembalikan/tolak; satu-satunya yang membaca Log Aktivitas; kelola Pengaturan TTE miliknya; kelola akun Staf Akademik, kasi, kakor, dan wadek1 (tambah, ubah data, aktif/nonaktif, reset sandi; peran tetap) |
 
 Aturan paraf (6 Desember 2026): surat diparaf berurutan oleh pejabat dalam rantai Kepala Kantor -> Wakil
 Dekan I -> Dekan yang berada di bawah penandatangannya, lalu ditandatangani penandatangan. Kepala Seksi Umum

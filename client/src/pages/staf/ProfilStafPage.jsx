@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { AlertCircle, BadgeCheck, Building2, Camera, CheckCircle2, Eye, EyeOff, IdCard, KeyRound, LockKeyhole, Save, X } from 'lucide-react'
-import { bacaHasil, hapusFotoProfilRequest, simpanTokenBaru, ubahFotoProfilRequest, ubahKataSandiRequest, ubahKontakRequest } from '../../services/api.js'
+import { AlertCircle, BadgeCheck, Building2, Camera, UserPen, CheckCircle2, Eye, EyeOff, IdCard, KeyRound, LockKeyhole, Save, X } from 'lucide-react'
+import { bacaHasil, hapusFotoProfilRequest, simpanTokenBaru, ubahFotoProfilRequest, ubahIdentitasRequest, ubahKataSandiRequest, ubahKontakRequest } from '../../services/api.js'
 import { usePesanOtomatis } from '../../hooks/usePesanOtomatis.js'
 import { tandaiSalah } from '../../utils/validasiForm.js'
 import { perkecilFotoProfil } from '../../utils/fotoProfil.js'
@@ -17,13 +17,19 @@ const UNIT_KERJA = {
 
 // Profil staf dan pejabat (dipakai juga portal pimpinan dan Dekan): identitas hanya baca, ubah kontak,
 // dan ganti kata sandi (tersambung ke /api/profil). Label peran diambil dari users.role bila tidak dikirim.
-export function ProfilStafPage({ user, staffName, initials, onUpdateUser, roleLabel, unitKerja }) {
+// bolehUbahIdentitas (hanya portal Dekan): kartu Identitas Akun untuk mengubah nama dan NIP akun sendiri,
+// dipakai saat akun Dekan diwariskan ke Dekan baru. Server tetap menolak peran lain.
+export function ProfilStafPage({ user, staffName, initials, onUpdateUser, roleLabel, unitKerja, bolehUbahIdentitas = false }) {
   const peran = normalizeRole(user?.role)
   const labelPeran = roleLabel || ROLE_LABELS[peran] || 'Staf Akademik'
   const unit = unitKerja || UNIT_KERJA[peran] || UNIT_KERJA.staf
   const [email, setEmail] = useState(user?.email || '')
   const [phone, setPhone] = useState(user?.no_hp || '')
   const [saving, setSaving] = useState(false)
+  const [namaIdentitas, setNamaIdentitas] = useState(user?.nama || '')
+  const [nipIdentitas, setNipIdentitas] = useState(user?.identifier || '')
+  const [identitasTerbuka, setIdentitasTerbuka] = useState(false)
+  const [galatIdentitas, setGalatIdentitas] = useState('')
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -64,6 +70,32 @@ export function ProfilStafPage({ user, staffName, initials, onUpdateUser, roleLa
       setFeedback({ type: 'success', message: 'Foto profil berhasil dihapus.' })
     } catch (galat) {
       setFeedback({ type: 'error', message: galat.message })
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const bukaIdentitas = () => {
+    setNamaIdentitas(user?.nama || '')
+    setNipIdentitas(user?.identifier || '')
+    setGalatIdentitas('')
+    setIdentitasTerbuka(true)
+  }
+
+  const tutupIdentitas = () => setIdentitasTerbuka(false)
+
+  const simpanIdentitas = async (event) => {
+    event.preventDefault()
+    setSaving(true)
+    setGalatIdentitas('')
+    try {
+      const hasil = simpanTokenBaru(await bacaHasil(await ubahIdentitasRequest({ nama: namaIdentitas.trim(), identifier: nipIdentitas.trim() })))
+      onUpdateUser({ ...user, nama: hasil.profil.nama, identifier: hasil.profil.identifier })
+      setIdentitasTerbuka(false)
+      setFeedback({ type: 'success', message: 'Nama dan NIP akun disimpan. Gunakan NIP baru atau email untuk masuk berikutnya.' })
+    } catch (galat) {
+      // Galat tampil di dalam jendela supaya isian tidak hilang dan mudah diperbaiki.
+      setGalatIdentitas(galat.message)
     } finally {
       setSaving(false)
     }
@@ -147,8 +179,27 @@ export function ProfilStafPage({ user, staffName, initials, onUpdateUser, roleLa
           <li className="aktif"><BadgeCheck size={13} /> Akun aktif</li>
           {user.identifier && <li><IdCard size={13} /> {user.identifier}</li>}
           <li><Building2 size={13} /> {unit}</li>
+          {bolehUbahIdentitas && <li className="staff-profile-chip-aksi"><button type="button" onClick={bukaIdentitas}><UserPen size={13} /> Ubah Nama &amp; NIP</button></li>}
         </ul>
       </section>
+
+      {identitasTerbuka && (
+        <div className="staff-editor-overlay" onKeyDown={(event) => { if (event.key === 'Escape' && !saving) tutupIdentitas() }}>
+          <section className="staff-config-editor" role="dialog" aria-modal="true" aria-labelledby="staff-identitas-judul">
+            <header><div><span>IDENTITAS AKUN</span><h2 id="staff-identitas-judul">Ubah Nama dan NIP</h2></div><button type="button" onClick={tutupIdentitas} disabled={saving} aria-label="Tutup form identitas"><X size={18} /></button></header>
+            <form onSubmit={simpanIdentitas}>
+              <p className="staff-config-helper">Dipakai bila akun Dekan ini diserahkan kepada Dekan yang baru. NIP dipakai untuk masuk ke sistem. Setelah serah terima, ganti juga kata sandi di halaman Profil.</p>
+              <label htmlFor="staff-identitas-nama">Nama lengkap beserta gelar</label>
+              <input id="staff-identitas-nama" required maxLength={100} value={namaIdentitas} onChange={(event) => setNamaIdentitas(event.target.value)} autoFocus />
+              <label htmlFor="staff-identitas-nip">NIP (8–30 digit angka)</label>
+              <input id="staff-identitas-nip" required inputMode="numeric" pattern="[0-9]{8,30}" title="NIP: 8 sampai 30 digit angka" maxLength={30} value={nipIdentitas} onChange={(event) => setNipIdentitas(event.target.value)} />
+              <p className="staff-config-helper">Nama dan NIP yang tercetak di surat diambil dari data Penanda Tangan, bukan dari akun ini; minta Staf Akademik memperbaruinya di Jenis Layanan, tab Penanda Tangan. Riwayat keputusan lama akan tampil dengan nama baru akun ini, dan log aktivitas mencatat pergantian nama.</p>
+              {galatIdentitas && <p className="staff-editor-error" role="alert">{galatIdentitas}</p>}
+              <div className="staff-editor-actions"><button type="button" className="staff-editor-cancel" onClick={tutupIdentitas} disabled={saving}>Batal</button><button type="submit" className="staff-editor-save" disabled={saving}>{saving ? 'Menyimpan...' : 'Simpan Identitas'}</button></div>
+            </form>
+          </section>
+        </div>
+      )}
 
       <div className="staff-profile-layout">
         <section className="staff-panel staff-profile-card">
@@ -158,7 +209,7 @@ export function ProfilStafPage({ user, staffName, initials, onUpdateUser, roleLa
             <label className="staff-profile-readonly" htmlFor="staff-profile-name">
               <span>Nama</span>
               <span><input id="staff-profile-name" value={staffName} readOnly /><LockKeyhole size={15} /></span>
-              <small>Nama dan NIP dikelola Staf Akademik lewat Manajemen Akun.</small>
+              <small>{bolehUbahIdentitas ? 'Ubah lewat tombol Ubah Nama & NIP di atas.' : 'Nama dan NIP dikelola Staf Akademik lewat Manajemen Akun.'}</small>
             </label>
             <label className="staff-profile-readonly" htmlFor="staff-profile-nip">
               <span>NIP / ID Pengguna</span>

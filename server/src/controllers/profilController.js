@@ -68,6 +68,49 @@ const ubahKontak = async (req, res) => {
   }
 };
 
+// PATCH /api/profil/identitas  { nama, identifier }: khusus Dekan (dijaga checkRole di rute dan diperiksa lagi
+// di sini). Dipakai saat akun Dekan diwariskan ke pejabat baru, yang lalu mengganti kata sandinya sendiri.
+// Nama dan NIP di surat tetap diambil dari data penanda tangan yang dikelola Staf Akademik.
+// Token baru dikirim karena token memuat nama dan NIP; versi token tidak naik, jadi sesi lain tidak berakhir.
+const POLA_NIP = /^\d{8,30}$/;
+const ubahIdentitas = async (req, res) => {
+  try {
+    if (req.user.role !== 'dekan') return sendError(res, 'Hanya Dekan yang dapat mengubah nama dan NIP akunnya sendiri', 403);
+    const nama = typeof req.body.nama === 'string'
+      ? req.body.nama.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim()
+      : '';
+    const identifier = typeof req.body.identifier === 'string' ? req.body.identifier.trim() : '';
+    if (!nama || nama.length > 100) return sendError(res, 'Nama wajib diisi dan maksimal 100 karakter', 400);
+    if (!POLA_NIP.test(identifier)) return sendError(res, 'NIP harus berisi 8 sampai 30 digit angka', 400);
+
+    const lama = await User.findById(req.user.id);
+    if (!lama) return sendError(res, 'Akun tidak ditemukan. Silakan masuk kembali', 401);
+    if (lama.nama === nama && lama.identifier === identifier) {
+      return sendSuccess(res, 'Tidak ada data yang berubah', { profil: dataProfil(lama), token: buatToken(lama) });
+    }
+    if (await User.identifierDipakaiAkunLain(identifier, req.user.id)) {
+      return sendError(res, 'NIP ini sudah dipakai akun lain', 409);
+    }
+
+    try {
+      await User.ubahIdentitas(req.user.id, { nama, identifier });
+    } catch (error) {
+      if (error.code === 'ER_DUP_ENTRY') return sendError(res, 'NIP ini sudah dipakai akun lain', 409);
+      throw error;
+    }
+    // NIP tidak ditulis ke log (sama dengan perubahan data penanda tangan); cukup dicatat bahwa NIP berubah.
+    const bagian = [];
+    if (lama.nama !== nama) bagian.push(`nama "${lama.nama}" menjadi "${nama}"`);
+    if (lama.identifier !== identifier) bagian.push('NIP diganti');
+    await catatAktivitas({ userId: req.user.id, action: 'ubah_identitas_akun', description: `Mengubah identitas akun Dekan: ${bagian.join('; ')}`, ipAddress: req.ip });
+
+    const baru = await User.findById(req.user.id);
+    return sendSuccess(res, 'Nama dan NIP akun berhasil disimpan', { profil: dataProfil(baru), token: buatToken(baru) });
+  } catch (error) {
+    return tanganiGalat(res, error, 'Ubah Identitas Akun');
+  }
+};
+
 // PUT /api/profil/kata-sandi  { kata_sandi_lama, kata_sandi_baru }
 const ubahKataSandi = async (req, res) => {
   try {
@@ -134,4 +177,4 @@ const hapusFotoProfil = async (req, res) => {
   }
 };
 
-module.exports = { lihatProfil, ubahKontak, ubahKataSandi, ubahFotoProfil, hapusFotoProfil };
+module.exports = { lihatProfil, ubahKontak, ubahIdentitas, ubahKataSandi, ubahFotoProfil, hapusFotoProfil };

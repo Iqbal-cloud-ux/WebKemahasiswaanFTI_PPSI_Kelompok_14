@@ -23,7 +23,7 @@ require.cache[logPath] = {
   exports: { LogAktivitas: { create: async (data) => { log.push(data); } } },
 };
 const {
-  validasiData, daftarAkun, ubahDataMahasiswa, aktifkanAkun, resetKataSandi,
+  validasiData, daftarAkun, ubahDataMahasiswa, tambahMahasiswa, aktifkanAkun, resetKataSandi,
   buatTemplateAkunMahasiswa, imporAkunMahasiswa, buatFileHasilImpor,
 } = require('../src/services/akunService');
 const bcrypt = require('bcryptjs');
@@ -287,4 +287,57 @@ test('unduhan hasil impor menyertakan sandi sementara, dicatat tanpa rahasia, da
     buatFileHasilImpor({ rows: [{ ...rows[0], prodi: 'Teknik Komputer' }], aktor: STAF }),
     { status: 400, message: /tidak valid/ }
   );
+});
+
+test('tambah mahasiswa: akun dibuat dengan sandi sementara acak yang wajib diganti, tanpa sandi di log', async () => {
+  jawab = async (sql) => {
+    if (sql.startsWith('INSERT INTO users')) return [{ insertId: 21 }];
+    if (sql.startsWith('SELECT id, identifier')) {
+      return [[{ ...MAHASISWA_LAMA, id: 21, identifier: '2311520021', email: 'baru@contoh.test', prodi: 'Sistem Informasi', jenjang: 'S1', angkatan: 2023, is_active: 1 }]];
+    }
+    return [[]];
+  };
+  const hasil = await tambahMahasiswa({
+    data: { identifier: '2311520021', nama: ' Mahasiswa  Baru ', email: 'BARU@contoh.test', no_hp: '', jenjang: '', prodi: 'Diabaikan', tgl_lulus: '2026-01-01' },
+    aktor: STAF,
+    ipAddress: '127.0.0.1',
+  });
+
+  const insert = kueri.find(({ sql }) => sql.startsWith('INSERT INTO users'));
+  assert.match(insert.sql, /'mahasiswa', \?, \?, \?, \?, 1\)/);
+  assert.deepEqual(
+    [insert.parameter[0], insert.parameter[1], insert.parameter[2], insert.parameter[4], insert.parameter[5], insert.parameter[6]],
+    ['2311520021', 'Mahasiswa Baru', 'baru@contoh.test', 'Sistem Informasi', 'S1', 2023]
+  );
+  assert.match(hasil.kata_sandi_sementara, /^[A-HJ-NP-Za-km-z2-9]{12}$/);
+  assert.equal(await bcrypt.compare(hasil.kata_sandi_sementara, insert.parameter[3]), true);
+  assert.equal(hasil.akun.id, 21);
+  assert.equal(hasil.akun.password, undefined);
+  assert.equal(log[0].action, 'tambah_akun_mahasiswa');
+  assert.doesNotMatch(log[0].description, new RegExp(hasil.kata_sandi_sementara));
+});
+
+test('tambah mahasiswa: NIM atau email yang sudah ada (misalnya dari impor) ditolak tanpa menimpa data', async () => {
+  jawab = async () => [[{ identifier: '2311520021', nama: 'Mahasiswa Hasil Impor', email: 'lama@contoh.test' }]];
+  await assert.rejects(
+    tambahMahasiswa({ data: { identifier: '2311520021', nama: 'Mahasiswa Baru', email: 'baru@contoh.test' }, aktor: STAF }),
+    { status: 409, message: /sudah terdaftar atas nama Mahasiswa Hasil Impor.*Ubah/ }
+  );
+  jawab = async () => [[{ identifier: '2311520099', nama: 'Lain', email: 'baru@contoh.test' }]];
+  await assert.rejects(
+    tambahMahasiswa({ data: { identifier: '2311520021', nama: 'Mahasiswa Baru', email: 'baru@contoh.test' }, aktor: STAF }),
+    { status: 409, message: /Email/ }
+  );
+  assert.equal(kueri.some(({ sql }) => sql.startsWith('INSERT')), false);
+  assert.equal(log.length, 0);
+});
+
+test('tambah mahasiswa hanya untuk staf, dan NIM dengan kode prodi tak dikenal ditolak sebelum kueri', async () => {
+  const data = { identifier: '2311520021', nama: 'Mahasiswa Baru', email: 'baru@contoh.test' };
+  await assert.rejects(tambahMahasiswa({ data, aktor: { id: 4, role: 'dekan' } }), { status: 403 });
+  await assert.rejects(tambahMahasiswa({ data, aktor: { id: 5, role: 'mahasiswa' } }), { status: 403 });
+  await assert.rejects(tambahMahasiswa({ data: { ...data, identifier: '2311590021' }, aktor: STAF }), { status: 400, message: /kode program studi/i });
+  await assert.rejects(tambahMahasiswa({ data: { ...data, identifier: '23115' }, aktor: STAF }), { status: 400 });
+  await assert.rejects(tambahMahasiswa({ data: undefined, aktor: STAF }), { status: 400 });
+  assert.equal(kueri.length, 0);
 });

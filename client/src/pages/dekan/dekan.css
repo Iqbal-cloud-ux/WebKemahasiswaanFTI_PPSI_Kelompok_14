@@ -39,3 +39,11 @@
 @media (max-width: 620px) {
   .log-filter .staff-search-field { grid-column: auto; }
 }
+
+/* Manajemen Akun pejabat dan staf (khusus Dekan) */
+.akun-pejabat-filter { grid-template-columns: minmax(220px, 1.8fr) minmax(160px, 1fr) auto; align-items: end; }
+.akun-pejabat-filter .akun-pejabat-tambah { width: auto; margin: 0; padding: 0 16px; display: inline-flex; align-items: center; gap: 6px; }
+@media (max-width: 720px) {
+  .akun-pejabat-filter { grid-template-columns: 1fr; }
+  .akun-pejabat-filter .akun-pejabat-tambah { width: 100%; justify-content: center; }
+}

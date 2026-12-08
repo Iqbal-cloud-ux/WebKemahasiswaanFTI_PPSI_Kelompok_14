@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ClipboardCheck, History, Home, ScrollText, Settings } from 'lucide-react'
+import { ClipboardCheck, History, Home, ScrollText, Settings, UserCog } from 'lucide-react'
 import { Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { ErrorBoundary } from '../../components/ErrorBoundary.jsx'
 import { PimpinanLayout } from '../../layouts/PimpinanLayout.jsx'
@@ -12,12 +12,14 @@ import { BerandaDekanPage } from './BerandaDekanPage.jsx'
 import { DetailKeputusanPage } from './DetailKeputusanPage.jsx'
 import { RiwayatKeputusanPage } from './RiwayatKeputusanPage.jsx'
 import { PengaturanTtePage } from './PengaturanTtePage.jsx'
+import { AkunPejabatPage } from './AkunPejabatPage.jsx'
 
 const NAVIGASI = [
   { kunci: 'beranda', label: 'Beranda', icon: Home, path: '' },
   { kunci: 'antrean', label: 'Menunggu Keputusan', icon: ClipboardCheck, path: '/antrean' },
   { kunci: 'riwayat', label: 'Riwayat Keputusan', icon: History, path: '/riwayat' },
   { kunci: 'log', label: 'Log Aktivitas', icon: ScrollText, path: '/log' },
+  { kunci: 'akun', label: 'Manajemen Akun', icon: UserCog, path: '/akun' },
   { kunci: 'pengaturan-tte', label: 'Pengaturan TTE', icon: Settings, path: '/pengaturan-tte' },
 ]
 
@@ -26,6 +28,7 @@ const halamanAktif = (sisa) => {
   if (sisa.startsWith('/pengaturan-tte')) return 'pengaturan-tte'
   if (sisa.startsWith('/riwayat')) return 'riwayat'
   if (sisa.startsWith('/log')) return 'log'
+  if (sisa.startsWith('/akun')) return 'akun'
   if (sisa.startsWith('/antrean') || sisa.startsWith('/tinjau')) return 'antrean'
   return 'beranda'
 }
@@ -64,8 +67,9 @@ export function DekanPortal({ user, onUpdateUser, onLogout }) {
           <Route path="tinjau/:id" element={<DetailKeputusanPage onKembali={(pesan) => navigate(`${base}/antrean`, { state: pesan ? { pesan } : undefined })} />} />
           <Route path="riwayat" element={<RiwayatKeputusanPage onTinjau={(id) => navigate(`${base}/tinjau/${id}`)} />} />
           <Route path="log" element={<LogAktivitasPage />} />
+          <Route path="akun" element={<AkunPejabatPage />} />
           <Route path="pengaturan-tte" element={<PengaturanTtePage />} />
-          <Route path="profil" element={<ProfilStafPage user={user} staffName={nama} initials={initials} onUpdateUser={onUpdateUser} roleLabel="Dekan" unitKerja="Pimpinan Fakultas Teknologi Informasi" />} />
+          <Route path="profil" element={<ProfilStafPage user={user} staffName={nama} initials={initials} onUpdateUser={onUpdateUser} roleLabel="Dekan" unitKerja="Pimpinan Fakultas Teknologi Informasi" bolehUbahIdentitas />} />
           <Route path="*" element={<TidakDitemukanPage dalamPortal beranda={base} />} />
         </Routes>
       </ErrorBoundary>

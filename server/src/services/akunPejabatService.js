@@ -1,0 +1,260 @@
+// Manajemen akun Staf Akademik dan pejabat oleh Dekan (keputusan pengguna, 8 Desember 2026).
+// Dekan boleh membuat, mengubah data, menonaktifkan/mengaktifkan, dan mereset kata sandi akun staf, kasi,
+// kakor, dan wadek1. Peran akun tidak bisa diubah, akun Dekan tidak dikelola di sini (pakai Profil untuk
+// akun sendiri dan npm run buat-dekan untuk Dekan baru), dan akun mahasiswa tetap dikelola Staf Akademik.
+// Staf boleh banyak akun. Kasi, kakor, dan wadek1 boleh lebih dari satu akun aktif (misalnya pejabat
+// pelaksana harian), tetapi Dekan diberi peringatan karena siapa pun di peran itu bisa memutuskan antreannya.
+const bcrypt = require('bcryptjs');
+const db = require('../config/db');
+const { LogAktivitas } = require('../models/logModel');
+const { GalatAplikasi } = require('../utils/galat');
+const { denganTransaksi } = require('../utils/transaksi');
+const { STATUS_TUNGGU } = require('../utils/rantaiPersetujuan');
+const { buatSandiSementara } = require('./akunService');
+
+const PERAN_DIKELOLA = ['staf', 'kasi', 'kakor', 'wadek1'];
+const PERAN_PEJABAT = ['kasi', 'kakor', 'wadek1'];
+const NAMA_PERAN = {
+  staf: 'Staf Akademik',
+  kasi: 'Kepala Seksi Umum & Akademik',
+  kakor: 'Kepala Kantor',
+  wadek1: 'Wakil Dekan I',
+  dekan: 'Dekan',
+};
+const POLA_NIP = /^\d{8,30}$/;
+const POLA_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const POLA_NO_HP = /^\+?[0-9][0-9 -]{7,18}$/;
+
+const pastikanDekan = (aktor) => {
+  if (aktor?.role !== 'dekan') throw new GalatAplikasi('Hanya Dekan yang dapat mengelola akun pejabat dan staf', 403);
+};
+
+const bersihkan = (teks) => String(teks ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim();
+
+const bentuk = (row) => ({
+  id: row.id,
+  identifier: row.identifier,
+  nama: row.nama,
+  email: row.email,
+  role: row.role,
+  no_hp: row.no_hp ?? null,
+  is_active: Number(row.is_active ?? 1) === 1,
+  wajib_ganti_sandi: Number(row.wajib_ganti_sandi ?? 0) === 1,
+  dikelola: PERAN_DIKELOLA.includes(row.role),
+});
+
+// Isian formulir tambah/ubah: identifier (NIP), nama, email wajib; no_hp opsional.
+const periksaIsian = (data = {}) => {
+  const hasil = {
+    identifier: bersihkan(data.identifier),
+    nama: bersihkan(data.nama),
+    email: bersihkan(data.email).toLowerCase(),
+    no_hp: bersihkan(data.no_hp) || null,
+  };
+  const kurang = [];
+  if (!POLA_NIP.test(hasil.identifier)) kurang.push('NIP harus 8 sampai 30 digit angka');
+  if (hasil.nama.length < 3 || hasil.nama.length > 100) kurang.push('nama harus 3 sampai 100 karakter');
+  if (!POLA_EMAIL.test(hasil.email) || hasil.email.length > 100) kurang.push('email tidak valid');
+  if (hasil.no_hp && !POLA_NO_HP.test(hasil.no_hp)) kurang.push('nomor telepon tidak valid');
+  if (kurang.length) throw new GalatAplikasi(`Periksa isian: ${kurang.join('; ')}.`, 400);
+  return hasil;
+};
+
+const pastikanTidakKembar = async (conn, { identifier, email }, kecualiId = 0) => {
+  const [kembar] = await conn.query(
+    'SELECT identifier, email, nama FROM users WHERE (identifier = ? OR email = ?) AND id <> ? LIMIT 1',
+    [identifier, email, kecualiId]
+  );
+  if (kembar.length) {
+    const kolom = kembar[0].identifier === identifier ? `NIP ${identifier}` : `Email ${email}`;
+    throw new GalatAplikasi(`${kolom} sudah dipakai akun ${kembar[0].nama}.`, 409);
+  }
+};
+
+// Mengubah galat unik dari database (balapan dua permintaan) menjadi pesan yang jelas.
+const tanganiKembar = (error) => {
+  if (error.code === 'ER_DUP_ENTRY') throw new GalatAplikasi('NIP atau email sudah dipakai akun lain.', 409);
+  throw error;
+};
+
+const ambilTerkunci = async (conn, id) => {
+  const [[akun]] = await conn.query(
+    'SELECT id, identifier, nama, email, role, no_hp, is_active, wajib_ganti_sandi FROM users WHERE id = ? FOR UPDATE',
+    [id]
+  );
+  if (!akun) throw new GalatAplikasi('Akun tidak ditemukan', 404);
+  if (!PERAN_DIKELOLA.includes(akun.role)) {
+    throw new GalatAplikasi(akun.role === 'mahasiswa'
+      ? 'Akun mahasiswa dikelola Staf Akademik di Manajemen Akun.'
+      : 'Akun Dekan tidak dikelola di sini. Ubah lewat Profil, atau buat Dekan baru dengan npm run buat-dekan di server.', 403);
+  }
+  return akun;
+};
+
+// Peringatan untuk Dekan: peran pejabat tanpa akun aktif (antreannya tidak ada yang memproses) atau
+// dengan lebih dari satu akun aktif (siapa pun di antaranya bisa memaraf atau memutuskan).
+const hitungPeringatan = (daftar) => {
+  const peringatan = [];
+  for (const peran of PERAN_DIKELOLA) {
+    const aktif = daftar.filter((akun) => akun.role === peran && akun.is_active).length;
+    if (aktif === 0) peringatan.push({ peran, jenis: 'kosong', pesan: `Belum ada akun ${NAMA_PERAN[peran]} yang aktif.` });
+    if (aktif > 1 && PERAN_PEJABAT.includes(peran)) {
+      peringatan.push({ peran, jenis: 'ganda', pesan: `Ada ${aktif} akun ${NAMA_PERAN[peran]} aktif; setiap akun itu dapat memaraf atau memutuskan surat di antrean ${NAMA_PERAN[peran]}.` });
+    }
+  }
+  return peringatan;
+};
+
+const daftarAkunPejabat = async (aktor) => {
+  pastikanDekan(aktor);
+  const [rows] = await db.query(
+    `SELECT id, identifier, nama, email, role, no_hp, is_active, wajib_ganti_sandi FROM users
+     WHERE role <> 'mahasiswa'
+     ORDER BY FIELD(role, 'dekan', 'wadek1', 'kakor', 'kasi', 'staf'), is_active DESC, nama, id`
+  );
+  const akun = rows.map(bentuk);
+  return { akun, peringatan: hitungPeringatan(akun) };
+};
+
+const tambahAkunPejabat = async ({ data, aktor, ipAddress }) => {
+  pastikanDekan(aktor);
+  const peran = String(data?.role || '');
+  if (!PERAN_DIKELOLA.includes(peran)) {
+    throw new GalatAplikasi('Pilih peran: Staf Akademik, Kepala Seksi Umum & Akademik, Kepala Kantor, atau Wakil Dekan I. Akun Dekan tidak dibuat di sini.', 400);
+  }
+  const isian = periksaIsian(data);
+  const kataSandi = buatSandiSementara();
+  const hash = await bcrypt.hash(kataSandi, 10);
+
+  return denganTransaksi(async (conn) => {
+    await pastikanTidakKembar(conn, isian);
+    const [hasil] = await conn.query(
+      `INSERT INTO users (identifier, nama, email, password, role, no_hp, wajib_ganti_sandi, is_active)
+       VALUES (?, ?, ?, ?, ?, ?, 1, 1)`,
+      [isian.identifier, isian.nama, isian.email, hash, peran, isian.no_hp]
+    ).catch(tanganiKembar);
+    await LogAktivitas.create({
+      userId: aktor.id,
+      action: 'tambah_akun_pejabat',
+      description: `Menambah akun ${NAMA_PERAN[peran]} atas nama ${isian.nama}`,
+      ipAddress,
+    }, conn);
+    const [[{ jumlah }]] = await conn.query(
+      'SELECT COUNT(*) AS jumlah FROM users WHERE role = ? AND is_active = 1',
+      [peran]
+    );
+    return {
+      akun: bentuk({ id: hasil.insertId, ...isian, role: peran, is_active: 1, wajib_ganti_sandi: 1 }),
+      kata_sandi_sementara: kataSandi,
+      peringatan: PERAN_PEJABAT.includes(peran) && Number(jumlah) > 1
+        ? `Sekarang ada ${jumlah} akun ${NAMA_PERAN[peran]} aktif. Nonaktifkan akun lama bila tidak lagi dipakai.`
+        : null,
+    };
+  });
+};
+
+// Peran tidak bisa diubah; hanya NIP, nama, email, dan nomor telepon.
+const ubahAkunPejabat = async ({ id, data, aktor, ipAddress }) => {
+  pastikanDekan(aktor);
+  const isian = periksaIsian(data);
+  return denganTransaksi(async (conn) => {
+    const akun = await ambilTerkunci(conn, id);
+    const label = { identifier: 'NIP', nama: 'nama', email: 'email', no_hp: 'nomor telepon' };
+    const berubah = Object.keys(label).filter((kolom) => (akun[kolom] ?? null) !== isian[kolom]);
+    if (!berubah.length) return { akun: bentuk(akun), berubah: [] };
+    await pastikanTidakKembar(conn, isian, id);
+    await conn.query(
+      'UPDATE users SET identifier = ?, nama = ?, email = ?, no_hp = ? WHERE id = ?',
+      [isian.identifier, isian.nama, isian.email, isian.no_hp, id]
+    ).catch(tanganiKembar);
+    await LogAktivitas.create({
+      userId: aktor.id,
+      action: 'ubah_akun_pejabat',
+      description: `Mengubah ${berubah.map((kolom) => label[kolom]).join(', ')} akun ${NAMA_PERAN[akun.role]} ${akun.nama}${isian.nama !== akun.nama ? ` (sekarang ${isian.nama})` : ''}`,
+      ipAddress,
+    }, conn);
+    return { akun: bentuk({ ...akun, ...isian }), berubah: berubah.map((kolom) => label[kolom]) };
+  });
+};
+
+// Menonaktifkan mencabut semua sesi akun itu. Akun aktif terakhir sebuah peran tidak boleh dinonaktifkan
+// bila masih ada surat yang menunggu peran itu (staf: selalu, karena tidak ada yang memverifikasi berkas).
+const aturStatusAkunPejabat = async ({ id, aktif, aktor, ipAddress }) => {
+  pastikanDekan(aktor);
+  if (typeof aktif !== 'boolean') throw new GalatAplikasi('Status akun harus aktif atau nonaktif', 400);
+  return denganTransaksi(async (conn) => {
+    const akun = await ambilTerkunci(conn, id);
+    if (Number(akun.is_active) === (aktif ? 1 : 0)) {
+      return { akun: bentuk(akun), berubah: false, peringatan: null };
+    }
+
+    let peringatan = null;
+    if (!aktif) {
+      const [[{ jumlah }]] = await conn.query(
+        'SELECT COUNT(*) AS jumlah FROM users WHERE role = ? AND is_active = 1 AND id <> ? FOR UPDATE',
+        [akun.role, id]
+      );
+      if (Number(jumlah) === 0) {
+        if (akun.role === 'staf') {
+          throw new GalatAplikasi('Ini akun Staf Akademik aktif terakhir. Tambahkan atau aktifkan akun staf lain lebih dulu.', 409);
+        }
+        const [[{ menunggu }]] = await conn.query(
+          'SELECT COUNT(*) AS menunggu FROM pengajuan WHERE status = ?',
+          [STATUS_TUNGGU[akun.role]]
+        );
+        if (Number(menunggu) > 0) {
+          throw new GalatAplikasi(`Masih ada ${menunggu} surat yang menunggu ${NAMA_PERAN[akun.role]}, dan ini akun aktif terakhir untuk peran itu. Tambahkan atau aktifkan akun pengganti lebih dulu.`, 409);
+        }
+        peringatan = `Tidak ada lagi akun ${NAMA_PERAN[akun.role]} yang aktif. Surat baru untuk peran ini tidak akan diproses sampai ada akun aktif.`;
+      }
+      await conn.query('UPDATE users SET is_active = 0, versi_token = versi_token + 1 WHERE id = ?', [id]);
+    } else {
+      await conn.query('UPDATE users SET is_active = 1 WHERE id = ?', [id]);
+      if (PERAN_PEJABAT.includes(akun.role)) {
+        const [[{ jumlah }]] = await conn.query(
+          'SELECT COUNT(*) AS jumlah FROM users WHERE role = ? AND is_active = 1',
+          [akun.role]
+        );
+        if (Number(jumlah) > 1) peringatan = `Sekarang ada ${jumlah} akun ${NAMA_PERAN[akun.role]} aktif.`;
+      }
+    }
+
+    await LogAktivitas.create({
+      userId: aktor.id,
+      action: aktif ? 'aktifkan_akun_pejabat' : 'nonaktifkan_akun_pejabat',
+      description: `${aktif ? 'Mengaktifkan' : 'Menonaktifkan'} akun ${NAMA_PERAN[akun.role]} ${akun.nama}`,
+      ipAddress,
+    }, conn);
+    return { akun: bentuk({ ...akun, is_active: aktif ? 1 : 0 }), berubah: true, peringatan };
+  });
+};
+
+// Kata sandi sementara dikembalikan SEKALI ke Dekan; tidak disimpan teks biasa dan tidak ditulis ke log.
+const resetSandiAkunPejabat = async ({ id, aktor, ipAddress }) => {
+  pastikanDekan(aktor);
+  const kataSandi = buatSandiSementara();
+  const hash = await bcrypt.hash(kataSandi, 10);
+  return denganTransaksi(async (conn) => {
+    const akun = await ambilTerkunci(conn, id);
+    await conn.query(
+      'UPDATE users SET password = ?, wajib_ganti_sandi = 1, versi_token = versi_token + 1 WHERE id = ?',
+      [hash, id]
+    );
+    await LogAktivitas.create({
+      userId: aktor.id,
+      action: 'reset_kata_sandi',
+      description: `Mereset kata sandi akun ${NAMA_PERAN[akun.role]} ${akun.nama}`,
+      ipAddress,
+    }, conn);
+    return { akun: bentuk({ ...akun, wajib_ganti_sandi: 1 }), kata_sandi_sementara: kataSandi };
+  });
+};
+
+module.exports = {
+  PERAN_DIKELOLA,
+  daftarAkunPejabat,
+  tambahAkunPejabat,
+  ubahAkunPejabat,
+  aturStatusAkunPejabat,
+  resetSandiAkunPejabat,
+};

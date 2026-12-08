@@ -299,6 +299,70 @@ const ubahDataMahasiswa = async ({ id, data, aktor, ipAddress }) => {
   });
 };
 
+// Menambah satu akun mahasiswa (pelengkap impor Excel). Aturannya sama dengan impor: NIM FTI dengan
+// kode program studi yang dikenal (51, 52, 53), NIM dan email unik, kata sandi sementara acak yang
+// wajib diganti saat login pertama. Akun yang sudah ada (misalnya dari impor) tidak pernah ditimpa;
+// staf diarahkan ke tombol Ubah. Kata sandi sementara dikembalikan SEKALI dan tidak ditulis ke log.
+const tambahMahasiswa = async ({ data, aktor, ipAddress }) => {
+  pastikanStaf(aktor);
+  const isian = data || {};
+  const baru = validasiData({
+    identifier: isian.identifier,
+    nama: isian.nama,
+    email: isian.email,
+    no_hp: isian.no_hp,
+    jenjang: isian.jenjang,
+  });
+  baru.prodi = prodiDariNim(baru.identifier);
+  if (!baru.prodi) {
+    throw new GalatAplikasi(
+      `Kode program studi pada NIM (digit ke-5 dan ke-6: ${baru.identifier.slice(4, 6)}) tidak dikenal. Gunakan 51 (Teknik Komputer), 52 (Sistem Informasi), atau 53 (Informatika).`,
+      400
+    );
+  }
+
+  const kataSandiSementara = buatSandiSementara();
+  const hash = await bcrypt.hash(kataSandiSementara, 10);
+
+  return denganTransaksi(async (conn) => {
+    const [kembar] = await conn.query(
+      'SELECT identifier, nama, email FROM users WHERE identifier = ? OR email = ?',
+      [baru.identifier, baru.email]
+    );
+    const nimKembar = kembar.find((akun) => akun.identifier === baru.identifier);
+    if (nimKembar) {
+      throw new GalatAplikasi(
+        `NIM ${baru.identifier} sudah terdaftar atas nama ${nimKembar.nama}. Gunakan tombol Ubah pada akun tersebut bila datanya perlu diperbaiki.`,
+        409
+      );
+    }
+    if (kembar.length > 0) throw new GalatAplikasi('Email ini sudah dipakai akun lain', 409);
+
+    let hasil;
+    try {
+      [hasil] = await conn.query(
+        `INSERT INTO users (identifier, nama, email, password, role, prodi, jenjang, angkatan, no_hp, wajib_ganti_sandi)
+         VALUES (?, ?, ?, ?, 'mahasiswa', ?, ?, ?, ?, 1)`,
+        [baru.identifier, baru.nama, baru.email, hash, baru.prodi, baru.jenjang, baru.angkatan, baru.no_hp]
+      );
+    } catch (error) {
+      // Cadangan bila NIM/email yang sama didaftarkan bersamaan (misalnya lewat impor).
+      if (error.code === 'ER_DUP_ENTRY') throw new GalatAplikasi('NIM atau email ini baru saja terdaftar oleh proses lain', 409);
+      throw error;
+    }
+
+    await LogAktivitas.create({
+      userId: aktor.id,
+      action: 'tambah_akun_mahasiswa',
+      description: `Menambah akun mahasiswa ${baru.identifier}`,
+      ipAddress,
+    }, conn);
+
+    const [[akun]] = await conn.query(`SELECT ${KOLOM_AKUN} FROM users WHERE id = ?`, [hasil.insertId]);
+    return { akun: bentukAkun(akun), kata_sandi_sementara: kataSandiSementara };
+  });
+};
+
 // Membatalkan penonaktifan manual (is_active). Akun yang tertutup karena lulus atau lewat masa studi
 // dibuka lewat Ubah: hapus tanggal lulus atau beri perpanjangan semester.
 const aktifkanAkun = async ({ id, aktor, ipAddress }) => {
@@ -500,9 +564,11 @@ module.exports = {
   validasiData,
   daftarAkun,
   ubahDataMahasiswa,
+  tambahMahasiswa,
   aktifkanAkun,
   resetKataSandi,
   buatTemplateAkunMahasiswa,
   imporAkunMahasiswa,
   buatFileHasilImpor,
+  buatSandiSementara,
 };

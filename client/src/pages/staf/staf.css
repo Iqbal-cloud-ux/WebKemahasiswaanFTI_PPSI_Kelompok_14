@@ -609,6 +609,11 @@ img.staff-profile-avatar { display: block; object-fit: cover; }
 .staff-profile-summary-main p { margin: 7px 0 0; color: #64727e; font-size: 9px; }
 .staff-profile-summary-meta { display: grid; justify-items: end; gap: 8px; color: #71818c; font-size: 8px; }
 .staff-profile-summary-meta small { color: #526170; font-size: 8px; }
+.staff-profile-chips li.staff-profile-chip-aksi { padding: 0; border-color: #16763f; background: #16763f; }
+.staff-profile-chip-aksi button { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border: 0; border-radius: 14px; color: #fff; background: transparent; font: inherit; cursor: pointer; }
+.staff-profile-chips .staff-profile-chip-aksi button svg { color: #fff; }
+.staff-profile-chip-aksi button:hover { background: #0f5d31; }
+.staff-profile-chip-aksi button:focus-visible { outline: 2px solid #0f5d31; outline-offset: 2px; }
 .staff-profile-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 14px; }
 .staff-profile-card { min-height: 340px; }
 .staff-profile-card h2 { font-size: 12px; }
@@ -819,6 +824,12 @@ img.staff-profile-avatar { display: block; object-fit: cover; }
 .staff-akun-impor-tombol { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 .staff-akun-impor > .staff-panel-heading { align-items: center; margin-bottom: 0; }
 .staff-akun-impor > .staff-akun-impor-form { margin-top: 14px; }
+/* Panel Tambah Mahasiswa: isi mengembang dan menyusut (grid 0fr -> 1fr), tanpa mengukur tinggi lewat skrip. */
+.staff-akun-lipat { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .3s ease, opacity .25s ease; }
+.staff-akun-lipat[data-terbuka="true"] { grid-template-rows: 1fr; opacity: 1; }
+.staff-akun-lipat-isi { min-height: 0; overflow: hidden; }
+.staff-akun-lipat-isi > form { margin-top: 14px; padding-top: 14px; border-top: 1px solid #e8eef2; }
+@media (prefers-reduced-motion: reduce) { .staff-akun-lipat { transition: none; } }
 .staff-akun-filter { margin: 14px 0; }
 .staff-pagination > div { align-items: center; }
 .staff-akun-tombol { flex-wrap: wrap; gap: 6px; }

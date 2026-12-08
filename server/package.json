@@ -8,6 +8,7 @@
   "dev": "nodemon index.js",
   "seed": "node database/seed.js",
   "template:resmi": "node database/perbaruiTemplateResmi.js",
+  "buat-dekan": "node database/buatDekan.js",
   "test": "node --test \"test/*.test.js\""
 },
   "keywords": [],

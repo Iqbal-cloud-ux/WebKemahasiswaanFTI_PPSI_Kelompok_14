@@ -89,3 +89,34 @@ img.staff-avatar { display: block; object-fit: cover; }
 .staff-brand-logo { width: 38px; height: 38px; flex: 0 0 38px; object-fit: contain; }
 .staff-sidebar-brand strong small { display: block; margin-top: 2px; color: #64727e; font-size: 9px; font-weight: 500; letter-spacing: 0; }
 .staff-sidebar-brand strong { font-size: 16px; letter-spacing: .4px; line-height: 1.15; }
+
+/* Dialog konfirmasi bersama (components/DialogKonfirmasi.jsx), pengganti window.confirm */
+.dialog-konfirmasi-latar { position: fixed; z-index: 60; inset: 0; display: grid; place-items: center; padding: 20px; background: rgb(15 23 42 / 52%); animation: dialog-konfirmasi-pudar 0.15s ease-out; }
+.dialog-konfirmasi { width: min(100%, 440px); display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px 16px; padding: 22px; border: 1px solid #e3eaed; border-top: 4px solid #d29a12; border-radius: 12px; background: #fff; box-shadow: 0 24px 60px rgb(15 23 42 / 26%); animation: dialog-konfirmasi-muncul 0.18s ease-out; }
+.dialog-konfirmasi.bahaya { border-top-color: #c2383d; }
+.dialog-konfirmasi.info { border-top-color: #16763f; }
+.dialog-konfirmasi-ikon { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; color: #a57912; background: #fff6dc; }
+.dialog-konfirmasi.bahaya .dialog-konfirmasi-ikon { color: #b3262b; background: #ffeceb; }
+.dialog-konfirmasi.info .dialog-konfirmasi-ikon { color: #16763f; background: #e8f7ee; }
+.dialog-konfirmasi-isi h2 { margin: 2px 0 6px; color: #172033; font-size: 15px; line-height: 1.35; }
+.dialog-konfirmasi-isi p { margin: 0; color: #526170; font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+.dialog-konfirmasi-isi ul { display: grid; gap: 5px; margin: 10px 0 0; padding: 10px 12px 10px 26px; border-radius: 7px; color: #344252; background: #f6f8fa; font-size: 11px; line-height: 1.5; }
+.dialog-konfirmasi footer { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 8px; padding-top: 4px; }
+.dialog-konfirmasi footer button { min-height: 36px; padding: 0 16px; border: 1px solid #dfe7ec; border-radius: 6px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.dialog-konfirmasi-batal { color: #344252; background: #fff; }
+.dialog-konfirmasi-batal:hover { background: #f4f7f9; }
+.dialog-konfirmasi-setuju { border-color: #a57912 !important; color: #fff; background: #b8860b; }
+.dialog-konfirmasi.bahaya .dialog-konfirmasi-setuju { border-color: #b3262b !important; background: #c2383d; }
+.dialog-konfirmasi.info .dialog-konfirmasi-setuju { border-color: #16763f !important; background: #16763f; }
+.dialog-konfirmasi-setuju:hover { filter: brightness(0.92); }
+.dialog-konfirmasi footer button:focus-visible { outline: 2px solid #172033; outline-offset: 2px; }
+@keyframes dialog-konfirmasi-pudar { from { opacity: 0; } }
+@keyframes dialog-konfirmasi-muncul { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
+@media (max-width: 480px) {
+  .dialog-konfirmasi { grid-template-columns: 1fr; padding: 18px; }
+  .dialog-konfirmasi footer { flex-direction: column-reverse; }
+  .dialog-konfirmasi footer button { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dialog-konfirmasi-latar, .dialog-konfirmasi { animation: none; }
+}

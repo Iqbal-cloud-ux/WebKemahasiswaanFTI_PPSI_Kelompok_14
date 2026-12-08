@@ -31,6 +31,17 @@ const ubah = async (req, res) => {
   }
 };
 
+// POST /api/akun  { identifier, nama, email, no_hp, jenjang }: kata sandi sementara hanya dikirim di respons ini.
+const tambah = async (req, res) => {
+  try {
+    const hasil = await akunService.tambahMahasiswa({ data: req.body, aktor: aktorDari(req), ipAddress: req.ip });
+    res.set('Cache-Control', 'no-store');
+    return sendSuccess(res, 'Akun mahasiswa berhasil dibuat', hasil, 201);
+  } catch (error) {
+    return tanganiGalat(res, error, 'Tambah Akun Mahasiswa');
+  }
+};
+
 // PATCH /api/akun/:id/aktifkan
 const aktifkan = async (req, res) => {
   try {
@@ -111,4 +122,4 @@ const unduhHasilImpor = async (req, res) => {
   }
 };
 
-module.exports = { daftar, ubah, aktifkan, resetSandi, unduhTemplate, impor, unduhHasilImpor };
+module.exports = { daftar, tambah, ubah, aktifkan, resetSandi, unduhTemplate, impor, unduhHasilImpor };
