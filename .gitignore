@@ -10,3 +10,4 @@ graphify-out/
 template-resmi/
 # Cadangan database dan uploads (memuat data pribadi)
 server/cadangan/
+server/uji-kinerja/hasil/

@@ -12,6 +12,8 @@
   "cadangan": "node database/cadangan.js buat",
   "cadangan:daftar": "node database/cadangan.js daftar",
   "pulihkan": "node database/cadangan.js pulihkan",
+    "uji:beban": "node uji-kinerja/ujiBeban.js",
+    "uji:pdf": "node uji-kinerja/waktuPdf.js",
     "test": "node --test \"test/*.test.js\""
   },
   "keywords": [],

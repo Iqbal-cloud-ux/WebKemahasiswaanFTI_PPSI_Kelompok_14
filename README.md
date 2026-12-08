@@ -133,6 +133,8 @@ Buka `http://localhost:5173` di browser.
 | `npm run cadangan` | Mencadangkan database dan folder `uploads/` |
 | `npm run cadangan:daftar` | Melihat daftar cadangan |
 | `npm run pulihkan -- <nama-cadangan>` | Memulihkan data dari cadangan (lihat di bawah) |
+| `npm run uji:beban` | Uji beban KNF-05.a: 50 pengguna bersamaan (lihat di bawah) |
+| `npm run uji:pdf` | Uji KNF-05.b: 20 kali pembuatan PDF surat dan kode verifikasi |
 
 Di folder `client/`: `npm run dev`, `npm run build`, dan `npm run lint`.
 
@@ -190,6 +192,48 @@ database berjalan, atau `503` bila database bermasalah. Isinya sengaja minimal (
 Untuk bukti KNF-02.b (ketersediaan minimal 90% per bulan), daftarkan alamat ini di layanan pemantau gratis
 seperti UptimeRobot (jenis HTTP(s), interval 5 menit) setelah sistem dipasang di server. Laporan uptime-nya
 dipakai sebagai catatan pemantauan. Alamat `localhost` tidak bisa dipantau dari internet.
+
+---
+
+## Uji kecepatan (KNF-05)
+
+Dua alat di `server/uji-kinerja/`, tanpa instalasi tambahan. Jalankan di database **uji** (bukan data sungguhan),
+dari folder `server/`. Hasil tampil di terminal dan disimpan sebagai JSON di `server/uji-kinerja/hasil/` (diabaikan Git);
+lampirkan tabel terminal atau berkas JSON itu di laporan.
+
+**KNF-05.a, uji beban halaman utama.** Target: login, daftar pengajuan, dan status pengajuan dimuat dalam 3 detik
+atau kurang pada minimal 95% permintaan dengan 50 pengguna bersamaan.
+
+1. Jalankan server (`npm run dev` di `server/`) dan client (`npm run dev` di `client/`).
+2. Pastikan `npm run seed` sudah dijalankan dan `SEED_PASSWORD` terisi di `server/.env`. Alat memakai akun uji
+   mahasiswa dari seed; kata sandinya dibaca dari `.env`, tidak ditulis di kode. Akun lain bisa dipakai dengan
+   variabel `UJI_IDENTIFIER` dan `UJI_SANDI`.
+3. Jalankan:
+   ```bash
+   npm run uji:beban -- --pengguna 50 --durasi 120 --web http://localhost:5173
+   ```
+   `--durasi` dalam detik (bawaan 120), `--ramp` lama pengguna masuk bertahap (bawaan 20 detik), `--api` alamat
+   server (bawaan `http://localhost:5000`). Setiap pengguna maya login, membuka daftar pengajuan (pengajuan,
+   notifikasi, layanan dimuat bersamaan seperti di browser), membuka satu status pengajuan, lalu diam 1-3 detik.
+   Akun uji sebaiknya punya beberapa pengajuan agar halaman status ikut terukur.
+4. Baca kolom **P95 (ms)** dan **Hasil**. Kesimpulan LULUS bila tiap halaman P95 3000 ms atau kurang, minimal 95%
+   dimuat 3 detik atau kurang, dan gagal di bawah 1%. Setelah sistem dipasang di server, ulangi dengan `--api` dan
+   `--web` berisi alamat server agar hasilnya mewakili kondisi sebenarnya.
+
+Setiap login tercatat di Log Aktivitas, jadi uji ini menambah baris log di database uji.
+
+**KNF-05.b, waktu pembuatan PDF surat.** Target: pembuatan PDF surat dan nilai verifikasinya (hash dan QR) 10 detik
+atau kurang. Butuh minimal satu draf surat (buat lewat akun Staf Akademik).
+
+```bash
+npm run uji:pdf                       # 20 kali, memakai draf surat terbaru
+npm run uji:pdf -- --jumlah 20 --pengajuan 12   # draf milik pengajuan tertentu
+```
+
+Setiap putaran membuat PDF dari template, menghitung SHA-256, membuat QR, dan menempelkannya ke PDF, sama seperti
+saat penerbitan, tetapi tidak menyimpan apa pun. LULUS bila waktu terlama 10 detik atau kurang. Syarat "bila gagal,
+data pengajuan tidak hilang" dibuktikan tes unit `posisi QR yang tidak valid menggagalkan penerbitan tanpa mengubah
+status` di `server/test/penerbitanService.test.js` (`npm test`).
 
 ---
 

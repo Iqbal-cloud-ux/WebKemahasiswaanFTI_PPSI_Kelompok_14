@@ -306,7 +306,8 @@ memakai `server/src/utils/identitasAkun.js`. Kepemilikan email tidak diverifikas
 QR surat berisi tautan ke halaman `/verifikasi` (ALAMAT_VERIFIKASI di `server/.env`).
 Sesi dan kata sandi (27 November 2026, migrasi 008): logout dan ganti kata sandi mencabut semua token akun
 (`users.versi_token`); lupa kata sandi ditangani Staf Akademik lewat Reset Sandi di Manajemen Akun (kata sandi
-sementara wajib diganti saat login). Reset lewat email menunggu fitur pengiriman email.
+sementara wajib diganti saat login). Tidak ada reset kata sandi lewat email (keputusan pengguna 9 Desember 2026):
+mahasiswa yang lupa kata sandi datang langsung ke fakultas (Staf Akademik).
 Impor akun mahasiswa (1 Desember 2026): Staf Akademik mengunduh dan mengunggah template Excel `.xlsx` dari
 Manajemen Akun. Baris tidak valid atau duplikat dilewati; program studi otomatis dipetakan dari digit ke-6
 NIM (1 = Teknik Komputer, 2 = Sistem Informasi, 3 = Informatika). Kata sandi awal akun hasil impor = NIM
