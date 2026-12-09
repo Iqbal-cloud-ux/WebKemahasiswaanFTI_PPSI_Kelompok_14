@@ -29,3 +29,20 @@ footer { width: 100%; margin-top: auto; padding: 17px; border-top: 1px solid #ed
 footer span { color: #87949d; }
 /* Teks sementara saat berkas JS portal sedang diunduh (App.jsx, Suspense). */
 .halaman-memuat { margin: 0; padding: 40px 16px; color: #71818c; text-align: center; font-size: 10px; }
+
+/* Transisi antarhalaman (View Transitions API, dipicu router di main.jsx). Isi halaman memudar
+   dan bergeser sedikit; sidebar dan bar atas portal diam di tempat. Tanpa animasi bila pengguna
+   memilih "kurangi gerakan" di sistem operasinya. */
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root) { animation: 120ms ease-out both silma-pudar-keluar; }
+  ::view-transition-new(root) { animation: 220ms ease-out both silma-pudar-masuk; }
+}
+@keyframes silma-pudar-keluar { to { opacity: 0; } }
+@keyframes silma-pudar-masuk { from { opacity: 0; transform: translateY(6px); } }
+@media (min-width: 801px) {
+  .staff-sidebar { view-transition-name: silma-sidebar; }
+}
+.staff-topbar { view-transition-name: silma-topbar; }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
