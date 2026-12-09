@@ -24,6 +24,12 @@ const ALAMAT_APLIKASI_BAWAAN = 'http://localhost:5173';
 const DOMAIN_UJI = /(^|\.)(example\.(com|org|net)|test|example|invalid|localhost)$/;
 const alamatUji = (alamat) => DOMAIN_UJI.test(alamat.split('@')[1] || '');
 
+// Akun uji dari seed (database/seed.js) dikenali dari email resminya: NIM_mahasiswauji@student.unand.ac.id dan
+// nama.uji@it.unand.ac.id. Email notifikasinya bisa saja alamat sungguhan milik penguji, tetapi akun uji tidak
+// pernah dikirimi email sungguhan (AGENTS.md); uji email memakai EMAIL_MODE=ethereal.
+const EMAIL_AKUN_UJI = /^(\d{10}_mahasiswauji@student|[a-z0-9.]+\.uji@it)\.unand\.ac\.id$/;
+const akunSeedUji = (emailResmi) => EMAIL_AKUN_UJI.test(normalEmail(emailResmi) || '');
+
 // '' atau 'mati' = tidak mengirim; 'ethereal' = kotak surat uji (tidak sampai ke penerima); 'smtp' = sungguhan.
 const modeEmail = () => {
   const mode = (process.env.EMAIL_MODE || '').trim().toLowerCase();
@@ -130,7 +136,7 @@ const simpanTanda = (id, { status, alamat, keterangan, tambahPercobaan }) => db.
 const prosesSekali = async () => {
   if (!emailAktif()) return;
   const [baris] = await db.query(
-    `SELECT k.id, k.status_pengajuan, k.percobaan, p.no_referensi, jl.nama_layanan, u.email_notifikasi
+    `SELECT k.id, k.status_pengajuan, k.percobaan, p.no_referensi, jl.nama_layanan, u.email_notifikasi, u.email AS email_resmi
      FROM kiriman_email k
      JOIN pengajuan p ON p.id = k.pengajuan_id
      JOIN jenis_layanan jl ON jl.id = p.jenis_layanan_id
@@ -153,6 +159,10 @@ const prosesSekali = async () => {
     // Mode smtp saja: Ethereal tidak mengirim ke penerima sungguhan, jadi alamat uji boleh dipakai di sana.
     if (modeEmail() === 'smtp' && alamatUji(alamat)) {
       await tandai(item.id, { status: 'dilewati', alamat, keterangan: 'Alamat contoh/uji, tidak dikirim', tambahPercobaan: false });
+      continue;
+    }
+    if (modeEmail() === 'smtp' && akunSeedUji(item.email_resmi)) {
+      await tandai(item.id, { status: 'dilewati', alamat, keterangan: 'Akun uji dari seed, tidak dikirim (pakai EMAIL_MODE=ethereal)', tambahPercobaan: false });
       continue;
     }
     try {
@@ -206,4 +216,4 @@ const mulaiPekerjaEmail = () => {
   return pewaktu;
 };
 
-module.exports = { STATUS_EMAIL, MAKS_PERCOBAAN, alamatUji, susunEmail, antrekanEmail, prosesAntrean, mulaiPekerjaEmail, emailAktif };
+module.exports = { STATUS_EMAIL, MAKS_PERCOBAAN, alamatUji, akunSeedUji, susunEmail, antrekanEmail, prosesAntrean, mulaiPekerjaEmail, emailAktif };

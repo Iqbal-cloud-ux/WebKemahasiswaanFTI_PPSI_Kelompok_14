@@ -141,6 +141,8 @@ const PENUNJUKAN_TTD = {
 // dan email staf/pejabat @it.unand.ac.id. NIP berawalan 99 agar tidak sama dengan nomor asli.
 // PERHATIAN: alamat ini berada di domain Unand sungguhan. Jangan pernah mengirim email sungguhan ke akun uji;
 // fitur email harus memakai kotak surat uji (misalnya Ethereal) selama pengembangan.
+// emailService.js melewati akun dengan email resmi berpola NIM_mahasiswauji@student... atau nama.uji@it...
+// pada mode smtp; akun uji baru wajib mengikuti pola itu.
 // Angkatan harus sama dengan dua digit pertama NIM.
 const AKUN = [
   { identifier: '2311529001', nama: 'Mahasiswa Uji Satu', email: '2311529001_mahasiswauji@student.unand.ac.id', role: 'mahasiswa', prodi: 'Sistem Informasi', jenjang: 'S1', angkatan: 2023, no_hp: '080000000001', is_active: 1 },

@@ -32,7 +32,7 @@ require.cache[nodemailerPath] = {
     getTestMessageUrl: () => 'https://ethereal.contoh/pratinjau',
   },
 };
-const { susunEmail, antrekanEmail, prosesAntrean, alamatUji } = require('../src/services/emailService');
+const { susunEmail, antrekanEmail, prosesAntrean, alamatUji, akunSeedUji } = require('../src/services/emailService');
 
 const BARIS = { id: 1, status_pengajuan: 'perlu_perbaikan', percobaan: 0, no_referensi: 'REF-UJI-001', nama_layanan: 'Surat Keterangan Lulus', email_notifikasi: 'mahasiswa.uji@gmail.com' };
 const pembaruan = () => kueri.filter(({ sql }) => sql.startsWith('UPDATE kiriman_email'));
@@ -97,6 +97,28 @@ test('tanpa email notifikasi atau alamat uji: dilewati tanpa mengirim', async ()
   assert.deepEqual(pembaruan().map(({ parameter }) => parameter[0]), ['dilewati', 'dilewati']);
   assert.equal(alamatUji('a@example.com'), true);
   assert.equal(alamatUji('a@gmail.com'), false);
+});
+
+test('akun uji dari seed tidak dikirimi email sungguhan walau email notifikasinya alamat asli', async () => {
+  antrean = [
+    { ...BARIS, email_resmi: '2311529001_mahasiswauji@student.unand.ac.id' },
+    { ...BARIS, id: 2, email_resmi: '2311529002_budi@student.unand.ac.id' },
+  ];
+  await prosesAntrean();
+  assert.equal(terkirim.length, 1, 'hanya akun bukan uji yang dikirimi');
+  assert.deepEqual(pembaruan().map(({ parameter }) => parameter[0]), ['dilewati', 'terkirim']);
+  assert.equal(akunSeedUji('Kakor.Uji@it.unand.ac.id'), true);
+  assert.equal(akunSeedUji('2311529001_mahasiswauji@student.unand.ac.id'), true);
+  assert.equal(akunSeedUji('2311529001_fauji@student.unand.ac.id'), false);
+  assert.equal(akunSeedUji('staf@it.unand.ac.id'), false);
+  assert.equal(akunSeedUji(null), false);
+
+  // Ethereal tidak sampai ke penerima sungguhan, jadi akun uji tetap boleh dicoba di sana.
+  process.env.EMAIL_MODE = 'ethereal';
+  terkirim.length = 0;
+  antrean = [{ ...BARIS, id: 3, email_resmi: '2311529001_mahasiswauji@student.unand.ac.id' }];
+  await prosesAntrean();
+  assert.equal(terkirim.length, 1);
 });
 
 test('gagal kirim: dicoba lagi, lalu ditandai gagal pada percobaan ketiga', async () => {
