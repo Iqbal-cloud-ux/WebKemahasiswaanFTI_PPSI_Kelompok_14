@@ -1,20 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, BellRing, Eye, EyeOff, FileText, Info, LockKeyhole, LogIn, QrCode, ShieldAlert, ShieldCheck, UserRound } from 'lucide-react'
-import { loginRequest, loginUjiRequest } from '../../services/api.js'
-
-// Tombol login pintasan hanya ada saat client dijalankan dengan "npm run dev" (tidak ikut di hasil build).
-// Server juga harus menyalakan LOGIN_UJI=aktif di server/.env.
-const LOGIN_PINTASAN = import.meta.env.DEV
-const PERAN_UJI = [
-  { role: 'mahasiswa', label: 'Mahasiswa' },
-  { role: 'staf', label: 'Staf Akademik' },
-  { role: 'kasi', label: 'Kepala Seksi' },
-  { role: 'kakor', label: 'Kepala Kantor' },
-  { role: 'wadek1', label: 'Wakil Dekan I' },
-  { role: 'wadek2', label: 'Wakil Dekan II' },
-  { role: 'dekan', label: 'Dekan' },
-]
+import { loginRequest } from '../../services/api.js'
 
 // Halaman Login untuk semua peran. sessionMessage berisi alasan bila sesi sebelumnya berakhir.
 export function LoginPage({ sessionMessage, onLogin }) {
@@ -41,17 +28,13 @@ export function LoginPage({ sessionMessage, onLogin }) {
     await masuk(() => loginRequest(identifier.trim(), password))
   }
 
-  // request = fungsi yang mengembalikan fetch login (biasa atau pintasan uji).
+  // request = fungsi yang mengembalikan fetch login.
   const masuk = async (request) => {
     setNotice(null)
     setIsLoading(true)
     try {
       const response = await request()
       const result = await response.json().catch(() => null)
-      if (LOGIN_PINTASAN && response.status === 404 && !result) {
-        throw new Error('Login pintasan belum aktif. Isi LOGIN_UJI=aktif di server/.env, lalu jalankan ulang server.')
-      }
-
       if (!response.ok || !result?.success) {
         throw new Error(result?.message || 'Server tidak dapat dihubungi. Coba lagi beberapa saat lagi.')
       }
@@ -144,16 +127,6 @@ export function LoginPage({ sessionMessage, onLogin }) {
             </button>
           </form>
 
-          {LOGIN_PINTASAN && (
-            <div className="login-uji" aria-label="Login pintasan untuk pengujian">
-              <p>Login pintasan (khusus pengujian lokal)</p>
-              <div>
-                {PERAN_UJI.map((item) => (
-                  <button type="button" key={item.role} disabled={isLoading} onClick={() => masuk(() => loginUjiRequest(item.role))}>{item.label}</button>
-                ))}
-              </div>
-            </div>
-          )}
         </div>
         <p className="masuk-bantuan">Belum punya akun atau data tidak sesuai? Hubungi Staf Akademik FTI.</p>
       </section>

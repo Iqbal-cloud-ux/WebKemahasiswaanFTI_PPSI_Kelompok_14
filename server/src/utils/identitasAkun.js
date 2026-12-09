@@ -3,13 +3,15 @@
 // skrip buat-dekan, ubah kontak di Profil, dan seed. Salinan untuk pesan cepat di client/src/utils/identitasAkun.js.
 //
 // - Mahasiswa: NIM S1 FTI (utils/nim.js) dan email NIM_nama@student.unand.ac.id dengan NIM yang SAMA.
-// - Staf dan pejabat: email berdomain tepat unand.ac.id atau it.unand.ac.id (dibandingkan persis, bukan
-//   "diakhiri"), sehingga evilunand.ac.id atau unand.ac.id.contoh.com ditolak.
+// - Staf dan pejabat (keputusan pengguna 10 Desember 2026, karena ada pejabat dari fakultas lain): email
+//   berdomain unand.ac.id atau subdomainnya (it.unand.ac.id, fti.unand.ac.id, dan lain-lain), kecuali
+//   student.unand.ac.id. Domain dicocokkan utuh, sehingga evilunand.ac.id atau unand.ac.id.contoh.com ditolak.
 // Format yang benar belum membuktikan kepemilikan email; verifikasi kepemilikan tidak dibuat (opsi A).
 const { masalahNimFti } = require('./nim');
 
 const POLA_EMAIL_MAHASISWA = /^(\d{10})_[a-z0-9._-]+@student\.unand\.ac\.id$/;
-const DOMAIN_PEGAWAI = ['unand.ac.id', 'it.unand.ac.id'];
+const POLA_DOMAIN_PEGAWAI = /^([a-z0-9-]+\.)*unand\.ac\.id$/;
+const DOMAIN_MAHASISWA = 'student.unand.ac.id';
 const POLA_BAGIAN_LOKAL = /^[a-z0-9._%+-]+$/;
 const MAKS_EMAIL = 100;
 
@@ -33,8 +35,8 @@ const masalahEmailPegawai = (email) => {
   if (teks.length > MAKS_EMAIL) return `Email maksimal ${MAKS_EMAIL} karakter.`;
   const bagian = teks.split('@');
   if (bagian.length !== 2 || !POLA_BAGIAN_LOKAL.test(bagian[0])) return 'Format email belum benar.';
-  if (!DOMAIN_PEGAWAI.includes(bagian[1])) {
-    return 'Email staf dan pejabat harus email resmi Unand (@unand.ac.id atau @it.unand.ac.id). Email pribadi tidak diterima.';
+  if (!POLA_DOMAIN_PEGAWAI.test(bagian[1]) || bagian[1] === DOMAIN_MAHASISWA) {
+    return 'Email staf dan pejabat harus email resmi Unand (berakhiran unand.ac.id, misalnya @unand.ac.id, @it.unand.ac.id, atau @fti.unand.ac.id). Email mahasiswa dan email pribadi tidak diterima.';
   }
   return null;
 };
@@ -66,7 +68,7 @@ const masalahIdentitasAkun = ({ role, identifier, email }, tanggal = new Date())
 };
 
 module.exports = {
-  DOMAIN_PEGAWAI,
+  POLA_DOMAIN_PEGAWAI,
   POLA_EMAIL_MAHASISWA,
   normalEmail,
   masalahEmailMahasiswa,

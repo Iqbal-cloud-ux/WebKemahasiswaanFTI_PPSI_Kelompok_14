@@ -304,7 +304,7 @@ Status akun mahasiswa (27 November 2026, migrasi 007): akun ditutup otomatis 30 
 digit (8 Desember 2026): digit 1-2 tahun masuk, digit 3 jenjang (1 = S1), digit 4-5 fakultas (15), digit 6 program
 studi (1 = Teknik Komputer, 2 = Sistem Informasi, 3 = Informatika); digit 7-10 tidak dipakai (arti digit ke-7
 [BELUM FINAL]). Akun mahasiswa hanya untuk NIM `^\d{2}115[123]\d{4}$` dengan email `NIM_nama@student.unand.ac.id`
-(NIM sama); email staf dan pejabat wajib berdomain persis `unand.ac.id` atau `it.unand.ac.id`. Semua pintu akun
+(NIM sama); email staf dan pejabat wajib berdomain `unand.ac.id` atau subdomainnya (misalnya `it.unand.ac.id`, `fti.unand.ac.id`), kecuali `student.unand.ac.id` (10 Desember 2026: pejabat bisa dari fakultas lain). Semua pintu akun
 memakai `server/src/utils/identitasAkun.js`. Kepemilikan email tidak diverifikasi. Rincian di `docs/data.md`.
 QR surat berisi tautan ke halaman `/verifikasi` (ALAMAT_VERIFIKASI di `server/.env`).
 Sesi dan kata sandi (27 November 2026, migrasi 008): logout dan ganti kata sandi mencabut semua token akun

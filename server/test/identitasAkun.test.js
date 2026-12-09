@@ -58,8 +58,8 @@ test('email mahasiswa harus NIM_nama@student.unand.ac.id dengan NIM yang sama', 
   assert.match(masalahEmailMahasiswa('', '2311529001'), /wajib/);
 });
 
-test('email staf dan pejabat harus berdomain persis unand.ac.id atau it.unand.ac.id', () => {
-  for (const email of ['staf.contoh@unand.ac.id', 'Kakor.Contoh@IT.unand.ac.id']) {
+test('email staf dan pejabat harus berdomain unand.ac.id atau subdomainnya, bukan student', () => {
+  for (const email of ['staf.contoh@unand.ac.id', 'Kakor.Contoh@IT.unand.ac.id', 'wadek.contoh@fti.unand.ac.id', 'dosen.contoh@eng.unand.ac.id']) {
     assert.equal(masalahEmailPegawai(email), null, email);
   }
   for (const email of [
@@ -67,7 +67,8 @@ test('email staf dan pejabat harus berdomain persis unand.ac.id atau it.unand.ac
     'contoh@evilunand.ac.id',
     'contoh@unand.ac.id.contoh.com',
     'contoh@student.unand.ac.id',
-    'contoh@fti.unand.ac.id',
+    'contoh@.unand.ac.id',
+    'contoh@fti_x.unand.ac.id',
     'contoh@unand.ac.id@gmail.com',
   ]) {
     assert.match(masalahEmailPegawai(email), /email resmi Unand|Format email/, email);

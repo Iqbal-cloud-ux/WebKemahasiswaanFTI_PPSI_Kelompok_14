@@ -27,14 +27,6 @@
 .help-text { margin: 16px 0 0; color: #71818c; font-size: 7px; }
 .login-button:hover { background: #0c5d2f; }
 
-/* Login pintasan per peran, hanya tampil di mode dev (LoginPage.jsx). */
-.login-uji { margin-top: 14px; padding: 9px; border: 1px dashed #e0b84f; border-radius: 6px; background: #fffbed; }
-.login-uji p { margin: 0 0 7px; color: #8a6510; font-size: 7px; font-weight: 700; }
-.login-uji div { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
-.login-uji button { padding: 6px 4px; border: 1px solid #e0b84f; border-radius: 4px; color: #6b4e0c; background: #fff; font-size: 7px; cursor: pointer; }
-.login-uji button:hover { background: #fff3cf; }
-.login-uji button:disabled { opacity: .6; cursor: wait; }
-
 /* Ganti kata sandi sementara (GantiSandiAwalPage.jsx) */
 .login-heading h1 svg { vertical-align: -3px; margin-right: 4px; }
 .sandi-syarat { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 4px 12px; margin: 4px 0 14px; padding: 0; list-style: none; color: #a52e32; font-size: 11px; }
@@ -93,9 +85,6 @@
 .masuk-tombol { height: 46px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; margin: 4px 0 0; border-radius: 9px; background: linear-gradient(180deg, #16803f, #0f6233); box-shadow: 0 8px 18px rgb(15 98 51 / 24%); font-size: 12px; }
 .masuk-tombol:hover:not(:disabled) { background: linear-gradient(180deg, #13733a, #0b5229); box-shadow: 0 10px 22px rgb(15 98 51 / 30%); }
 .masuk-putar { width: 14px; height: 14px; border: 2px solid rgb(255 255 255 / 40%); border-top-color: #fff; border-radius: 50%; animation: masuk-putar .7s linear infinite; }
-.masuk .login-uji { margin-top: 20px; border-radius: 9px; }
-.masuk .login-uji p { font-size: 9px; }
-.masuk .login-uji button { padding: 7px 4px; border-radius: 6px; font-size: 9px; }
 .masuk-bantuan { margin: 0; color: #71818c; font-size: 10px; text-align: center; }
 @keyframes masuk-muncul { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes masuk-putar { to { transform: rotate(360deg); } }

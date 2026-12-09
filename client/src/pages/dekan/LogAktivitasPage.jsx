@@ -9,7 +9,6 @@ import { formatWaktu } from '../../utils/statusPengajuan.js'
 // tetap tampil dengan nama teknisnya.
 const LABEL_AKSI = {
   login: 'Masuk',
-  login_uji: 'Masuk (pintasan uji)',
   login_gagal: 'Gagal masuk',
   login_ditolak: 'Masuk ditolak',
   logout: 'Keluar',

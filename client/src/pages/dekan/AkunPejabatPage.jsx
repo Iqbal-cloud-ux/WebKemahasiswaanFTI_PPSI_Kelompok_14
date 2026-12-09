@@ -261,7 +261,7 @@ export function AkunPejabatPage() {
               <input id="akun-pejabat-nama" required minLength={3} maxLength={100} value={editor.nama} onChange={ubahIsian('nama')} autoFocus={Boolean(editor.id)} />
               <label htmlFor="akun-pejabat-nip">NIP (8–30 digit angka, dipakai untuk masuk)</label>
               <input id="akun-pejabat-nip" required inputMode="numeric" pattern="[0-9]{8,30}" title="NIP: 8 sampai 30 digit angka" maxLength={30} value={editor.identifier} onChange={ubahIsian('identifier')} />
-              <label htmlFor="akun-pejabat-email">Email resmi Unand (@unand.ac.id atau @it.unand.ac.id)</label>
+              <label htmlFor="akun-pejabat-email">Email resmi Unand (berakhiran unand.ac.id)</label>
               <input id="akun-pejabat-email" type="email" required maxLength={100} pattern={POLA_EMAIL_PEGAWAI} title="Email resmi Unand: @unand.ac.id atau @it.unand.ac.id" placeholder={CONTOH_EMAIL_PEGAWAI} value={editor.email} onChange={(event) => setEditor((lama) => ({ ...lama, email: event.target.value.toLowerCase() }))} />
               <label htmlFor="akun-pejabat-hp">Nomor telepon (opsional)</label>
               <input id="akun-pejabat-hp" type="tel" inputMode="numeric" pattern="[0-9]*" maxLength={PANJANG_MAKS_HP} value={editor.no_hp} onChange={ubahIsian('no_hp')} />

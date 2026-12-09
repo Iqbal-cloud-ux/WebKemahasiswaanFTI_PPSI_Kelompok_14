@@ -104,39 +104,4 @@ const logout = async (req, res) => {
   return sendSuccess(res, 'Logout berhasil');
 };
 
-// ===== Login pintasan KHUSUS PENGUJIAN LOKAL =====
-// Aktif hanya bila NODE_ENV bukan 'production' DAN LOGIN_UJI=aktif di server/.env.
-// Bila tidak aktif, rutenya tidak didaftarkan sama sekali (lihat routes/authRoutes.js).
-// Hanya bisa masuk ke akun uji palsu dari seed (database/seed.js): NIM/NIP DAN email harus sama persis
-// dengan daftar di bawah, sehingga tidak pernah masuk ke akun asli.
-const loginUjiAktif = process.env.NODE_ENV !== 'production' && process.env.LOGIN_UJI === 'aktif';
-const AKUN_UJI = {
-  mahasiswa: { identifier: '2311529001', email: '2311529001_mahasiswauji@student.unand.ac.id' },
-  staf: { identifier: '990000000000000015', email: 'staf.pintasan.uji@it.unand.ac.id' },
-  kasi: { identifier: '990000000000000016', email: 'kasi.uji@it.unand.ac.id' },
-  kakor: { identifier: '990000000000000012', email: 'kakor.uji@it.unand.ac.id' },
-  wadek1: { identifier: '990000000000000013', email: 'wadek1.uji@it.unand.ac.id' },
-  wadek2: { identifier: '990000000000000017', email: 'wadek2.uji@it.unand.ac.id' },
-  dekan: { identifier: '990000000000000014', email: 'dekan.uji@it.unand.ac.id' },
-};
-
-// POST /api/auth/login-uji  { role }
-const loginUji = async (req, res) => {
-  try {
-    const uji = Object.hasOwn(AKUN_UJI, req.body.role) ? AKUN_UJI[req.body.role] : null;
-    if (!uji) return sendError(res, 'Peran tidak dikenal', 400);
-    const user = await User.findByIdentifierOrEmail(uji.email);
-    if (!user || user.role !== req.body.role || user.identifier !== uji.identifier || user.email !== uji.email) {
-      return sendError(res, `Akun uji ${uji.email} belum ada. Jalankan "npm run seed" di folder server`, 404);
-    }
-    const status = statusStudi(user);
-    if (!status.bolehLogin) return sendError(res, `Akun uji ini tidak bisa dipakai. ${status.pesan}`, 403);
-    await catatAktivitas({ userId: user.id, action: 'login_uji', description: 'Login pintasan pengujian (tanpa kata sandi)', ipAddress: req.ip });
-    return sendSuccess(res, 'Login uji berhasil', createUserData(user));
-  } catch (error) {
-    console.error('Error Login Uji:', error);
-    return sendError(res, 'Terjadi kesalahan pada server. Coba lagi beberapa saat lagi', 500);
-  }
-};
-
-module.exports = { login, refresh, logout, loginUji, loginUjiAktif };
+module.exports = { login, refresh, logout };

@@ -9,13 +9,6 @@ export const loginRequest = (identifier, password) => fetch('/api/auth/login', {
   body: JSON.stringify({ identifier, password }),
 })
 
-// Login pintasan per peran, KHUSUS pengujian lokal (server harus LOGIN_UJI=aktif; tombolnya hanya ada di mode dev).
-export const loginUjiRequest = (role) => fetch('/api/auth/login-uji', {
-  method: 'POST',
-  headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({ role }),
-})
-
 export const logoutRequest =() => fetch('/api/auth/logout', { method: 'POST', headers: authHeader(), keepalive: true })
 
 export const refreshRequest = () => fetch('/api/auth/refresh', { method: 'POST', headers: authHeader() })

@@ -118,7 +118,7 @@ test('ubah kontak: mahasiswa wajib email NIM_nama@student.unand.ac.id dengan NIM
   assert.equal(akun.get(7).email, '2311529007_baru@student.unand.ac.id');
 });
 
-test('ubah kontak: staf dan pejabat wajib domain persis unand.ac.id atau it.unand.ac.id', async () => {
+test('ubah kontak: staf dan pejabat wajib domain unand.ac.id atau subdomainnya', async () => {
   for (const email of ['dekan.uji@gmail.com', 'dekan.uji@evilunand.ac.id', 'dekan.uji@unand.ac.id.contoh.com']) {
     assert.equal((await ubahKontakSebagai(4, { email, no_hp: '' })).statusCode, 400, email);
   }

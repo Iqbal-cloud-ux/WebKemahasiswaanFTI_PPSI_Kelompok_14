@@ -151,7 +151,6 @@ const AKUN = [
   // Angkatan 2018 sudah melewati 14 semester: login ditolak sampai staf memberi perpanjangan (migrasi 007).
   { identifier: '1811529004', nama: 'Mahasiswa Uji Lewat Masa Studi', email: '1811529004_mahasiswauji@student.unand.ac.id', role: 'mahasiswa', prodi: 'Sistem Informasi', jenjang: 'S1', angkatan: 2018, no_hp: '080000000004', is_active: 1 },
   { identifier: '990000000000000011', nama: 'Staf Akademik Uji', email: 'staf.uji@it.unand.ac.id', role: 'staf', is_active: 1 },
-  { identifier: '990000000000000015', nama: 'Staf Akademik Uji Pintasan', email: 'staf.pintasan.uji@it.unand.ac.id', role: 'staf', is_active: 1 },
   { identifier: '990000000000000016', nama: 'Kepala Seksi Umum dan Akademik Uji', email: 'kasi.uji@it.unand.ac.id', role: 'kasi', is_active: 1 },
   { identifier: '990000000000000012', nama: 'Kepala Kantor Uji', email: 'kakor.uji@it.unand.ac.id', role: 'kakor', is_active: 1 },
   { identifier: '990000000000000013', nama: 'Wakil Dekan 1 Uji', email: 'wadek1.uji@it.unand.ac.id', role: 'wadek1', is_active: 1 },
