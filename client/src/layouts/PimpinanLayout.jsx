@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ChevronDown, LogOut, Menu, UserRound, X } from 'lucide-react'
+import { useSidebarTersembunyi } from '../hooks/useSidebarTersembunyi.js'
 
 // Kerangka halaman pimpinan (Kepala Seksi Umum & Akademik, Kepala Kantor, Wakil Dekan I): sidebar kiri + bar atas.
 // Memakai gaya yang sama dengan portal staf (layouts/portal.css, pages/staf/staf.css).
@@ -7,14 +8,16 @@ import { ChevronDown, LogOut, Menu, UserRound, X } from 'lucide-react'
 // jumlah = { [kunci]: angka } untuk angka di menu (misalnya surat di antrean); 0 atau null tidak ditampilkan.
 export function PimpinanLayout({ nama, peranLabel, photoUrl, navigasi, activePage, sidebarOpen, setSidebarOpen, onOpenPage, onLogout, jumlah = {}, children }) {
   const [profileOpen, setProfileOpen] = useState(false)
+  const [sidebarTersembunyi, setSidebarTersembunyi] = useSidebarTersembunyi()
   const initials = (nama || peranLabel).split(/\s+/).slice(0, 2).map((part) => part.charAt(0)).join('').toUpperCase()
 
   return (
-    <main className="staff-dashboard-page">
+    <main className={`staff-dashboard-page${sidebarTersembunyi ? ' sidebar-tersembunyi' : ''}`}>
       <aside className={`staff-sidebar${sidebarOpen ? ' is-open' : ''}`} aria-label={`Navigasi ${peranLabel}`}>
         <div className="staff-sidebar-brand">
           <img className="staff-brand-logo" src="/silma-ikon.png" alt="" />
           <strong>SILMA<small>Layanan Mahasiswa FTI Unand</small></strong>
+          <button type="button" className="staff-sidebar-sembunyi" onClick={() => setSidebarTersembunyi(true)} aria-label="Sembunyikan menu" title="Sembunyikan menu"><Menu size={18} /></button>
           <button type="button" className="staff-sidebar-close" onClick={() => setSidebarOpen(false)} aria-label="Tutup menu"><X size={18} /></button>
         </div>
         <div className="staff-workspace-label">RUANG KERJA</div>
@@ -35,6 +38,7 @@ export function PimpinanLayout({ nama, peranLabel, photoUrl, navigasi, activePag
 
       <div className="staff-workspace">
         <header className="staff-topbar">
+          {sidebarTersembunyi && <button type="button" className="staff-sidebar-tampilkan" onClick={() => setSidebarTersembunyi(false)} aria-label="Tampilkan menu" title="Tampilkan menu"><Menu size={19} /></button>}
           <button type="button" className="staff-menu-toggle" onClick={() => setSidebarOpen(true)} aria-label="Buka menu"><Menu size={19} /></button>
           <div className="staff-topbar-title"><strong>{nama}</strong><span>{peranLabel}</span></div>
           <div className="staff-topbar-actions">

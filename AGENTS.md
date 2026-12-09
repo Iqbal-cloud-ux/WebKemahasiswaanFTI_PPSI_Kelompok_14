@@ -267,8 +267,7 @@ Pengguna tanpa login selalu diarahkan ke halaman login. Penolakan akses memakai 
 - Status "S1 reguler" untuk Permohonan Penyesuaian UKT belum disimpan di database (saat ini hanya
   jenjang S1 yang diperiksa).
 - Penandatangan per jenis surat (rincian di `docs/alur-status.md`). Masih terbuka: penandatangan layanan
-  Penyesuaian UKT, Pengembalian UKT, dan Kliring/Wisuda (belum ada contoh); kalimat "Mengetahui" di surat terbit (usulan); arti baris "Tanggal" di Surat Keterangan Lulus
-  (dugaan: tanggal yudisium); pindah mahasiswa lewat alasan di formulir Pengunduran Diri (usulan); dan arti
+  Penyesuaian UKT, Pengembalian UKT, dan Kliring/Wisuda (belum ada contoh); kalimat "Mengetahui" di surat terbit (usulan); pindah mahasiswa lewat alasan di formulir Pengunduran Diri (usulan); dan arti
   kode pada nomor surat.
   Sudah diputuskan (6 Desember 2026): Kepala Kantor = Kepala Kantor Sekretariat; peran baru `kasi` (Kepala
   Seksi Umum & Akademik, migrasi 009) di luar rantai paraf; hanya penandatangan yang boleh menolak; satu status tunggu per peran
@@ -278,7 +277,8 @@ Pengguna tanpa login selalu diarahkan ke halaman login. Penolakan akses memakai 
   penandatangan di pratinjau sebelum menyetujui; formulir permohonan Pengunduran Diri disediakan sistem
   (semua kolom diisi mahasiswa, pilihan alasan sama persis dengan formulir resmi) dan digabung ke PDF final
   sebagai lampiran; penutup Pernyataan Beasiswa memakai "surat pernyataan" (bukan "surat rekomendasi");
-  pola nomor surat dari contoh resmi dipakai sekarang.
+  pola nomor surat dari contoh resmi dipakai sekarang. Sudah diputuskan (9 Desember 2026): baris "Tanggal" di Surat
+  Keterangan Lulus = tanggal lulus ujian sarjana (sidang atau ujian komprehensif), bukan tanggal yudisium.
   Folder `template-resmi/` (contoh surat resmi dan formulir permohonan Pengunduran Diri) sengaja tidak masuk
   Git; jangan menyalin isinya (nama, NIP, tanda tangan, stempel, data mahasiswa) ke file yang dilacak Git.
 Sudah diputuskan (24 November 2026): pemetaan status di `docs/alur-status.md` (ENUM database ke label

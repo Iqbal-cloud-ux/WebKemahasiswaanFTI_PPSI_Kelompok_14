@@ -46,7 +46,10 @@ const ISIAN_LAYANAN = {
     { nama: 'tanggal_lahir', label: 'Tanggal lahir', jenis: 'tanggal', maks: 10 },
     { nama: 'alamat', label: 'Alamat', maks: 200 },
     { nama: 'gelar_lulus', label: 'Ujian sarjana yang diluluskan', maks: 100, petunjuk: 'Contoh: Sarjana Komputer (S.Kom.) atau Sarjana Teknik (S.T.)' },
-    { nama: 'tanggal_lulus', label: 'Tanggal lulus ujian', jenis: 'tanggal', maks: 10 },
+    // Baris "Tanggal" di surat = tanggal lulus ujian sarjana (sidang atau ujian komprehensif), bukan tanggal
+    // yudisium (keputusan pengguna, 9 Desember 2026). Penjelasan ditaruh di label karena kolom tanggal tidak
+    // menampilkan petunjuk.
+    { nama: 'tanggal_lulus', label: 'Tanggal lulus ujian sarjana (sidang/ujian komprehensif)', jenis: 'tanggal', maks: 10 },
     { nama: 'sks', label: 'Jumlah SKS', jenis: 'angka', maks: 3, pola: '^\\d{2,3}$', pesanPola: 'Jumlah SKS berupa angka, misalnya 147', petunjuk: 'Contoh: 147' },
     { nama: 'ipk', label: 'IPK', jenis: 'desimal', maks: 4, pola: '^(4\\.00?|4|[0-3](\\.\\d{1,2})?)$', pesanPola: 'IPK berupa angka 0 sampai 4.00 dengan titik, misalnya 3.45', petunjuk: 'Contoh: 3.45' },
     { nama: 'predikat', label: 'Predikat lulus', maks: 50, petunjuk: 'Sesuai transkrip, contoh: Sangat Memuaskan' },

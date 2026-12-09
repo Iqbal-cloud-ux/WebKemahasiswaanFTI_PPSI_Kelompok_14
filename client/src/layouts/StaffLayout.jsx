@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Archive, BarChart3, Bell, ChevronDown, FilePlus2, FileText, Home, Inbox, LogOut, Menu, UserRound, Users, X } from 'lucide-react'
+import { useSidebarTersembunyi } from '../hooks/useSidebarTersembunyi.js'
 
 // Kerangka halaman staf: sidebar kiri + bar atas. Gaya ada di layouts/portal.css.
 const NAVIGATION = [
@@ -15,15 +16,17 @@ const NAVIGATION = [
 export function StaffLayout({ staffName, initials, photoUrl, activePage, sidebarOpen, setSidebarOpen, onOpenPage, onLogout, tugas, children }) {
   const [profileOpen, setProfileOpen] = useState(false)
   const [notificationsOpen, setNotificationsOpen] = useState(false)
+  const [sidebarTersembunyi, setSidebarTersembunyi] = useSidebarTersembunyi()
   const totalTugas = tugas ? tugas.periksa + tugas.draf : 0
   const bukaTugas = (label, filter) => { setNotificationsOpen(false); onOpenPage(label, filter) }
 
   return (
-    <main className={`staff-dashboard-page${activePage === 'Rekapitulasi & Laporan' ? ' staff-report-print-page' : ''}`}>
+    <main className={`staff-dashboard-page${activePage === 'Rekapitulasi & Laporan' ? ' staff-report-print-page' : ''}${sidebarTersembunyi ? ' sidebar-tersembunyi' : ''}`}>
       <aside className={`staff-sidebar${sidebarOpen ? ' is-open' : ''}`} aria-label="Navigasi staff akademik">
         <div className="staff-sidebar-brand">
           <img className="staff-brand-logo" src="/silma-ikon.png" alt="" />
           <strong>SILMA<small>Layanan Mahasiswa FTI Unand</small></strong>
+          <button type="button" className="staff-sidebar-sembunyi" onClick={() => setSidebarTersembunyi(true)} aria-label="Sembunyikan menu" title="Sembunyikan menu"><Menu size={18} /></button>
           <button type="button" className="staff-sidebar-close" onClick={() => setSidebarOpen(false)} aria-label="Tutup menu"><X size={18} /></button>
         </div>
         <div className="staff-workspace-label">RUANG KERJA</div>
@@ -44,6 +47,7 @@ export function StaffLayout({ staffName, initials, photoUrl, activePage, sidebar
 
       <div className="staff-workspace">
         <header className="staff-topbar">
+          {sidebarTersembunyi && <button type="button" className="staff-sidebar-tampilkan" onClick={() => setSidebarTersembunyi(false)} aria-label="Tampilkan menu" title="Tampilkan menu"><Menu size={19} /></button>}
           <button type="button" className="staff-menu-toggle" onClick={() => setSidebarOpen(true)} aria-label="Buka menu"><Menu size={19} /></button>
           <div className="staff-topbar-title"><strong>{staffName}</strong><span>Staf Akademik</span></div>
           <div className="staff-topbar-actions">

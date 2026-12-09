@@ -127,3 +127,21 @@ img.staff-avatar { display: block; object-fit: cover; }
 
 /* Angka antrean di menu sidebar pejabat (hooks/useJumlahAntrean.js). */
 .staff-side-badge { margin-left: auto; min-width: 20px; padding: 1px 6px; border-radius: 99px; background: #d94d4d; color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
+
+/* Sembunyikan sidebar di layar lebar (hooks/useSidebarTersembunyi.js, 9 Desember 2026). Tombol di sidebar
+   menyembunyikannya; tombol di bar atas menampilkannya lagi. Di layar 800 px ke bawah kedua tombol tidak tampil,
+   karena sidebar sudah dibuka-tutup lewat tombol menu. */
+.staff-sidebar-sembunyi, .staff-sidebar-tampilkan { display: none; }
+@media (min-width: 801px) {
+  .staff-sidebar { transition: transform .2s ease, visibility .2s; }
+  .staff-workspace { transition: margin-left .2s ease; }
+  .staff-sidebar-sembunyi, .staff-sidebar-tampilkan { display: grid; place-items: center; padding: 6px; border: 0; border-radius: 6px; color: #526170; background: transparent; cursor: pointer; }
+  .staff-sidebar-sembunyi { margin-left: auto; }
+  .staff-sidebar-sembunyi:hover, .staff-sidebar-tampilkan:hover { color: #126d3a; background: #f3faf5; }
+  .staff-sidebar-sembunyi:focus-visible, .staff-sidebar-tampilkan:focus-visible { outline: 2px solid #126d3a; outline-offset: 2px; }
+  .sidebar-tersembunyi .staff-sidebar { transform: translateX(-100%); visibility: hidden; }
+  .sidebar-tersembunyi .staff-workspace { margin-left: 0; }
+}
+@media (min-width: 801px) and (prefers-reduced-motion: reduce) {
+  .staff-sidebar, .staff-workspace { transition: none; }
+}

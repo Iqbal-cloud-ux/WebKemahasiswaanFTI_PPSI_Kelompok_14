@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Bell, ChevronDown, FilePlus2, History, Home, LogOut, Menu, UserRound, X } from 'lucide-react'
+import { useSidebarTersembunyi } from '../hooks/useSidebarTersembunyi.js'
 
 // Kerangka halaman mahasiswa: sidebar kiri + topbar, sama dengan halaman staf
 // (memakai kelas CSS staff-* di layouts/portal.css agar tampilan dan perilaku HP identik).
@@ -13,6 +14,7 @@ const NAVIGATION = [
 
 export function StudentLayout({ user, activeView, unreadCount, sidebarOpen, setSidebarOpen, onNavigate, onLogout, children }) {
   const [profileOpen, setProfileOpen] = useState(false)
+  const [sidebarTersembunyi, setSidebarTersembunyi] = useSidebarTersembunyi()
   const name = user.nama || 'Mahasiswa'
   const initials = name.split(/\s+/).slice(0, 2).map((part) => part.charAt(0)).join('').toUpperCase()
 
@@ -23,11 +25,12 @@ export function StudentLayout({ user, activeView, unreadCount, sidebarOpen, setS
   }
 
   return (
-    <main className="staff-dashboard-page student-dashboard-page">
+    <main className={`staff-dashboard-page student-dashboard-page${sidebarTersembunyi ? ' sidebar-tersembunyi' : ''}`}>
       <aside className={`staff-sidebar${sidebarOpen ? ' is-open' : ''}`} aria-label="Navigasi mahasiswa">
         <div className="staff-sidebar-brand">
           <img className="staff-brand-logo" src="/silma-ikon.png" alt="" />
           <strong>SILMA<small>Layanan Mahasiswa FTI Unand</small></strong>
+          <button type="button" className="staff-sidebar-sembunyi" onClick={() => setSidebarTersembunyi(true)} aria-label="Sembunyikan menu" title="Sembunyikan menu"><Menu size={18} /></button>
           <button type="button" className="staff-sidebar-close" onClick={() => setSidebarOpen(false)} aria-label="Tutup menu"><X size={18} /></button>
         </div>
         <div className="staff-workspace-label">PORTAL</div>
@@ -46,6 +49,7 @@ export function StudentLayout({ user, activeView, unreadCount, sidebarOpen, setS
 
       <div className="staff-workspace">
         <header className="staff-topbar">
+          {sidebarTersembunyi && <button type="button" className="staff-sidebar-tampilkan" onClick={() => setSidebarTersembunyi(false)} aria-label="Tampilkan menu" title="Tampilkan menu"><Menu size={19} /></button>}
           <button type="button" className="staff-menu-toggle" onClick={() => setSidebarOpen(true)} aria-label="Buka menu"><Menu size={19} /></button>
           <div className="staff-topbar-title"><strong>{name}</strong><span>Mahasiswa{user.identifier ? ` · ${user.identifier}` : ''}</span></div>
           <div className="staff-topbar-actions">
