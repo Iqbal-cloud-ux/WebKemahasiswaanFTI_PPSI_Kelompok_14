@@ -134,7 +134,7 @@ const tambahAkunPejabat = async ({ data, aktor, ipAddress }) => {
   pastikanDekan(aktor);
   const peran = String(data?.role || '');
   if (!PERAN_DIKELOLA.includes(peran)) {
-    throw new GalatAplikasi('Pilih peran: Staf Akademik, Kepala Seksi Umum & Akademik, Kepala Kantor, atau Wakil Dekan I. Akun Dekan tidak dibuat di sini.', 400);
+    throw new GalatAplikasi('Pilih peran: Staf Akademik, Kepala Seksi Umum & Akademik, Kepala Kantor, Wakil Dekan I, atau Wakil Dekan II. Akun Dekan tidak dibuat di sini.', 400);
   }
   const isian = periksaIsian(data);
   const kataSandi = buatSandiSementara();
