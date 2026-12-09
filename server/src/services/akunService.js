@@ -15,7 +15,7 @@ const { masalahEmailMahasiswa, masalahIdentitasAkun } = require('../utils/identi
 const { MAKS_SEMESTER, keTanggal, teksTanggal, statusStudi } = require('../utils/statusStudi');
 
 // Pola nomor telepon sama dengan halaman Profil (controllers/profilController.js).
-const POLA_NO_HP = /^\+?[0-9][0-9 -]{7,18}$/;
+const { POLA_NO_HP, PESAN_NO_HP } = require('../utils/noHp');
 const POLA_TANGGAL = /^\d{4}-\d{2}-\d{2}$/;
 const JENJANG = ['D3', 'D4', 'S1', 'S2', 'S3'];
 const MAKS_BARIS_IMPOR = 100;
@@ -203,7 +203,7 @@ const validasiData = (masukan = {}, sekarang = new Date()) => {
 
   if (!nama || nama.length > 100) throw new GalatAplikasi('Nama wajib diisi dan maksimal 100 karakter', 400);
   if (noHp && !POLA_NO_HP.test(noHp)) {
-    throw new GalatAplikasi('Nomor telepon tidak valid. Gunakan angka, contoh: 081234567890', 400);
+    throw new GalatAplikasi(PESAN_NO_HP, 400);
   }
   // Program studi dari digit ke-6 NIM hanya saran awal; staf boleh memilih prodi FTI lain.
   if (prodi && !PROGRAM_STUDI.includes(prodi)) {

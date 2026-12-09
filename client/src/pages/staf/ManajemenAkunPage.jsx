@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { hanyaAngkaHp, PANJANG_MAKS_HP } from '../../utils/noHp.js'
 import { AlertCircle, CheckCircle2, ChevronLeft, ChevronRight, Download, FileSpreadsheet, KeyRound, Pencil, RefreshCw, Search, Trash2, Upload, UserCheck, UserPlus, X } from 'lucide-react'
 import { useDataServer } from '../../hooks/useDataServer.js'
 import { usePesanOtomatis } from '../../hooks/usePesanOtomatis.js'
@@ -137,7 +138,7 @@ export function ManajemenAkunPage() {
 
   const ubahFilter = (setter) => (event) => { setter(event.target.value); setPage(1) }
   // Email disimpan huruf kecil (aturan server). NIM baru yang sah ikut memperbarui saran program studi.
-  const nilaiIsian = (kolom, event) => (kolom === 'email' ? event.target.value.toLowerCase() : event.target.value)
+  const nilaiIsian = (kolom, event) => (kolom === 'email' ? event.target.value.toLowerCase() : kolom === 'no_hp' ? hanyaAngkaHp(event.target.value) : event.target.value)
   const saranProdi = (kolom, nilai) => (kolom === 'identifier' && prodiDariNim(nilai) ? { prodi: prodiDariNim(nilai) } : {})
   const ubahIsian = (kolom) => (event) => {
     const nilai = nilaiIsian(kolom, event)
@@ -569,7 +570,7 @@ export function ManajemenAkunPage() {
                 </label>
                 <label className="staff-profile-input" htmlFor="tambah-hp">
                   <span>Nomor telepon (opsional)</span>
-                  <input id="tambah-hp" type="tel" maxLength={20} value={isianTambah.no_hp} onChange={ubahTambah('no_hp')} />
+                  <input id="tambah-hp" type="tel" inputMode="numeric" pattern="[0-9]*" maxLength={PANJANG_MAKS_HP} value={isianTambah.no_hp} onChange={ubahTambah('no_hp')} />
                 </label>
                 <label className="staff-profile-input" htmlFor="tambah-prodi">
                   <span>Program studi (saran dari NIM, boleh diganti)</span>
@@ -627,7 +628,7 @@ export function ManajemenAkunPage() {
                 </label>
                 <label className="staff-profile-input" htmlFor="akun-hp">
                   <span>Nomor telepon (opsional)</span>
-                  <input id="akun-hp" type="tel" maxLength={20} value={sunting.isian.no_hp} onChange={ubahIsian('no_hp')} />
+                  <input id="akun-hp" type="tel" inputMode="numeric" pattern="[0-9]*" maxLength={PANJANG_MAKS_HP} value={sunting.isian.no_hp} onChange={ubahIsian('no_hp')} />
                 </label>
                 <label className="staff-profile-input" htmlFor="akun-prodi">
                   <span>Program studi (saran dari NIM, boleh diganti)</span>

@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { AlertCircle, CheckCircle2, ChevronLeft, ChevronRight, Eye, FilePlus, Pencil, RefreshCw, Search, Send, X } from 'lucide-react'
+import { AlertCircle, CheckCircle2, ChevronLeft, ChevronRight, Eye, FilePlus, Pencil, RefreshCw, Search, Send, Undo2, X } from 'lucide-react'
 import { PdfSematan } from '../../components/PdfSematan.jsx'
 import { useDataServer } from '../../hooks/useDataServer.js'
 import {
-  bacaHasil, daftarDrafRequest, detailDrafRequest, pdfDrafRequest, pratinjauDrafRequest, simpanDrafRequest, teruskanDrafRequest,
+  bacaHasil, daftarDrafRequest, detailDrafRequest, mintaPerbaikanDrafRequest, pdfDrafRequest, pratinjauDrafRequest, simpanDrafRequest,
+  teruskanDrafRequest,
 } from '../../services/api.js'
 import { formatTanggal, statusStaf } from '../../utils/statusPengajuan.js'
 import { usePesanOtomatis } from '../../hooks/usePesanOtomatis.js'
@@ -77,6 +78,8 @@ export function DrafSuratPage() {
   // sesuaiIsi = isi editor saat pratinjau dibuat, untuk memberi tahu bila pratinjau sudah tertinggal).
   const [pratinjau, setPratinjau] = useState(null)
   const [konfirmasiTeruskan, setKonfirmasiTeruskan] = useState(false)
+  // Dialog Minta Perbaikan: { catatan, berkas: [id berkas yang harus diganti], galat } atau null.
+  const [perbaikan, setPerbaikan] = useState(null)
   const autoOpenedId = useRef(null)
 
   const drafts = daftar.data
@@ -196,6 +199,27 @@ export function DrafSuratPage() {
       setBusy('')
     }
   }
+
+  // Kembalikan ke mahasiswa (diverifikasi -> perlu_perbaikan): draf tersimpan ikut dihapus di server.
+  const kirimPerbaikan = async () => {
+    if (!perbaikan.catatan.trim()) return setPerbaikan((current) => ({ ...current, galat: 'Tulis catatan untuk mahasiswa: apa yang harus diperbaiki.' }))
+    setBusy('perbaikan')
+    try {
+      await bacaHasil(await mintaPerbaikanDrafRequest(editor.ringkas.pengajuan_id, perbaikan.catatan.trim(), perbaikan.berkas))
+      setNotice(`Pengajuan ${editor.ringkas.no_referensi} dikembalikan ke mahasiswa untuk diperbaiki. Mahasiswa sudah menerima notifikasi.`)
+      setPerbaikan(null)
+      setEditor(null)
+      muatDaftar()
+    } catch (galat) {
+      setPerbaikan((current) => ({ ...current, galat: galat.message }))
+    } finally {
+      setBusy('')
+    }
+  }
+  const pilihBerkas = (id) => setPerbaikan((current) => ({
+    ...current,
+    berkas: current.berkas.includes(id) ? current.berkas.filter((item) => item !== id) : [...current.berkas, id],
+  }))
 
   const perbaruiPratinjau = () => setPratinjau(buatPratinjau(editor.ringkas.pengajuan_id, editor.data, editor.isi, editor.tersimpan))
   const pratinjauTertinggal = Boolean(pratinjau) && editor?.status === 'siap' && pratinjau.sesuaiIsi !== editor.isi
@@ -359,11 +383,43 @@ export function DrafSuratPage() {
                     ? <p className="staff-editor-error" role="alert">{editorError}</p>
                     : bisaDiubah && <p className="staff-draft-berikutnya">{alasanTeruskan || `Draf siap diteruskan ke ${editor.data.penerusan.nama}.`}</p>}
                   <button type="button" className="staff-editor-cancel" onClick={() => setEditor(null)}>Tutup</button>
+                  {bisaDiubah && <button type="button" className="staff-editor-cancel" disabled={Boolean(busy)} onClick={() => setPerbaikan({ catatan: '', berkas: [], galat: '' })}><Undo2 size={13} /> Minta Perbaikan</button>}
                   {bisaDiubah && <button type="submit" className={belumDisimpan ? 'staff-editor-save' : 'staff-editor-cancel'} disabled={Boolean(busy) || !belumDisimpan}>{busy === 'simpan' ? 'Menyimpan...' : sudahDisimpan ? 'Tersimpan' : 'Simpan Draf'}</button>}
                   {bisaDiubah && <button type="button" className="staff-editor-save" disabled={Boolean(busy) || Boolean(alasanTeruskan)} onClick={() => setKonfirmasiTeruskan(true)}><Send size={13} /> {busy === 'teruskan' ? 'Meneruskan...' : `Teruskan ke ${editor.data.penerusan?.nama || 'Pejabat'}`}</button>}
                 </footer>
               </form>
             )}
+          </section>
+        </div>
+      )}
+
+      {perbaikan && editor?.status === 'siap' && (
+        <div className="staff-editor-overlay staff-draft-confirm-overlay">
+          <section className="staff-draft-forward-confirm" role="dialog" aria-modal="true" aria-labelledby="staff-draft-perbaikan-title">
+            <div className="staff-draft-forward-icon"><Undo2 size={20} /></div>
+            <span className="staff-draft-forward-label">KEMBALIKAN KE MAHASISWA</span>
+            <h2 id="staff-draft-perbaikan-title">Minta perbaikan {editor.ringkas.no_referensi}?</h2>
+            <p>Status pengajuan menjadi Perlu Perbaikan dan draf yang sudah disimpan dihapus. Setelah mahasiswa mengajukan ulang, berkas diperiksa lagi lalu draf disusun dari awal.</p>
+            <label className="staff-draft-perbaikan-label" htmlFor="staff-draft-perbaikan-catatan">Catatan untuk mahasiswa (wajib)</label>
+            <textarea id="staff-draft-perbaikan-catatan" className="staff-draft-perbaikan-catatan" maxLength={1000} rows={3} value={perbaikan.catatan} placeholder="Contoh: Pas foto tidak dapat dibaca. Unggah ulang pas foto berformat JPG atau PNG." onChange={(event) => setPerbaikan((current) => ({ ...current, catatan: event.target.value, galat: '' }))} />
+            {editor.data.berkas?.length > 0 && (
+              <fieldset className="staff-draft-perbaikan-berkas">
+                <legend>Berkas yang harus diganti (boleh lebih dari satu, atau kosong bila hanya data isian)</legend>
+                {editor.data.berkas.map((berkas) => (
+                  <label key={berkas.id}>
+                    <input type="checkbox" checked={perbaikan.berkas.includes(berkas.id)} onChange={() => pilihBerkas(berkas.id)} />
+                    <span>{berkas.nama_syarat}</span>
+                  </label>
+                ))}
+              </fieldset>
+            )}
+            {perbaikan.galat && <p className="staff-editor-error" role="alert">{perbaikan.galat}</p>}
+            <div className="staff-draft-forward-actions">
+              <button type="button" className="staff-editor-cancel" disabled={Boolean(busy)} onClick={() => setPerbaikan(null)}>Batal</button>
+              <button type="button" className="staff-editor-save" disabled={Boolean(busy)} onClick={() => { void kirimPerbaikan() }}>
+                <Undo2 size={14} /> {busy === 'perbaikan' ? 'Mengirim...' : 'Kembalikan ke Mahasiswa'}
+              </button>
+            </div>
           </section>
         </div>
       )}

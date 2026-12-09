@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { hanyaAngkaHp, PANJANG_MAKS_HP } from '../../utils/noHp.js'
 import { AlertCircle, BadgeCheck, Building2, Camera, UserPen, CheckCircle2, Eye, EyeOff, IdCard, KeyRound, LockKeyhole, Save, X } from 'lucide-react'
 import { bacaHasil, hapusFotoProfilRequest, simpanTokenBaru, ubahFotoProfilRequest, ubahIdentitasRequest, ubahKataSandiRequest, ubahKontakRequest } from '../../services/api.js'
 import { usePesanOtomatis } from '../../hooks/usePesanOtomatis.js'
@@ -224,7 +225,7 @@ export function ProfilStafPage({ user, staffName, initials, onUpdateUser, roleLa
             </label>
             <label className="staff-profile-input" htmlFor="staff-profile-phone">
               <span>Nomor Telepon</span>
-              <input id="staff-profile-phone" type="tel" required value={phone} onChange={(event) => setPhone(event.target.value)} />
+              <input id="staff-profile-phone" type="tel" inputMode="numeric" pattern="[0-9]*" maxLength={PANJANG_MAKS_HP} required value={phone} onChange={(event) => setPhone(hanyaAngkaHp(event.target.value))} />
             </label>
             <label className="staff-profile-readonly" htmlFor="staff-profile-unit">
               <span>Unit Kerja</span>

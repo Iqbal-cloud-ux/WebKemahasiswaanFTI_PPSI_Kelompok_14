@@ -26,7 +26,7 @@ const NAMA_PERAN = {
   dekan: 'Dekan',
 };
 const POLA_NIP = /^\d{8,30}$/;
-const POLA_NO_HP = /^\+?[0-9][0-9 -]{7,18}$/;
+const { POLA_NO_HP } = require('../utils/noHp');
 
 const pastikanDekan = (aktor) => {
   if (aktor?.role !== 'dekan') throw new GalatAplikasi('Hanya Dekan yang dapat mengelola akun pejabat dan staf', 403);
@@ -68,7 +68,7 @@ const periksaIsian = (data = {}) => {
   if (hasil.nama.length < 3 || hasil.nama.length > 100) kurang.push('nama harus 3 sampai 100 karakter');
   const masalahEmail = masalahEmailPegawai(hasil.email); // email resmi @unand.ac.id atau @it.unand.ac.id
   if (masalahEmail) kurang.push(masalahEmail.replace(/\.$/, '').replace(/^./, (h) => h.toLowerCase()));
-  if (hasil.no_hp && !POLA_NO_HP.test(hasil.no_hp)) kurang.push('nomor telepon tidak valid');
+  if (hasil.no_hp && !POLA_NO_HP.test(hasil.no_hp)) kurang.push('nomor telepon hanya boleh angka, 10 sampai 15 digit');
   if (kurang.length) throw new GalatAplikasi(`Periksa isian: ${kurang.join('; ')}.`, 400);
   return hasil;
 };

@@ -74,6 +74,7 @@ diajukan -> perlu_perbaikan: Staf Akademik (wajib catatan; disimpan di pengajuan
 diajukan -> ditolak: Staf Akademik (berkas terindikasi tidak sah; wajib alasan).
 perlu_perbaikan -> diajukan: Mahasiswa pemilik pengajuan (mengajukan ulang setelah memperbaiki berkas).
 diverifikasi -> pending_<pejabat pertama dalam rantai>: Staf Akademik (menekan Teruskan pada draf yang sudah dibuat).
+diverifikasi -> perlu_perbaikan: Staf Akademik (Minta Perbaikan di editor draf, selama draf belum diteruskan; wajib catatan; 9 Desember 2026, temuan uji). Berkas yang dipilih staf ditandai Tidak Sesuai sehingga wajib diganti mahasiswa, dan draf yang sudah disimpan (baris surat_resmi beserta PDF drafnya) dihapus. Setelah mahasiswa mengajukan ulang, berkas diperiksa lagi lalu draf disusun dari awal. Contoh pemakaian: pas foto ternyata rusak, atau data isian salah baru terlihat saat menyusun draf. Endpoint: POST /api/draf/:pengajuanId/minta-perbaikan.
 pending_<pemaraf> -> pending_<pejabat berikutnya dalam rantai>: pemaraf itu (Setujui dan Paraf).
 pending_<penandatangan> -> disetujui: penandatangan (Setujui atau Mengetahui). Memicu penerbitan surat otomatis (lihat bawah).
 pending_<penandatangan> -> ditolak: penandatangan (Tolak; wajib alasan). Pemaraf tidak bisa menolak (keputusan pengguna, 6 Desember 2026).

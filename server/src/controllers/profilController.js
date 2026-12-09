@@ -6,7 +6,7 @@ const { tanganiGalat } = require('../utils/galat');
 const { buatToken } = require('../utils/token');
 const { masalahEmailMahasiswa, masalahEmailNotifikasi, masalahEmailPegawai, normalEmail } = require('../utils/identitasAkun');
 
-const POLA_NO_HP = /^\+?[0-9][0-9 -]{7,18}$/;
+const { POLA_NO_HP, PESAN_NO_HP } = require('../utils/noHp');
 
 // Aturan kata sandi sama dengan yang ditampilkan di halaman Profil.
 const masalahKataSandi = (sandi) => {
@@ -60,7 +60,7 @@ const ubahKontak = async (req, res) => {
       if (masalah) return sendError(res, masalah, 400);
     }
     if (noHp && !POLA_NO_HP.test(noHp)) {
-      return sendError(res, 'Nomor telepon/WhatsApp tidak valid. Gunakan angka, contoh: 081234567890', 400);
+      return sendError(res, PESAN_NO_HP, 400);
     }
     if (await User.emailDipakaiAkunLain(email, req.user.id)) {
       return sendError(res, 'Email ini sudah dipakai akun lain', 409);

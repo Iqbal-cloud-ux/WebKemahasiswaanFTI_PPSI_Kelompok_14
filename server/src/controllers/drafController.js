@@ -75,6 +75,18 @@ const teruskan = async (req, res) => {
   }
 };
 
+// POST /api/draf/:pengajuanId/minta-perbaikan  { catatan, berkas: [id berkas] } (staf): kembalikan ke mahasiswa.
+const mintaPerbaikan = async (req, res) => {
+  try {
+    const id = idDari(req);
+    if (!id) return sendError(res, 'Pengajuan tidak ditemukan', 404);
+    const hasil = await drafService.mintaPerbaikan(id, { catatan: req.body.catatan, berkas: req.body.berkas }, aktorDari(req));
+    return sendSuccess(res, 'Pengajuan dikembalikan ke mahasiswa untuk diperbaiki', hasil);
+  } catch (error) {
+    return tanganiGalat(res, error, 'Minta Perbaikan Draf');
+  }
+};
+
 // GET /api/draf/:pengajuanId/pdf (staf dan pimpinan): PDF draf tersimpan. Pembukaan dicatat di log.
 const pdf = async (req, res) => {
   try {
@@ -89,4 +101,4 @@ const pdf = async (req, res) => {
   }
 };
 
-module.exports = { daftar, detail, simpan, pratinjau, teruskan, pdf };
+module.exports = { daftar, detail, simpan, pratinjau, teruskan, mintaPerbaikan, pdf };

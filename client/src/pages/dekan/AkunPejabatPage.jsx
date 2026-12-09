@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { hanyaAngkaHp, PANJANG_MAKS_HP } from '../../utils/noHp.js'
 import { AlertCircle, AlertTriangle, CheckCircle2, KeyRound, Pencil, RefreshCw, Search, Trash2, UserCheck, UserPlus, UserX, X } from 'lucide-react'
 import { useDataServer } from '../../hooks/useDataServer.js'
 import { DialogKonfirmasi } from '../../components/DialogKonfirmasi.jsx'
@@ -48,7 +49,7 @@ export function AkunPejabatPage() {
     setEditor({ id: item.id, role: item.role, identifier: item.identifier, nama: item.nama, email: item.email, no_hp: item.no_hp || '' })
   }
   const tutupEditor = () => { if (!menyimpan) setEditor(null) }
-  const ubahIsian = (kunci) => (event) => setEditor((lama) => ({ ...lama, [kunci]: event.target.value }))
+  const ubahIsian = (kunci) => (event) => setEditor((lama) => ({ ...lama, [kunci]: kunci === 'no_hp' ? hanyaAngkaHp(event.target.value) : event.target.value }))
 
   const simpan = async (event) => {
     event.preventDefault()
@@ -263,7 +264,7 @@ export function AkunPejabatPage() {
               <label htmlFor="akun-pejabat-email">Email resmi Unand (@unand.ac.id atau @it.unand.ac.id)</label>
               <input id="akun-pejabat-email" type="email" required maxLength={100} pattern={POLA_EMAIL_PEGAWAI} title="Email resmi Unand: @unand.ac.id atau @it.unand.ac.id" placeholder={CONTOH_EMAIL_PEGAWAI} value={editor.email} onChange={(event) => setEditor((lama) => ({ ...lama, email: event.target.value.toLowerCase() }))} />
               <label htmlFor="akun-pejabat-hp">Nomor telepon (opsional)</label>
-              <input id="akun-pejabat-hp" type="tel" maxLength={20} value={editor.no_hp} onChange={ubahIsian('no_hp')} />
+              <input id="akun-pejabat-hp" type="tel" inputMode="numeric" pattern="[0-9]*" maxLength={PANJANG_MAKS_HP} value={editor.no_hp} onChange={ubahIsian('no_hp')} />
               <p className="staff-config-helper">
                 {editor.id
                   ? 'Peran dan kata sandi tidak diubah di sini. Gunakan Reset Sandi bila pemilik akun lupa kata sandinya.'

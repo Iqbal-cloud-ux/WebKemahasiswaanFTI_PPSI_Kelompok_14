@@ -22,7 +22,9 @@ const TRANSISI_TETAP = {
 // rantai bawaan = alur lama (Kepala Kantor, Wakil Dekan 1, Dekan) untuk pemanggil yang belum mengirim rantai.
 const transisiDari = (dari, rantai = RANTAI_LAMA) => {
   if (TRANSISI_TETAP[dari]) return TRANSISI_TETAP[dari];
-  if (dari === 'diverifikasi') return { [STATUS_TUNGGU[rantai[0]]]: ['staf'] };
+  // Selama draf belum diteruskan, staf boleh mengembalikan pengajuan ke mahasiswa (misalnya pas foto rusak atau data
+  // isian salah yang baru terlihat saat menyusun draf; temuan uji T2, 9 Desember 2026).
+  if (dari === 'diverifikasi') return { [STATUS_TUNGGU[rantai[0]]]: ['staf'], perlu_perbaikan: ['staf'] };
   const peran = PERAN_DARI_STATUS[dari];
   const posisi = rantai.indexOf(peran);
   if (!peran || posisi === -1) return null;

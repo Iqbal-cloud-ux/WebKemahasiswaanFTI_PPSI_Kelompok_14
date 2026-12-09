@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { hanyaAngkaHp, PANJANG_MAKS_HP } from '../../utils/noHp.js'
 import { Camera, CheckCircle2, Eye, EyeOff, LockKeyhole, X } from 'lucide-react'
 import { bacaHasil, hapusFotoProfilRequest, simpanTokenBaru, ubahFotoProfilRequest, ubahKataSandiRequest, ubahKontakRequest } from '../../services/api.js'
 import { teksSemester } from '../../utils/semester.js'
@@ -133,7 +134,7 @@ export function ProfilMahasiswaPage({ user, onUpdateUser }) {
                   <div className="profile-readonly-field"><label htmlFor="profile-semester">Semester</label><div><input id="profile-semester" value={teksSemester(user.angkatan)} readOnly /><LockKeyhole size={15} /></div><small>Data akademik · hanya baca</small></div>
                   <label className="profile-contact-card" htmlFor="profile-email"><span>Email <b>*</b></span><input id="profile-email" type="email" autoComplete="email" required placeholder={`${user.identifier || 'NIM'}_nama@student.unand.ac.id`} value={profileEmail} onChange={(event) => setProfileEmail(event.target.value.toLowerCase())} /><small>Email mahasiswa Unand: {user.identifier || 'NIM'}_nama@student.unand.ac.id</small></label>
                   <label className="profile-contact-card" htmlFor="profile-notif-email"><span>Email Notifikasi <b>*</b></span><input id="profile-notif-email" type="email" autoComplete="email" required maxLength={100} placeholder="nama@gmail.com" value={profileNotifEmail} onChange={(event) => setProfileNotifEmail(event.target.value.toLowerCase())} /><small>Email pribadi (misalnya Gmail) yang sering Anda buka. Pemberitahuan pengajuan hanya dikirim ke alamat ini.</small></label>
-                  <label className="profile-contact-card" htmlFor="profile-phone"><span>Nomor Telepon/WhatsApp <b>*</b></span><input id="profile-phone" type="tel" autoComplete="tel" required value={profilePhone} onChange={(event) => setProfilePhone(event.target.value)} /></label>
+                  <label className="profile-contact-card" htmlFor="profile-phone"><span>Nomor Telepon/WhatsApp <b>*</b></span><input id="profile-phone" type="tel" inputMode="numeric" pattern="[0-9]*" maxLength={PANJANG_MAKS_HP} autoComplete="tel" required value={profilePhone} onChange={(event) => setProfilePhone(hanyaAngkaHp(event.target.value))} /></label>
                   <button type="submit" className="primary-button" disabled={saving}>Simpan Perubahan</button>
                 </form>
               </section>

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { hanyaAngkaHp, PANJANG_MAKS_HP } from '../../utils/noHp.js'
 import { AlertCircle, CheckCircle2, ChevronLeft, ChevronRight, Download, FileText, Trash2, Upload } from 'lucide-react'
 import { bacaHasil, kirimPengajuanRequest, unduhFormulirRequest } from '../../services/api.js'
 import { acceptUntuk, periksaBerkas, teksTipe, ukuranTampil } from '../../utils/berkas.js'
@@ -234,7 +235,7 @@ export function PengajuanPage({ user, layanan, initialLayananId = null, onCancel
               </div>
             ))}
             <label htmlFor="phone">Nomor Telepon/WhatsApp</label>
-            <input id="phone" type="tel" inputMode="tel" value={noHp} onChange={(event) => setNoHp(event.target.value)} placeholder="08xxxxxxxxxx" />
+            <input id="phone" type="tel" inputMode="numeric" pattern="[0-9]*" maxLength={PANJANG_MAKS_HP} value={noHp} onChange={(event) => setNoHp(hanyaAngkaHp(event.target.value))} placeholder="08xxxxxxxxxx" />
           </div>
           <div className="flow-card">
             <h2>Dokumen pendukung</h2>

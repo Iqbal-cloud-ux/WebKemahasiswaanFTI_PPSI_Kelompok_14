@@ -7,6 +7,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const multer = require('multer');
+const PDFDocument = require('pdfkit');
 const { sendError } = require('../utils/responseHandler');
 
 const FOLDER_PERSYARATAN = path.join(__dirname, '../../uploads/requirements');
@@ -61,6 +62,17 @@ const bacaAwalBerkas = async (filePath) => {
   }
 };
 
+// Gambar (JPG/PNG) dibuka dengan pembaca gambar PDFKit, yang sama dengan pembuat surat. Gambar yang kepala
+// berkasnya benar tetapi isinya rusak ditolak saat unggah, sebelum sampai ke draf surat (temuan uji T1).
+const gambarBisaDibaca = async (filePath) => {
+  try {
+    new PDFDocument({ autoFirstPage: false }).openImage(await fs.promises.readFile(filePath));
+    return true;
+  } catch {
+    return false;
+  }
+};
+
 const pesanGalatMulter = (error) => {
   if (error.code === 'LIMIT_FILE_SIZE') return 'Ukuran berkas maksimal 5 MB. Kecilkan atau kompres berkas yang terlalu besar, lalu unggah ulang.';
   if (error.code === 'LIMIT_FILE_COUNT') return `Jumlah berkas terlalu banyak (maksimal ${JUMLAH_MAKS}).`;
@@ -87,6 +99,10 @@ const terimaBerkasPersyaratan = (req, res, next) => {
           await hapusBerkas(files);
           return sendError(res, `Isi berkas "${file.originalname}" tidak sesuai dengan formatnya. ${PESAN_FORMAT}`, 400);
         }
+        if (jenisDari(file.originalname).simpan !== '.pdf' && !(await gambarBisaDibaca(file.path))) {
+          await hapusBerkas(files);
+          return sendError(res, `Gambar "${file.originalname}" rusak atau tidak dapat dibaca. Simpan ulang fotonya sebagai JPG atau PNG, lalu unggah lagi.`, 400);
+        }
       }
     } catch (galat) {
       await hapusBerkas(files);
@@ -100,4 +116,4 @@ const terimaBerkasPersyaratan = (req, res, next) => {
 // Path yang disimpan di database relatif terhadap folder uploads, misalnya "requirements/abc.pdf".
 const pathRelatif = (file) => `requirements/${path.basename(file.path)}`;
 
-module.exports = { terimaBerkasPersyaratan, hapusBerkas, pathRelatif, UKURAN_MAKS, FOLDER_PERSYARATAN };
+module.exports = { terimaBerkasPersyaratan, hapusBerkas, pathRelatif, gambarBisaDibaca, UKURAN_MAKS, FOLDER_PERSYARATAN };

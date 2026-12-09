@@ -34,6 +34,7 @@
 const fs = require('fs');
 const path = require('path');
 const PDFDocument = require('pdfkit');
+const { GalatAplikasi } = require('../utils/galat');
 
 const MARGIN = { top: 36, bottom: 56, left: 72, right: 57 };
 const LOKASI_LOGO = path.resolve(__dirname, '../../assets/images/logo-unand.png');
@@ -342,9 +343,19 @@ const gambarGaris = (doc, x, y) => {
   doc.save().moveTo(x, y).lineTo(x + LEBAR_GARIS_TTD, y).lineWidth(0.7).stroke().restore();
 };
 
+// Pas foto yang rusak (lolos pemeriksaan awal berkas, tetapi isinya tidak bisa dibaca) membuat PDFKit melempar
+// galat. Galat itu diubah menjadi pesan yang jelas, bukan galat server 500 (temuan uji T1, 9 Desember 2026).
+// Unggahan baru sudah diperiksa di middlewares/unggahBerkas.js; ini pengaman untuk berkas yang terlanjur tersimpan.
+const PESAN_FOTO_RUSAK = 'Pas foto mahasiswa pada pengajuan ini tidak dapat dibaca, sehingga PDF surat tidak bisa dibuat. '
+  + 'Kembalikan pengajuan ke mahasiswa (Minta Perbaikan) agar pas foto diganti.';
+
 const gambarFoto = (doc, foto, x, y) => {
   if (foto) {
-    doc.image(foto, x, y, { fit: [FOTO.lebar, FOTO.tinggi], align: 'center', valign: 'center' });
+    try {
+      doc.image(foto, x, y, { fit: [FOTO.lebar, FOTO.tinggi], align: 'center', valign: 'center' });
+    } catch {
+      throw new GalatAplikasi(PESAN_FOTO_RUSAK, 422);
+    }
   } else {
     doc.save().rect(x, y, FOTO.lebar, FOTO.tinggi).dash(3, { space: 3 }).lineWidth(0.8).stroke().undash().restore();
     doc.font('Helvetica').fontSize(8).fillColor('#64748b')

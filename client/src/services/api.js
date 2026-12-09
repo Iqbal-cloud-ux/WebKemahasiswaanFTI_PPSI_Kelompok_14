@@ -166,6 +166,9 @@ export const pratinjauDrafRequest = (pengajuanId, isi) => kirimJson(`/api/draf/$
 
 export const teruskanDrafRequest = (pengajuanId) => fetch(`/api/draf/${encodeURIComponent(pengajuanId)}/teruskan`, { method: 'POST', headers: authHeader() })
 
+// Kembalikan pengajuan diverifikasi (draf belum diteruskan) ke mahasiswa: { catatan, berkas: [id berkas yang harus diganti] }.
+export const mintaPerbaikanDrafRequest = (pengajuanId, catatan, berkas) => kirimJson(`/api/draf/${encodeURIComponent(pengajuanId)}/minta-perbaikan`, 'POST', { catatan, berkas })
+
 export const pdfDrafRequest = (pengajuanId) => fetch(`/api/draf/${encodeURIComponent(pengajuanId)}/pdf`, { headers: authHeader() })
 
 // Kepala Seksi Umum & Akademik, Kepala Kantor, dan Wakil Dekan I: paraf atau tanda tangan menurut rantai surat (#88, #89).

@@ -559,6 +559,11 @@
 .staff-draft-forward-next span { color: #71818c; font-size: 8px; }
 .staff-draft-forward-next strong { color: #344252; font-size: 9px; }
 .staff-draft-forward-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+.staff-draft-perbaikan-label { display: block; margin-top: 14px; color: #344252; font-size: 10px; font-weight: 600; }
+.staff-draft-perbaikan-catatan { width: 100%; margin-top: 6px; padding: 8px 10px; border: 1px solid #d5dee3; border-radius: 7px; font: inherit; font-size: 10px; resize: vertical; }
+.staff-draft-perbaikan-berkas { display: grid; gap: 6px; margin: 12px 0 0; padding: 10px 12px; border: 1px solid #e3eaed; border-radius: 7px; }
+.staff-draft-perbaikan-berkas legend { padding: 0 4px; color: #71818c; font-size: 9px; }
+.staff-draft-perbaikan-berkas label { display: flex; align-items: center; gap: 8px; color: #344252; font-size: 10px; }
 .staff-draft-forward-actions button { min-height: 36px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 0 13px; border: 1px solid #dfe7ec; border-radius: 5px; font-size: 9px; font-weight: 700; cursor: pointer; }
 .staff-draft-forward-actions button:disabled { opacity: .6; cursor: wait; }
 .staff-draft-forward-actions .staff-editor-cancel { color: #526170; background: #fff; }

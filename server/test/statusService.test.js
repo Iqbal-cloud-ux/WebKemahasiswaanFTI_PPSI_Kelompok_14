@@ -141,3 +141,10 @@ test('mahasiswa lain ditolak 403 sebelum status diperiksa, agar status pengajuan
     { status: 403 }
   );
 });
+
+test('staf bisa mengembalikan pengajuan diverifikasi ke mahasiswa selama draf belum diteruskan', async () => {
+  assert.equal((await pindah('diverifikasi', 'perlu_perbaikan', 'staf', RANTAI.dekan, 'Pas foto rusak')).status, 'perlu_perbaikan');
+  await assert.rejects(pindah('diverifikasi', 'perlu_perbaikan', 'staf', RANTAI.dekan), { status: 400 });
+  await assert.rejects(pindah('diverifikasi', 'perlu_perbaikan', 'kakor', RANTAI.dekan, 'Catatan'), { status: 403 });
+  await assert.rejects(pindah('pending_kakor', 'perlu_perbaikan', 'staf', RANTAI.dekan, 'Catatan'), { status: 409 });
+});

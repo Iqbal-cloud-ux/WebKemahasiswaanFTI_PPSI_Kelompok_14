@@ -10,7 +10,7 @@ const { GalatAplikasi } = require('../utils/galat');
 const { KEPERLUAN_TETAP, validasiDataIsian } = require('../utils/templateSurat');
 
 const KEPERLUAN_MAKS = 500;
-const POLA_NO_HP = /^\+?[0-9][0-9 -]{7,18}$/;
+const { POLA_NO_HP, PESAN_NO_HP } = require('../utils/noHp');
 // Berkas untuk syarat tertentu dikirim dengan nama field "berkas_<id syarat>".
 const POLA_FIELD_BERKAS = /^berkas_(\d+)$/;
 
@@ -34,7 +34,7 @@ const validasiIsian = ({ jenisLayananId, keperluan, noHp }) => {
   }
   const teksNoHp = typeof noHp === 'string' ? noHp.trim() : '';
   if (teksNoHp && !POLA_NO_HP.test(teksNoHp)) {
-    throw new GalatAplikasi('Nomor telepon/WhatsApp tidak valid. Gunakan angka, contoh: 081234567890', 400);
+    throw new GalatAplikasi(PESAN_NO_HP, 400);
   }
   return { idLayanan, teksKeperluan, teksNoHp };
 };

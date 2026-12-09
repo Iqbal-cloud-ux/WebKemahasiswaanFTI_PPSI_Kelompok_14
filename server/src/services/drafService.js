@@ -157,6 +157,8 @@ const ambilDraf = async (pengajuanId) => {
     draf_updated_at: surat?.updated_at || null,
     pengembalian: surat?.status_draf === 'dikembalikan' && kembali ? kembali : null,
     penerusan: penerusanDraf(surat?.penanda_tangan, penandaTangan),
+    // Daftar berkas, agar staf bisa menandai berkas yang harus diganti saat Minta Perbaikan.
+    berkas: await Pengajuan.daftarBerkas(pengajuanId),
   };
 };
 
@@ -297,6 +299,39 @@ const teruskanDraf = (pengajuanId, aktor) => denganTransaksi(async (conn) => {
   return { pengajuan_id: pengajuanId, no_referensi: hasil.no_referensi, status: hasil.status, status_draf: 'diteruskan' };
 });
 
+// Minta Perbaikan dari halaman draf (temuan uji T2): pengajuan diverifikasi yang belum diteruskan dikembalikan ke
+// mahasiswa (diverifikasi -> perlu_perbaikan, catatan wajib). Berkas yang dipilih staf ditandai Tidak Sesuai agar
+// mahasiswa wajib menggantinya, dan draf yang sudah disimpan dihapus karena isinya bisa berubah setelah perbaikan.
+// Setelah mahasiswa mengajukan ulang, berkas diperiksa lagi dan draf disusun dari awal.
+const CATATAN_MAKS = 1000;
+const mintaPerbaikan = async (pengajuanId, { catatan, berkas }, aktor) => {
+  const teksCatatan = typeof catatan === 'string' ? catatan.trim() : '';
+  if (teksCatatan.length > CATATAN_MAKS) throw new GalatAplikasi(`Catatan maksimal ${CATATAN_MAKS} karakter`, 400);
+  if (berkas !== undefined && !Array.isArray(berkas)) throw new GalatAplikasi('Format daftar berkas tidak valid', 400);
+  const idBerkas = [...new Set((berkas || []).map(Number))];
+
+  let fileDraf = null;
+  const hasil = await denganTransaksi(async (conn) => {
+    // ubahStatus mengunci baris pengajuan, memastikan status masih diverifikasi (belum diteruskan) dan catatan terisi.
+    const ubah = await ubahStatus(conn, {
+      pengajuanId, statusBaru: 'perlu_perbaikan', aktor: { id: aktor.id, role: 'staf' }, catatan: teksCatatan, ipAddress: aktor.ip,
+    });
+    const milikPengajuan = new Set((await Pengajuan.daftarBerkas(pengajuanId, conn)).map((b) => b.id));
+    if (idBerkas.some((id) => !milikPengajuan.has(id))) throw new GalatAplikasi('Ada berkas yang bukan milik pengajuan ini', 400);
+    for (const id of idBerkas) {
+      await Pengajuan.ubahVerifikasiBerkas(conn, id, { statusVerifikasi: 'tidak_sesuai', catatan: teksCatatan });
+    }
+    const surat = await ambilSurat(conn, pengajuanId, true);
+    if (surat && surat.status_draf !== 'terbit') {
+      fileDraf = surat.file_draf_path;
+      await conn.query('DELETE FROM surat_resmi WHERE id = ?', [surat.id]);
+    }
+    return { pengajuan_id: pengajuanId, no_referensi: ubah.no_referensi, status: ubah.status };
+  });
+  if (fileDraf) await fs.promises.unlink(path.join(FOLDER_UPLOADS, fileDraf)).catch(() => {});
+  return hasil;
+};
+
 // Lokasi PDF draf tersimpan, untuk diunduh staf atau pimpinan.
 const lokasiPdfDraf = async (pengajuanId) => {
   const surat = await ambilSurat(db, pengajuanId);
@@ -408,6 +443,6 @@ const siapkanPdfPenerbitan = async ({ pengajuanId, noSurat, tanggal, executor = 
 };
 
 module.exports = {
-  daftarDraf, ambilDraf, pratinjauDraf, simpanDraf, teruskanDraf, lokasiPdfDraf,
+  daftarDraf, ambilDraf, pratinjauDraf, simpanDraf, teruskanDraf, mintaPerbaikan, lokasiPdfDraf,
   buatFormulirMahasiswa, siapkanPdfPenerbitan, penerusanDraf,
 };
