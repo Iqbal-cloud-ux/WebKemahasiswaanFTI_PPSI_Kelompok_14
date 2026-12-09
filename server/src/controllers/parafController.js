@@ -8,7 +8,7 @@ const idDari = (req) => {
   return Number.isInteger(id) && id > 0 ? id : null;
 };
 
-// GET /api/paraf/antrean (kakor, wadek1): draf yang menunggu paraf peran yang login.
+// GET /api/paraf/antrean (kasi, kakor, wadek1, wadek2): draf yang menunggu paraf peran yang login.
 const antrean = async (req, res) => {
   try {
     return sendSuccess(res, 'Antrean draf menunggu pemeriksaan', await parafService.antrean(req.user.role));
@@ -17,7 +17,7 @@ const antrean = async (req, res) => {
   }
 };
 
-// GET /api/paraf/riwayat (kakor, wadek1): keputusan yang pernah diambil pimpinan yang login.
+// GET /api/paraf/riwayat (kasi, kakor, wadek1, wadek2): keputusan yang pernah diambil pimpinan yang login.
 const riwayat = async (req, res) => {
   try {
     return sendSuccess(res, 'Riwayat pengesahan', await parafService.riwayat(req.user.id));

@@ -7,7 +7,7 @@ import {
 import { NAMA_PEJABAT } from '../../utils/statusPengajuan.js'
 
 // Peran persetujuan yang bisa dipilih untuk pejabat (penanda_tangan.peran, migrasi 009).
-const PERAN = ['kasi', 'kakor', 'wadek1', 'dekan']
+const PERAN = ['kasi', 'kakor', 'wadek1', 'wadek2', 'dekan']
 const KOSONG = { nama: '', nip: '', pangkat_golongan: '', jabatan: '', peran: '' }
 
 // Tab Penanda Tangan di Jenis Layanan & Template: daftar pejabat yang namanya dicetak di surat.
@@ -112,7 +112,7 @@ export function PenandaTanganTab({ onPesan, onBerubah }) {
                 <option value="" disabled>Pilih akun yang menyetujui surat atas jabatan ini</option>
                 {PERAN.map((peran) => <option key={peran} value={peran}>{NAMA_PEJABAT[peran]}</option>)}
               </select>
-              <p className="staff-config-helper">Surat yang ditandatangani pejabat ini disetujui oleh akun berperan tersebut. Rantai paraf mengikuti peran ini (Kepala Kantor, Wakil Dekan I, lalu Dekan).</p>
+              <p className="staff-config-helper">Surat yang ditandatangani pejabat ini disetujui oleh akun berperan tersebut. Rantai paraf mengikuti peran ini (Kepala Kantor, Wakil Dekan I, lalu Dekan; surat Wakil Dekan II hanya diparaf Kepala Kantor). Teks Jabatan hanya dicetak di surat dan tidak menentukan siapa yang menyetujui.</p>
               {formError && <p className="staff-editor-error" role="alert">{formError}</p>}
               <div className="staff-editor-actions"><button type="button" className="staff-editor-cancel" onClick={() => setEditor(null)}>Batal</button><button type="submit" className="staff-editor-save" disabled={saving}>Simpan Penanda Tangan</button></div>
             </form>

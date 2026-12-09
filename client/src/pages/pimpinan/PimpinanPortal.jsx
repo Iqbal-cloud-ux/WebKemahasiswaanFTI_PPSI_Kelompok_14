@@ -28,8 +28,8 @@ const halamanAktif = (sisa) => {
   return 'antrean'
 }
 
-// Portal Kepala Seksi Umum & Akademik (/kepala-seksi), Kepala Kantor (/kepala-kantor), dan Wakil Dekan I
-// (/wakil-dekan) (#89). Ketiganya memakai halaman yang sama; server menentukan apakah peran ini memaraf atau
+// Portal Kepala Seksi Umum & Akademik (/kepala-seksi), Kepala Kantor (/kepala-kantor), Wakil Dekan I
+// (/wakil-dekan), dan Wakil Dekan II (/wakil-dekan-2, migrasi 015) (#89). Semuanya memakai halaman yang sama; server menentukan apakah peran ini memaraf atau
 // menandatangani tiap surat (rantai persetujuan, docs/alur-status.md).
 export function PimpinanPortal({ user, onUpdateUser, onLogout }) {
   const location = useLocation()

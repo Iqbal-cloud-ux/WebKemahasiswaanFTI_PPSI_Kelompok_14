@@ -9,6 +9,6 @@ router.get('/:pengajuanId', verifyToken, checkRole('staf'), detail);
 router.put('/:pengajuanId', verifyToken, checkRole('staf'), simpan);
 router.post('/:pengajuanId/pratinjau', verifyToken, checkRole('staf'), pratinjau);
 router.post('/:pengajuanId/teruskan', verifyToken, checkRole('staf'), teruskan);
-router.get('/:pengajuanId/pdf', verifyToken, checkRole('staf', 'kasi', 'kakor', 'wadek1', 'dekan'), pdf);
+router.get('/:pengajuanId/pdf', verifyToken, checkRole('staf', 'kasi', 'kakor', 'wadek1', 'wadek2', 'dekan'), pdf);
 
 module.exports = router;

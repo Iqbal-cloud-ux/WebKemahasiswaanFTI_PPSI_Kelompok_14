@@ -29,6 +29,7 @@ const RANTAI = {
   kasi: rantaiPersetujuan('kasi'),
   kakor: rantaiPersetujuan('kakor'),
   wadek1: rantaiPersetujuan('wadek1'),
+  wadek2: rantaiPersetujuan('wadek2'),
   dekan: rantaiPersetujuan('dekan'),
 };
 
@@ -111,9 +112,26 @@ test('rantai yang rusak ditolak sebelum menyentuh database', async () => {
   assert.equal(conn.kueri.length, 0);
 });
 
-test('status tunggu Kepala Seksi termasuk tahap pimpinan', () => {
+test('status tunggu Kepala Seksi dan Wakil Dekan II termasuk tahap pimpinan', () => {
   assert.ok(TAHAP_PIMPINAN.includes('pending_kasi'));
-  assert.equal(TAHAP_PIMPINAN.length, 4);
+  assert.ok(TAHAP_PIMPINAN.includes('pending_wadek2'));
+  assert.equal(TAHAP_PIMPINAN.length, 5);
+});
+
+// Wakil Dekan II (migrasi 015): setara Wakil Dekan I, diparaf Kepala Kantor lalu menandatangani.
+test('surat Wakil Dekan II diparaf Kepala Kantor lalu ditandatangani Wakil Dekan II', async () => {
+  assert.deepEqual(RANTAI.wadek2, ['kakor', 'wadek2']);
+  assert.equal((await pindah('diverifikasi', 'pending_kakor', 'staf', RANTAI.wadek2)).status, 'pending_kakor');
+  assert.equal((await pindah('pending_kakor', 'pending_wadek2', 'kakor', RANTAI.wadek2)).status, 'pending_wadek2');
+  await assert.rejects(pindah('pending_kakor', 'pending_wadek1', 'kakor', RANTAI.wadek2), { status: 409 });
+  assert.equal((await pindah('pending_wadek2', 'disetujui', 'wadek2', RANTAI.wadek2)).status, 'disetujui');
+  assert.equal((await pindah('pending_wadek2', 'ditolak', 'wadek2', RANTAI.wadek2, 'Tidak sesuai')).status, 'ditolak');
+  await assert.rejects(pindah('pending_wadek2', 'disetujui', 'wadek1', RANTAI.wadek2), { status: 403 });
+});
+
+test('Wakil Dekan II tidak ikut memaraf surat Dekan atau Wakil Dekan I', () => {
+  assert.ok(!RANTAI.dekan.includes('wadek2'));
+  assert.ok(!RANTAI.wadek1.includes('wadek2'));
 });
 
 test('mahasiswa lain ditolak 403 sebelum status diperiksa, agar status pengajuan orang lain tidak terbaca', async () => {

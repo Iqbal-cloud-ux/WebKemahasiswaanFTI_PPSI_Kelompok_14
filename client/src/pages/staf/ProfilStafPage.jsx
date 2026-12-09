@@ -12,6 +12,7 @@ const UNIT_KERJA = {
   'kepala-seksi': 'Seksi Umum & Akademik - Fakultas Teknologi Informasi',
   'kepala-kantor': 'Kantor Sekretariat - Fakultas Teknologi Informasi',
   'wakil-dekan': 'Pimpinan Fakultas Teknologi Informasi',
+  'wakil-dekan-2': 'Pimpinan Fakultas Teknologi Informasi',
   dekan: 'Pimpinan Fakultas Teknologi Informasi',
 }
 

@@ -7,6 +7,7 @@ export const STATUS_MAHASISWA = {
   pending_kasi: { label: 'Menunggu Persetujuan', tone: 'amber' },
   pending_kakor: { label: 'Menunggu Persetujuan', tone: 'amber' },
   pending_wadek1: { label: 'Menunggu Persetujuan', tone: 'amber' },
+  pending_wadek2: { label: 'Menunggu Persetujuan', tone: 'amber' },
   pending_dekan: { label: 'Menunggu Persetujuan', tone: 'amber' },
   disetujui: { label: 'Selesai', tone: 'green' },
   ditolak: { label: 'Ditolak', tone: 'red' },
@@ -27,6 +28,7 @@ export const STATUS_STAF = {
   pending_kasi: { label: 'Menunggu Kepala Seksi Umum & Akademik', kelas: 'menunggu-persetujuan' },
   pending_kakor: { label: 'Menunggu Kepala Kantor', kelas: 'menunggu-persetujuan' },
   pending_wadek1: { label: 'Menunggu Wakil Dekan I', kelas: 'menunggu-persetujuan' },
+  pending_wadek2: { label: 'Menunggu Wakil Dekan II', kelas: 'menunggu-persetujuan' },
   pending_dekan: { label: 'Menunggu Dekan', kelas: 'menunggu-persetujuan' },
   disetujui: { label: 'Selesai', kelas: 'selesai' },
   ditolak: { label: 'Ditolak', kelas: 'ditolak' },
@@ -35,8 +37,8 @@ export const STATUS_STAF = {
 export const statusStaf = (status) => STATUS_STAF[status] || { label: status, kelas: 'diajukan' }
 
 // Rantai persetujuan surat (server: utils/rantaiPersetujuan.js). Nilai = peran database.
-export const NAMA_PEJABAT = { kasi: 'Kepala Seksi Umum & Akademik', kakor: 'Kepala Kantor', wadek1: 'Wakil Dekan I', dekan: 'Dekan' }
-export const STATUS_TUNGGU = { kasi: 'pending_kasi', kakor: 'pending_kakor', wadek1: 'pending_wadek1', dekan: 'pending_dekan' }
+export const NAMA_PEJABAT = { kasi: 'Kepala Seksi Umum & Akademik', kakor: 'Kepala Kantor', wadek1: 'Wakil Dekan I', wadek2: 'Wakil Dekan II', dekan: 'Dekan' }
+export const STATUS_TUNGGU = { kasi: 'pending_kasi', kakor: 'pending_kakor', wadek1: 'pending_wadek1', wadek2: 'pending_wadek2', dekan: 'pending_dekan' }
 
 // Tindakan pejabat pada satu surat: 'paraf', 'tanda_tangan', atau 'mengetahui'.
 export const TINDAKAN = {

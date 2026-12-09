@@ -100,7 +100,7 @@ client/   Frontend: Vite + React (JavaScript, bukan TypeScript)
     pages/staf/             StafPortal.jsx (cek akses + rute /staf/...) dan satu file per halaman,
                             termasuk ManajemenAkunPage.jsx (#131)
     pages/galat/            AksesDitolakPage.jsx (403) dan TidakDitemukanPage.jsx (404)
-    pages/pimpinan/         PimpinanPortal.jsx (rute /kepala-seksi/..., /kepala-kantor/..., /wakil-dekan/...): antrean paraf
+    pages/pimpinan/         PimpinanPortal.jsx (rute /kepala-seksi/..., /kepala-kantor/..., /wakil-dekan/..., /wakil-dekan-2/...): antrean paraf
                             atau tanda tangan menurut rantai surat,
                             detail pemeriksaan, riwayat pengesahan + pimpinan.css (juga dipakai halaman Dekan)
     pages/dekan/            DekanPortal.jsx (rute /dekan/...): beranda, antrean keputusan, tinjau surat,
@@ -159,7 +159,8 @@ server/   Backend: Node.js + Express (REST API)
 
 - Database: **MySQL/MariaDB** (XAMPP). Detail tabel di `docs/data.md`. Nilai `users.role`:
   `mahasiswa`, `staf`, `kakor` (Kepala Kantor), `wadek1` (Wakil Dekan 1), `dekan`, dan `kasi`
-  (Kepala Seksi Umum & Akademik, ditambahkan di migrasi 009).
+  (Kepala Seksi Umum & Akademik, ditambahkan di migrasi 009), dan `wadek2` (Wakil Dekan II, migrasi 015; disiapkan
+  untuk jaga-jaga, baru terpakai bila Dekan membuat akunnya).
 - Autentikasi: login dengan NIM/email dan kata sandi; sandi disimpan dalam bentuk hash; sesi/token
   berakhir otomatis bila tidak aktif (usulan 30 menit). `[BELUM FINAL: mekanisme token]`
 - Library tambahan (CSS framework, pembuat PDF, pembuat QR, dll.): cek `client/package.json` dan
@@ -189,18 +190,20 @@ disimpan sebelum migrasi 009 (salinan penanda tangan tanpa peran; lihat `docs/al
 | Kepala Seksi Umum & Akademik (peran `kasi`)            | Menandatangani Surat Keterangan Aktif Kuliah Keperluan Orang Tua a.n. Wakil Dekan I (tanpa paraf), atau kembalikan; kelola Pengaturan TTE miliknya                                                                                              |
 | Kepala Kantor (Kepala Kantor Sekretariat)              | Menandatangani Surat Keterangan Aktif Kuliah Keperluan Pribadi a.n. Wakil Dekan I; memaraf surat yang ditandatangani Wakil Dekan I atau Dekan; kembalikan dengan catatan; kelola Pengaturan TTE miliknya                                   |
 | Wakil Dekan (Wakil Dekan 1)                            | Menandatangani surat Pengunduran Diri a.n. Dekan; "Mengetahui" Pernyataan Tidak Menerima Beasiswa; memaraf surat yang ditandatangani Dekan; kembalikan dengan catatan; kelola Pengaturan TTE miliknya                                     |
-| Dekan                                                  | Menandatangani langsung surat tertentu (dari contoh resmi: Surat Keterangan Lulus) setelah paraf Kepala Kantor dan Wakil Dekan I, atau kembalikan/tolak; satu-satunya yang membaca Log Aktivitas; kelola Pengaturan TTE miliknya; kelola akun Staf Akademik, kasi, kakor, dan wadek1 (tambah, ubah data, aktif/nonaktif, reset sandi; peran tetap) |
+| Wakil Dekan II (peran `wadek2`, opsional)              | Belum ada surat yang ditandatanganinya; bila Staf Akademik menunjuknya sebagai penanda tangan sebuah layanan: menandatangani setelah paraf Kepala Kantor, atau kembalikan/tolak; tidak memaraf surat Dekan; kelola Pengaturan TTE miliknya |
+| Dekan                                                  | Menandatangani langsung surat tertentu (dari contoh resmi: Surat Keterangan Lulus) setelah paraf Kepala Kantor dan Wakil Dekan I, atau kembalikan/tolak; satu-satunya yang membaca Log Aktivitas; kelola Pengaturan TTE miliknya; kelola akun Staf Akademik, kasi, kakor, wadek1, dan wadek2 (tambah, ubah data, aktif/nonaktif, reset sandi; peran tetap) |
 
 Aturan paraf (6 Desember 2026): surat diparaf berurutan oleh pejabat dalam rantai Kepala Kantor -> Wakil
 Dekan I -> Dekan yang berada di bawah penandatangannya, lalu ditandatangani penandatangan. Kepala Seksi Umum
-& Akademik tidak masuk rantai paraf. Hanya penandatangan yang boleh menolak; pemaraf hanya
+& Akademik tidak masuk rantai paraf. Wakil Dekan II (9 Desember 2026) juga di luar rantai: suratnya hanya diparaf
+Kepala Kantor. Hanya penandatangan yang boleh menolak; pemaraf hanya
 memaraf atau mengembalikan. Penandatangan Permohonan Penyesuaian UKT, Pengembalian UKT, dan Pendaftaran
 Wisuda/Kliring Fakultas belum punya contoh surat: `[BELUM FINAL]`, diatur Staf Akademik per layanan. Nama dan
 NIP pejabat disimpan sebagai data di aplikasi (tabel `penanda_tangan`), tidak ditulis di kode atau dokumen.
 
 Aturan akses: setiap pengguna hanya melihat dan mengubah data sesuai perannya (RBAC). Mahasiswa A
 tidak boleh melihat pengajuan, berkas, atau surat Mahasiswa B, baik lewat menu maupun URL langsung.
-Pejabat (kasi, kakor, wadek1, dekan) hanya boleh membuka pengajuan yang suratnya ada di rantai
+Pejabat (kasi, kakor, wadek1, wadek2, dekan) hanya boleh membuka pengajuan yang suratnya ada di rantai
 persetujuan mereka: sedang menunggu perannya, atau perannya pernah memaraf, menyetujui, mengembalikan, atau
 menolak surat itu (keputusan 7 Desember 2026, `server/src/services/aksesPimpinanService.js`). Staf Akademik
 boleh membuka semua pengajuan.
@@ -229,7 +232,7 @@ Pengguna tanpa login selalu diarahkan ke halaman login. Penolakan akses memakai 
    pengguna 9 Desember 2026: Internal Engine FTI dipakai sampai pejabat (misalnya Dekan) punya TTE resmi
    BSrE; setelah itu barulah API BSrE diintegrasikan untuk pejabat tersebut. Larangan menyebut surat
    "tersertifikasi" atau "berkekuatan hukum" tetap berlaku selama surat disahkan Internal Engine FTI. Setiap
-   pejabat penandatangan (kasi, kakor, wadek1, dekan) mengelola Pengaturan TTE miliknya sendiri (migrasi
+   pejabat penandatangan (kasi, kakor, wadek1, wadek2, dekan) mengelola Pengaturan TTE miliknya sendiri (migrasi
    010); log penerbitan mencatat pengaturan penandatangan tanpa menolak penerbitan. Kunci rahasia penyedia
    disimpan terenkripsi dan tidak pernah ditampilkan kembali. Tanda tangan dan stempel asli dari surat
    contoh tidak boleh disalin ke repositori.

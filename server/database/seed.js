@@ -121,6 +121,8 @@ const PENANDA_TANGAN = {
   kakor: { nama: 'Pejabat Uji Kepala Kantor, S.Kom', nip: '990000000000000101', pangkat_golongan: 'Penata Tk. I / III/d', jabatan: 'Kepala Kantor Sekretariat' },
   kasi: { nama: 'Pejabat Uji Kepala Seksi, S.E., M.M.', nip: '990000000000000102', pangkat_golongan: 'Penata Tk. I / III/d', jabatan: 'Kepala Seksi Umum & Akademik' },
   wadek1: { nama: 'Pejabat Uji Wakil Dekan I, M.T.', nip: '990000000000000103', pangkat_golongan: null, jabatan: 'Wakil Dekan I' },
+  // Wakil Dekan II (migrasi 015) disiapkan untuk jaga-jaga; tidak ditunjuk untuk layanan mana pun.
+  wadek2: { nama: 'Pejabat Uji Wakil Dekan II, M.T.', nip: '990000000000000105', pangkat_golongan: null, jabatan: 'Wakil Dekan II' },
   dekan: { nama: 'Pejabat Uji Dekan, M.T.', nip: '990000000000000104', pangkat_golongan: null, jabatan: 'Dekan' },
 };
 
@@ -151,11 +153,20 @@ const AKUN = [
   { identifier: '990000000000000016', nama: 'Kepala Seksi Umum dan Akademik Uji', email: 'kasi.uji@it.unand.ac.id', role: 'kasi', is_active: 1 },
   { identifier: '990000000000000012', nama: 'Kepala Kantor Uji', email: 'kakor.uji@it.unand.ac.id', role: 'kakor', is_active: 1 },
   { identifier: '990000000000000013', nama: 'Wakil Dekan 1 Uji', email: 'wadek1.uji@it.unand.ac.id', role: 'wadek1', is_active: 1 },
+  { identifier: '990000000000000017', nama: 'Wakil Dekan 2 Uji', email: 'wadek2.uji@it.unand.ac.id', role: 'wadek2', is_active: 1 },
   { identifier: '990000000000000014', nama: 'Dekan Uji', email: 'dekan.uji@it.unand.ac.id', role: 'dekan', is_active: 1 },
 ];
 
-// Seed butuh kolom dari migrasi 002 sampai 005 dan 009; beri pesan jelas bila belum dijalankan.
+// Seed butuh kolom dari migrasi 002 sampai 005 dan 009, serta peran wadek2 dari migrasi 015; beri pesan jelas
+// bila belum dijalankan (INSERT IGNORE dengan nilai ENUM yang belum ada akan menyimpan peran kosong).
 const pastikanMigrasi = async (conn) => {
+  const [[kolomPeran]] = await conn.query(
+    `SELECT COLUMN_TYPE AS tipe FROM information_schema.COLUMNS
+     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'role'`
+  );
+  if (!String(kolomPeran?.tipe || '').includes("'wadek2'")) {
+    throw new Error('Peran wadek2 (Wakil Dekan II) belum ada di users.role. Jalankan migrasi 015 lebih dulu.');
+  }
   const [kolom009] = await conn.query(
     `SELECT COLUMN_NAME FROM information_schema.COLUMNS
      WHERE TABLE_SCHEMA = DATABASE()

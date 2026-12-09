@@ -12,6 +12,7 @@ const PERAN_UJI = [
   { role: 'kasi', label: 'Kepala Seksi' },
   { role: 'kakor', label: 'Kepala Kantor' },
   { role: 'wadek1', label: 'Wakil Dekan I' },
+  { role: 'wadek2', label: 'Wakil Dekan II' },
   { role: 'dekan', label: 'Dekan' },
 ]
 

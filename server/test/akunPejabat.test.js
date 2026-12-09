@@ -52,7 +52,18 @@ test('daftar memberi peringatan peran kosong dan pejabat ganda', async () => {
   const hasil = await daftarAkunPejabat(DEKAN);
   assert.match(kueri[0].sql, /role <> 'mahasiswa'/);
   assert.equal(hasil.akun.find((a) => a.role === 'dekan').dikelola, false);
+  // Wakil Dekan II (migrasi 015) bersifat opsional: tanpa akun aktif tidak diberi peringatan.
   assert.deepEqual(hasil.peringatan.map((p) => `${p.peran}:${p.jenis}`), ['kasi:kosong', 'kakor:ganda']);
+});
+
+test('Wakil Dekan II dikelola Dekan dan tetap diberi peringatan bila akun aktifnya lebih dari satu', async () => {
+  mulai(async () => [[
+    { id: 20, role: 'wadek2', nama: 'WD2 Satu', is_active: 1 }, { id: 21, role: 'wadek2', nama: 'WD2 Dua', is_active: 1 },
+  ]]);
+  const hasil = await daftarAkunPejabat(DEKAN);
+  assert.equal(hasil.akun.find((a) => a.id === 20).dikelola, true);
+  assert.ok(hasil.peringatan.some((p) => p.peran === 'wadek2' && p.jenis === 'ganda'));
+  assert.ok(!hasil.peringatan.some((p) => p.peran === 'wadek2' && p.jenis === 'kosong'));
 });
 
 test('tambah akun pejabat: kata sandi sementara di-hash, wajib ganti, tanpa sandi di log', async () => {

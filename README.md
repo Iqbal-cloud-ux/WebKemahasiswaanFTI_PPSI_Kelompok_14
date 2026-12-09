@@ -42,7 +42,7 @@ Syarat dokumen tiap layanan ada di [docs/persyaratan-layanan.md](docs/persyarata
 | --- | --- |
 | Mahasiswa | Mengajukan layanan, unggah berkas, pantau status, perbaiki, unduh surat, kelola profil dan email notifikasi |
 | Staf Akademik | Verifikasi berkas, susun draf surat, kelola layanan/template/penanda tangan, arsip, rekap, kelola akun mahasiswa (tambah, impor Excel, reset sandi) |
-| Kepala Seksi Umum & Akademik, Kepala Kantor, Wakil Dekan I | Memaraf atau menandatangani surat sesuai rantai persetujuan, mengembalikan dengan catatan, kelola Pengaturan TTE |
+| Kepala Seksi Umum & Akademik, Kepala Kantor, Wakil Dekan I, Wakil Dekan II (opsional) | Memaraf atau menandatangani surat sesuai rantai persetujuan, mengembalikan dengan catatan, kelola Pengaturan TTE |
 | Dekan | Menandatangani surat tertentu, membaca Log Aktivitas, kelola akun staf dan pejabat |
 
 Rincian alur ada di [docs/alur-layar.md](docs/alur-layar.md) dan [docs/alur-status.md](docs/alur-status.md).

@@ -23,7 +23,7 @@ const tindakanPeran = (rantai, peran, jenisTtd) => {
 // Detail Pemeriksaan Surat (#89): PDF draf langsung di kiri; di kanan kotak tindakan, ringkasan pengajuan, dan
 // rantai persetujuan surat. Pemaraf: Setujui dan Paraf atau Kembalikan. Penandatangan: Setujui (atau Mengetahui)
 // sehingga surat terbit, Kembalikan, atau Tolak (docs/alur-status.md). Tata letaknya sama dengan Tinjau Surat Dekan.
-// peranDb = users.role yang login (kasi, kakor, atau wadek1).
+// peranDb = users.role yang login (kasi, kakor, wadek1, atau wadek2).
 export function DetailPemeriksaanPage({ peranLabel, peranDb, onKembali }) {
   const { id } = useParams()
   const [detail, setDetail] = useState({ status: 'memuat', data: null, pesan: '' })

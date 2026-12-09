@@ -15,6 +15,7 @@ const PERAN = {
   kasi: 'Kepala Seksi Umum & Akademik',
   kakor: 'Kepala Kantor',
   wadek1: 'Wakil Dekan I',
+  wadek2: 'Wakil Dekan II',
 }
 const labelPeran = (role) => PERAN[role] || (role === 'dekan' ? 'Dekan' : role)
 const ISIAN_KOSONG = { role: '', identifier: '', nama: '', email: '', no_hp: '' }

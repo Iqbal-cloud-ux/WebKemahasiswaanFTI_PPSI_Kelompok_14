@@ -18,8 +18,8 @@ const PimpinanPortal = muatHalaman(() => import('./pages/pimpinan/PimpinanPortal
 const DekanPortal = muatHalaman(() => import('./pages/dekan/DekanPortal.jsx'), 'DekanPortal')
 const VerifikasiSuratPage = muatHalaman(() => import('./pages/verifikasi/VerifikasiSuratPage.jsx'), 'VerifikasiSuratPage')
 
-// Kepala Seksi Umum & Akademik, Kepala Kantor, dan Wakil Dekan I memakai portal pimpinan yang sama (#89).
-const PERAN_PIMPINAN = ['kepala-seksi', 'kepala-kantor', 'wakil-dekan']
+// Kepala Seksi Umum & Akademik, Kepala Kantor, Wakil Dekan I, dan Wakil Dekan II memakai portal pimpinan yang sama (#89).
+const PERAN_PIMPINAN = ['kepala-seksi', 'kepala-kantor', 'wakil-dekan', 'wakil-dekan-2']
 
 // App hanya mendaftarkan rute. Setiap kelompok rute dijaga PenjagaPeran (#58):
 // belum login -> Login, peran lain -> 403. Halaman tiap peran ada di pages/<peran>/.

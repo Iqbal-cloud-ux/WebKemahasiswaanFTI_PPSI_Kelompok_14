@@ -7,7 +7,7 @@ const { verifyToken, checkRole } = require('../middlewares/authMiddleware');
 // Portal pimpinan (#88): Kepala Seksi Umum & Akademik, Kepala Kantor, dan Wakil Dekan I.
 // Tahap yang boleh diproses tiap peran mengikuti rantai persetujuan surat (statusService dan penerbitanService):
 // pemaraf hanya meneruskan atau mengembalikan; penandatangan menyetujui, mengembalikan, atau menolak.
-const pimpinan = [verifyToken, checkRole('kasi', 'kakor', 'wadek1')];
+const pimpinan = [verifyToken, checkRole('kasi', 'kakor', 'wadek1', 'wadek2')];
 
 // Pengaturan TTE milik akun sendiri (migrasi 010). Didaftarkan sebelum '/:pengajuanId'.
 router.get('/pengaturan-tte', ...pimpinan, pengaturanTte.ambil);

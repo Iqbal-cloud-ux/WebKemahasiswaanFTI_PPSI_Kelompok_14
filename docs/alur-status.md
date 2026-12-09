@@ -27,6 +27,7 @@ Catatan:
 Alur persetujuan per jenis surat [BERLAKU]
 
 Aturan paraf (keputusan pengguna, 6 Desember 2026): surat diparaf berurutan oleh pejabat dalam rantai Kepala Kantor -> Wakil Dekan I -> Dekan, sampai tepat sebelum penandatangannya, lalu ditandatangani penandatangan. Pejabat di atas penandatangan tidak ikut. Kepala Seksi Umum & Akademik tidak masuk rantai paraf (keputusan pengguna, 6 Desember 2026); ia hanya menandatangani surat yang ditunjuk untuknya. Aturan ini masih bisa diubah bila tim mendapat informasi lain tentang paraf.
+Wakil Dekan II (peran `wadek2`, migrasi 015, keputusan pengguna 9 Desember 2026) disiapkan untuk jaga-jaga: belum ada surat yang ditandatanganinya, dan peran ini baru dipakai bila Dekan membuat akunnya dan Staf Akademik menunjuknya sebagai penanda tangan sebuah layanan. Alurnya setara Wakil Dekan I: diparaf Kepala Kantor, lalu ditandatangani Wakil Dekan II. Ia tidak ikut memaraf surat yang ditandatangani Dekan (PEMARAF_KHUSUS di server/src/utils/rantaiPersetujuan.js).
 
 Hasilnya untuk lima surat yang punya contoh:
 - AKTIF-ORTU: tanpa paraf; Kepala Seksi Umum & Akademik menandatangani.
@@ -54,6 +55,7 @@ diverifikasi	Diverifikasi / Diproses	Berkas lengkap dan sah; staf menyusun draf 
 pending_kasi	Menunggu Persetujuan	Menunggu tanda tangan Kepala Seksi Umum & Akademik
 pending_kakor	Menunggu Persetujuan	Menunggu paraf atau tanda tangan Kepala Kantor (tergantung penandatangan surat)
 pending_wadek1	Menunggu Persetujuan	Menunggu paraf, tanda tangan, atau "Mengetahui" Wakil Dekan I
+pending_wadek2	Menunggu Persetujuan	Menunggu tanda tangan atau "Mengetahui" Wakil Dekan II (migrasi 015; hanya bila Wakil Dekan II ditunjuk sebagai penanda tangan)
 pending_dekan	Menunggu Persetujuan	Menunggu tanda tangan Dekan
 disetujui	Selesai	Penandatangan menyetujui; surat terbit, ber-QR, dan sudah diarsipkan (status akhir)
 ditolak	Ditolak	Berkas terindikasi tidak sah, atau penandatangan menolak (status akhir)

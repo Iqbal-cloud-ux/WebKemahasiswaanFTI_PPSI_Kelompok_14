@@ -90,12 +90,14 @@ const TANDA_FORMAT = [
 
 // Rantai persetujuan dari peran penandatangan (sama dengan server: utils/rantaiPersetujuan.js):
 // pejabat dalam rantai Kepala Kantor -> Wakil Dekan I -> Dekan di bawah penandatangan memaraf lebih dulu.
+// Wakil Dekan II (migrasi 015) setara Wakil Dekan I: diparaf Kepala Kantor (PEMARAF_KHUSUS).
 const RANTAI_PARAF = ['kakor', 'wadek1', 'dekan']
-const NAMA_PERAN = { kasi: 'Kepala Seksi Umum & Akademik', kakor: 'Kepala Kantor', wadek1: 'Wakil Dekan I', dekan: 'Dekan' }
+const PEMARAF_KHUSUS = { wadek2: ['kakor'] }
+const NAMA_PERAN = { kasi: 'Kepala Seksi Umum & Akademik', kakor: 'Kepala Kantor', wadek1: 'Wakil Dekan I', wadek2: 'Wakil Dekan II', dekan: 'Dekan' }
 const teksRantai = (peran, jenisTtd) => {
   if (!peran) return 'Penanda tangan ini belum punya peran persetujuan; surat tidak bisa diteruskan.'
   const posisi = RANTAI_PARAF.indexOf(peran)
-  const pemaraf = posisi > 0 ? RANTAI_PARAF.slice(0, posisi).map((p) => NAMA_PERAN[p]) : []
+  const pemaraf = (PEMARAF_KHUSUS[peran] || (posisi > 0 ? RANTAI_PARAF.slice(0, posisi) : [])).map((p) => NAMA_PERAN[p])
   const akhir = `${jenisTtd === 'mengetahui' ? 'diketahui' : 'ditandatangani'} ${NAMA_PERAN[peran]}`
   return pemaraf.length ? `Alur: diparaf ${pemaraf.join(', lalu ')}, lalu ${akhir}.` : `Alur: langsung ${akhir}, tanpa paraf.`
 }

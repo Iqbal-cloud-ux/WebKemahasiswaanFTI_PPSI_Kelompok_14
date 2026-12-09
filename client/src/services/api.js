@@ -265,7 +265,7 @@ export const aktifkanAkunRequest = (id) => fetch(`/api/akun/${encodeURIComponent
 // Hasil: { akun, kata_sandi_sementara }. Kata sandi sementara hanya ada di respons ini.
 export const resetSandiAkunRequest = (id) => fetch(`/api/akun/${encodeURIComponent(id)}/reset-sandi`, { method: 'POST', headers: authHeader() })
 
-// Dekan: akun Staf Akademik dan pejabat (kasi, kakor, wadek1). Hasil daftar: { akun, peringatan }.
+// Dekan: akun Staf Akademik dan pejabat (kasi, kakor, wadek1, wadek2). Hasil daftar: { akun, peringatan }.
 // Tambah dan reset sandi mengembalikan kata_sandi_sementara satu kali; peran tidak bisa diubah.
 export const daftarAkunPejabatRequest = () => fetch('/api/dekan/akun', { headers: authHeader() })
 export const tambahAkunPejabatRequest = (data) => kirimJson('/api/dekan/akun', 'POST', data)

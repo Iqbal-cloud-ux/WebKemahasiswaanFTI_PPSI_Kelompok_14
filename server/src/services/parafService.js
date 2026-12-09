@@ -14,7 +14,7 @@ const { STATUS_TUNGGU, NAMA_PERAN, rantaiDariSalinan, tindakanPeran } = require(
 const { FORMULIR_MAHASISWA } = require('../utils/templateSurat');
 
 // Peran yang memakai portal pimpinan (Dekan punya halaman sendiri).
-const PERAN_PORTAL = ['kasi', 'kakor', 'wadek1'];
+const PERAN_PORTAL = ['kasi', 'kakor', 'wadek1', 'wadek2'];
 const { teksCatatan, catatPersetujuan } = penerbitan;
 
 // Antrean surat yang sedang dipegang peran ini (untuk diparaf atau ditandatangani), yang paling lama

@@ -479,7 +479,7 @@ export function ManajemenAkunPage() {
             <span>Peran</span>
             <select id="akun-peran" value={peran} onChange={ubahFilter(setPeran)}>
               <option value="semua">Semua peran</option>
-              {['mahasiswa', 'staf', 'kasi', 'kakor', 'wadek1', 'dekan'].map((role) => <option key={role} value={role}>{labelPeran(role)}</option>)}
+              {['mahasiswa', 'staf', 'kasi', 'kakor', 'wadek1', 'wadek2', 'dekan'].map((role) => <option key={role} value={role}>{labelPeran(role)}</option>)}
             </select>
           </label>
           <label className="staff-filter-field" htmlFor="akun-status">

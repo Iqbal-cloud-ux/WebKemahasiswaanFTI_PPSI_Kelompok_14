@@ -44,6 +44,7 @@ const LABEL_STATUS = {
   pending_kasi: 'Menunggu Persetujuan',
   pending_kakor: 'Menunggu Persetujuan',
   pending_wadek1: 'Menunggu Persetujuan',
+  pending_wadek2: 'Menunggu Persetujuan',
   pending_dekan: 'Menunggu Persetujuan',
   disetujui: 'Selesai',
   ditolak: 'Ditolak',
@@ -56,6 +57,7 @@ const LABEL_TAHAP = {
   pending_kasi: 'Menunggu Kepala Seksi Umum & Akademik',
   pending_kakor: 'Menunggu Kepala Kantor',
   pending_wadek1: 'Menunggu Wakil Dekan I',
+  pending_wadek2: 'Menunggu Wakil Dekan II',
   pending_dekan: 'Menunggu Dekan',
 };
 

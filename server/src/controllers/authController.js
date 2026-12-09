@@ -116,6 +116,7 @@ const AKUN_UJI = {
   kasi: { identifier: '990000000000000016', email: 'kasi.uji@it.unand.ac.id' },
   kakor: { identifier: '990000000000000012', email: 'kakor.uji@it.unand.ac.id' },
   wadek1: { identifier: '990000000000000013', email: 'wadek1.uji@it.unand.ac.id' },
+  wadek2: { identifier: '990000000000000017', email: 'wadek2.uji@it.unand.ac.id' },
   dekan: { identifier: '990000000000000014', email: 'dekan.uji@it.unand.ac.id' },
 };
 

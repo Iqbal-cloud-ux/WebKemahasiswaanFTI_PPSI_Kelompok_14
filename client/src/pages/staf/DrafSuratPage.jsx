@@ -17,7 +17,7 @@ const STATUS_DRAF = {
   dikembalikan: { label: 'Dikembalikan untuk Revisi', kelas: 'dikembalikan-untuk-revisi' },
   diteruskan: { label: 'Diteruskan ke Pimpinan', kelas: 'diteruskan' },
 }
-const NAMA_PIMPINAN = { kasi: 'Kepala Seksi Umum & Akademik', kakor: 'Kepala Kantor', wadek1: 'Wakil Dekan I', dekan: 'Dekan' }
+const NAMA_PIMPINAN = { kasi: 'Kepala Seksi Umum & Akademik', kakor: 'Kepala Kantor', wadek1: 'Wakil Dekan I', wadek2: 'Wakil Dekan II', dekan: 'Dekan' }
 // Tindakan pejabat pertama dalam rantai surat (dari server: penerusan.tindakan).
 const TINDAKAN_TERUSKAN = { paraf: 'paraf', tanda_tangan: 'tanda tangan', mengetahui: 'persetujuan (Mengetahui)' }
 const TABS = ['Semua Draf', ...Object.keys(STATUS_DRAF)]

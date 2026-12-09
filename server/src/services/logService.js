@@ -5,7 +5,7 @@ const db = require('../config/db');
 const { GalatAplikasi } = require('../utils/galat');
 
 const PERAN_PEMBACA = ['dekan'];
-const PERAN = ['mahasiswa', 'staf', 'kasi', 'kakor', 'wadek1', 'dekan'];
+const PERAN = ['mahasiswa', 'staf', 'kasi', 'kakor', 'wadek1', 'wadek2', 'dekan'];
 const PER_HALAMAN_BAWAAN = 25;
 const PER_HALAMAN_MAKS = 100;
 const POLA_TANGGAL = /^\d{4}-\d{2}-\d{2}$/;

@@ -1,6 +1,6 @@
 // Manajemen akun Staf Akademik dan pejabat oleh Dekan (keputusan pengguna, 8 Desember 2026).
 // Dekan boleh membuat, mengubah data, menonaktifkan/mengaktifkan, dan mereset kata sandi akun staf, kasi,
-// kakor, dan wadek1. Peran akun tidak bisa diubah, akun Dekan tidak dikelola di sini (pakai Profil untuk
+// kakor, wadek1, dan wadek2. Peran akun tidak bisa diubah, akun Dekan tidak dikelola di sini (pakai Profil untuk
 // akun sendiri dan npm run buat-dekan untuk Dekan baru), dan akun mahasiswa tetap dikelola Staf Akademik.
 // Staf boleh banyak akun. Kasi, kakor, dan wadek1 boleh lebih dari satu akun aktif (misalnya pejabat
 // pelaksana harian), tetapi Dekan diberi peringatan karena siapa pun di peran itu bisa memutuskan antreannya.
@@ -13,13 +13,16 @@ const { STATUS_TUNGGU } = require('../utils/rantaiPersetujuan');
 const { buatSandiSementara } = require('./akunService');
 const { masalahEmailPegawai } = require('../utils/identitasAkun');
 
-const PERAN_DIKELOLA = ['staf', 'kasi', 'kakor', 'wadek1'];
-const PERAN_PEJABAT = ['kasi', 'kakor', 'wadek1'];
+const PERAN_DIKELOLA = ['staf', 'kasi', 'kakor', 'wadek1', 'wadek2'];
+const PERAN_PEJABAT = ['kasi', 'kakor', 'wadek1', 'wadek2'];
+// Peran yang disiapkan untuk jaga-jaga (migrasi 015): tidak diberi peringatan bila belum punya akun aktif.
+const PERAN_OPSIONAL = ['wadek2'];
 const NAMA_PERAN = {
   staf: 'Staf Akademik',
   kasi: 'Kepala Seksi Umum & Akademik',
   kakor: 'Kepala Kantor',
   wadek1: 'Wakil Dekan I',
+  wadek2: 'Wakil Dekan II',
   dekan: 'Dekan',
 };
 const POLA_NIP = /^\d{8,30}$/;
@@ -107,7 +110,7 @@ const hitungPeringatan = (daftar) => {
   const peringatan = [];
   for (const peran of PERAN_DIKELOLA) {
     const aktif = daftar.filter((akun) => akun.role === peran && akun.is_active).length;
-    if (aktif === 0) peringatan.push({ peran, jenis: 'kosong', pesan: `Belum ada akun ${NAMA_PERAN[peran]} yang aktif.` });
+    if (aktif === 0 && !PERAN_OPSIONAL.includes(peran)) peringatan.push({ peran, jenis: 'kosong', pesan: `Belum ada akun ${NAMA_PERAN[peran]} yang aktif.` });
     if (aktif > 1 && PERAN_PEJABAT.includes(peran)) {
       peringatan.push({ peran, jenis: 'ganda', pesan: `Ada ${aktif} akun ${NAMA_PERAN[peran]} aktif; setiap akun itu dapat memaraf atau memutuskan surat di antrean ${NAMA_PERAN[peran]}.` });
     }
@@ -121,7 +124,7 @@ const daftarAkunPejabat = async (aktor) => {
     // Akun aktif di atas, akun nonaktif di bawah (keputusan pengguna 8 Desember 2026); lalu urut jabatan dan nama.
     `SELECT id, identifier, nama, email, role, no_hp, is_active, wajib_ganti_sandi, ${SQL_JEJAK} AS punya_jejak FROM users
      WHERE role <> 'mahasiswa'
-     ORDER BY is_active DESC, FIELD(role, 'dekan', 'wadek1', 'kakor', 'kasi', 'staf'), nama, id`
+     ORDER BY is_active DESC, FIELD(role, 'dekan', 'wadek1', 'wadek2', 'kakor', 'kasi', 'staf'), nama, id`
   );
   const akun = rows.map(bentuk);
   return { akun, peringatan: hitungPeringatan(akun) };
