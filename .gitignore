@@ -11,3 +11,12 @@ template-resmi/
 # Cadangan database dan uploads (memuat data pribadi)
 server/cadangan/
 server/uji-kinerja/hasil/
+# Log, pengaturan editor, dan file sampah sistem operasi (berlaku untuk seluruh repo)
+logs/
+*.log
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
