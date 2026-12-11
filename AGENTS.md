@@ -121,7 +121,6 @@ client/   Frontend: Vite + React (JavaScript, bukan TypeScript)
                             ErrorBoundary.jsx (penangkap galat tampilan), KartuPesan.jsx, InputIsian.jsx,
                             PratinjauBerkas.jsx (pop-up berkas lewat /api/berkas/:id),
                             PdfSematan.jsx (PDF langsung di halaman, diambil dengan token)
-    context/                untuk context bersama (belum dipakai)
   vite.config.js  eslint.config.js  index.html  package.json
 server/   Backend: Node.js + Express (REST API)
   src/

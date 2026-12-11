@@ -235,6 +235,22 @@ saat penerbitan, tetapi tidak menyimpan apa pun. LULUS bila waktu terlama 10 det
 data pengajuan tidak hilang" dibuktikan tes unit `posisi QR yang tidak valid menggagalkan penerbitan tanpa mengubah
 status` di `server/test/penerbitanService.test.js` (`npm test`).
 
+**Uji beban dan uji stres dengan k6 (alat pihak ketiga).** Pasang k6 sekali di komputer penguji (Windows:
+`winget install k6`); tidak menambah dependensi proyek. Skrip: `server/uji-kinerja/k6-beban.js`. Jalankan dari
+folder `server/` dengan server menyala, di database uji, dan email dimatikan (`EMAIL_MODE` kosong):
+
+```powershell
+$env:UJI_SANDI = '<kata sandi akun uji>'                 # jangan ditulis di berkas atau di-commit
+k6 run -e SKENARIO=asap uji-kinerja/k6-beban.js          # cek skrip dan akun (20 detik)
+k6 run uji-kinerja/k6-beban.js                           # KNF-05.a: 50 pengguna, ±2,5 menit
+k6 run -e SKENARIO=stres uji-kinerja/k6-beban.js         # naik 10 -> 200 pengguna, ±10 menit
+k6 run -e SKENARIO=lonjakan uji-kinerja/k6-beban.js      # lonjakan tiba-tiba ke 150 pengguna
+```
+
+Laporan HTML: tambahkan `$env:K6_WEB_DASHBOARD='true'; $env:K6_WEB_DASHBOARD_EXPORT='uji-kinerja/hasil/k6-laporan.html'`
+sebelum `k6 run`. Target (P95 3 detik atau kurang, gagal kurang dari 1%) ditulis sebagai *threshold*: k6 menandai
+yang tidak tercapai dengan ✗ dan keluar dengan kode galat. Setelah deploy, tambahkan `-e API=https://alamat-server`.
+
 ---
 
 ## Aturan keamanan untuk anggota tim
