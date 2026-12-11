@@ -12,6 +12,7 @@ Cara mengubah skema
 - Jangan mengedit tabel langsung di phpMyAdmin tanpa jejak. Buat file migrasi baru bernomor urut, misalnya `002_nama_perubahan.sql`, berisi perintah ALTER/CREATE yang aman dijalankan ulang bila memungkinkan.
 - Perbarui dokumen ini pada commit yang sama.
 - Beri tahu tim karena setiap anggota perlu menjalankan migrasi itu di database lokalnya.
+- Migrasi dijalankan dengan `npm run migrasi` (server/database/migrasi.js, 12 Desember 2026). Skrip ini mengimpor schema.sql bila database kosong, menjalankan migrasi yang belum tercatat menurut urutan nomor, dan mencatat setiap migrasi yang berhasil di tabel `riwayat_migrasi` (nama berkas, dijalankan_at; dibuat oleh skrip, bukan oleh migrasi bernomor). Database yang dimigrasi manual belum punya catatan, jadi semua migrasi dijalankan ulang sekali; karena itu setiap migrasi WAJIB aman dijalankan ulang (001 sampai 016 sudah diuji dua kali) dan bernama `NNN_nama.sql` dengan nomor yang tidak dipakai berkas lain.
 
 Konvensi kolom
 - Kunci utama setiap tabel bernama `id` (INT AUTO_INCREMENT). Kunci asing bernama `<tabel>_id`.

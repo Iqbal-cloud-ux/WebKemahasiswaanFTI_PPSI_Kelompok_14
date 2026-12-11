@@ -144,8 +144,14 @@ server/   Backend: Node.js + Express (REST API)
   test/                     tes unit dengan database tiruan: npm test
   database/schema.sql       struktur tabel (tanpa data), diimpor lewat phpMyAdmin
   database/migrations/      perubahan skema bernomor urut (001_..., 002_...)
+  database/migrasi.js       npm run migrasi: schema.sql bila database kosong, lalu migrasi yang belum tercatat di tabel
+                            riwayat_migrasi (12 Desember 2026); migrasi baru wajib aman dijalankan ulang
   database/seed.js          data awal dan akun uji palsu (npm run seed)
   database/buatDekan.js     akun Dekan baru atau atur ulang kata sandi Dekan (npm run buat-dekan); hanya satu Dekan aktif
+  database/dataAwal.js      data awal produksi (12 Desember 2026): npm run data-awal membuat 8 layanan, syarat, dan template
+                            resmi (5 aktif, 3 nonaktif) tanpa akun uji dan tanpa akun mahasiswa; akun pejabat dan Staf Akademik
+                            disalin dari komputer pengembangan lewat npm run data-awal:ekspor ke server/data-awal/pejabat.json
+                            (diabaikan Git; berisi hash kata sandi), lalu dipindahkan ke server secara manual seperti .env
   database/cadangan.js      cadangan dan pemulihan database + uploads/ (npm run cadangan, cadangan:daftar, pulihkan);
                             hasilnya di server/cadangan/ (diabaikan Git, memuat data pribadi). Cadangan harian otomatis
                             (src/services/cadanganHarianService.js, CADANGAN_JAM di .env) menyimpan 7 cadangan harian

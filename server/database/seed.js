@@ -198,15 +198,17 @@ const pastikanMigrasi = async (conn) => {
   }
 };
 
-const seedLayanan = async (conn) => {
+// aktif(kode) menentukan is_active layanan yang baru dibuat (seed: semua aktif; data awal produksi:
+// hanya layanan yang sudah punya penanda tangan dari contoh resmi). Layanan yang sudah ada tidak diubah.
+const seedLayanan = async (conn, { aktif = () => 1 } = {}) => {
   let layananBaru = 0;
   let syaratBaru = 0;
   let templateBaru = 0;
 
   for (const layanan of LAYANAN) {
     const [hasil] = await conn.query(
-      'INSERT IGNORE INTO jenis_layanan (kode_layanan, nama_layanan, deskripsi, is_active, jenis_ttd) VALUES (?, ?, ?, 1, ?)',
-      [layanan.kode, layanan.nama, layanan.deskripsi, layanan.jenisTtd || 'menandatangani']
+      'INSERT IGNORE INTO jenis_layanan (kode_layanan, nama_layanan, deskripsi, is_active, jenis_ttd) VALUES (?, ?, ?, ?, ?)',
+      [layanan.kode, layanan.nama, layanan.deskripsi, aktif(layanan.kode) ? 1 : 0, layanan.jenisTtd || 'menandatangani']
     );
     layananBaru += hasil.affectedRows;
     const [[{ id }]] = await conn.query('SELECT id FROM jenis_layanan WHERE kode_layanan = ?', [layanan.kode]);
@@ -322,9 +324,14 @@ const main = async () => {
   }
 };
 
-main()
-  .catch((error) => {
-    console.error('Seed gagal:', error.message);
-    process.exitCode = 1;
-  })
-  .finally(() => db.end());
+// Dipakai ulang oleh database/dataAwal.js (data awal produksi tanpa akun uji).
+module.exports = { LAYANAN, PENUNJUKAN_TTD, pastikanMigrasi, seedLayanan };
+
+if (require.main === module) {
+  main()
+    .catch((error) => {
+      console.error('Seed gagal:', error.message);
+      process.exitCode = 1;
+    })
+    .finally(() => db.end());
+}

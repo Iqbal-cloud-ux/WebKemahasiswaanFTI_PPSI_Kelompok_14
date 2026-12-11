@@ -10,6 +10,8 @@ graphify-out/
 template-resmi/
 # Cadangan database dan uploads (memuat data pribadi)
 server/cadangan/
+# Data awal produksi: akun pejabat asli beserta hash kata sandi (npm run data-awal:ekspor)
+server/data-awal/
 server/uji-kinerja/hasil/
 # Log, pengaturan editor, dan file sampah sistem operasi (berlaku untuk seluruh repo)
 logs/

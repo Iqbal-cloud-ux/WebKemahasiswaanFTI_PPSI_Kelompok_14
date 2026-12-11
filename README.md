@@ -84,6 +84,11 @@ cd ../client && npm install
 Setiap ada file migrasi baru dari anggota lain, jalankan file itu saja (nomornya lebih besar dari yang terakhir
 Anda jalankan).
 
+Cara lebih cepat (langkah 3 dan 4 sekaligus): setelah database dibuat dan `server/.env` diisi (langkah berikutnya),
+jalankan `npm run migrasi` di folder `server/`. Database kosong diisi dari `schema.sql` lalu semua migrasi; database
+yang sudah ada hanya menjalankan migrasi yang belum tercatat di tabel `riwayat_migrasi`. `npm run migrasi -- cek`
+menampilkan migrasi yang belum dijalankan tanpa mengubah apa pun.
+
 ### 4. Isi `server/.env`
 
 Salin `server/.env.example` menjadi `server/.env`, lalu isi nilainya. Penjelasan tiap baris ada di dalam
@@ -127,7 +132,10 @@ Buka `http://localhost:5173` di browser.
 | --- | --- |
 | `npm run dev` | Menjalankan server dengan muat ulang otomatis |
 | `npm test` | Menjalankan tes unit (database tiruan, tidak menyentuh data Anda) |
+| `npm run migrasi` | Struktur database: `schema.sql` (bila database kosong) lalu migrasi yang belum dijalankan. `npm run migrasi -- cek` hanya menampilkan yang belum |
 | `npm run seed` | Data awal dan akun uji palsu |
+| `npm run data-awal:ekspor` | Di komputer pengembangan: menyalin akun pejabat dan Staf Akademik yang aktif, penanda tangan, dan penunjukannya ke `server/data-awal/pejabat.json` (diabaikan Git; memuat hash kata sandi, jangan dibagikan) |
+| `npm run data-awal` | Di server produksi: 8 jenis layanan beserta syarat dan template resmi (5 aktif, 3 nonaktif), lalu isi `pejabat.json` bila ada. Tanpa akun mahasiswa dan akun uji. Aman dijalankan ulang |
 | `npm run template:resmi` | Memperbarui template surat mengikuti contoh resmi FTI |
 | `npm run buat-dekan -- --nip <NIP> --nama "<nama>" --email <email>` | Membuat akun Dekan baru, atau mengatur ulang kata sandi Dekan yang lupa. Kata sandi sementara dicetak sekali di terminal |
 | `npm run cadangan` | Mencadangkan database dan folder `uploads/` |
