@@ -85,6 +85,21 @@ Server wajib memastikan akun yang bertindak memang pejabat yang sedang memegang 
 
 Catatan: A1 menggambarkan "Perlu Perbaikan" dari status Diverifikasi, sedangkan A2/A3 menempatkan pemeriksaan berkas langsung dari Diajukan. Alur di atas mengikuti A2/A3 [BELUM FINAL].
 
+Delegasi wewenang sementara [BERLAKU] (masukan UAT 11 Desember 2026, keputusan pengguna 11 Desember 2026; migrasi 016; server/src/services/delegasiService.js)
+
+Pejabat yang dinas luar atau cuti menunjuk bawahannya untuk sementara memproses antrean surat jabatannya, TANPA memberikan akun atau kata sandinya. Pengganti login dengan akunnya sendiri.
+- Urutan jabatan: Dekan > Wakil Dekan I = Wakil Dekan II > Kepala Kantor > Kepala Seksi Umum & Akademik > Staf Akademik. Pengganti harus berjabatan di bawah pemberi; tidak boleh ke jabatan setingkat (misalnya Wakil Dekan I ke Wakil Dekan II) atau di atasnya. Semua jabatan boleh langsung menunjuk Staf Akademik.
+- Alasan wajib. Masa berlaku mulai..selesai (paling lama 30 hari), bisa dicabut lebih awal. Satu jabatan boleh punya lebih dari satu delegasi aktif.
+- Pengganti yang juga berhalangan boleh meneruskan ke bawahannya (delegasi lanjutan). Masanya harus di dalam masa delegasi asal, dan ikut berhenti bila delegasi asal dicabut atau habis.
+- Dibuat oleh pejabat itu sendiri, Dekan, atau admin akun (server/src/config/aksesAkunPejabat.js) atas nama pejabat; admin tidak boleh menunjuk dirinya sendiri. Dicabut oleh pemberi, pembuat, pejabat jabatan itu, Dekan, atau admin.
+- Wewenang yang didelegasikan hanya memproses antrean surat: paraf, tanda tangan, Mengetahui, kembalikan, dan tolak (bila jabatan itu penandatangan). Pengaturan TTE, Manajemen Akun, dan Log Aktivitas tidak ikut.
+- Saat pengganti bertindak pada surat yang menunggu jabatan yang diwakili, server memakai aktor efektif (akun pengganti dengan jabatan yang diwakili), sehingga rantai paraf, perpindahan status, dan penerbitan sama persis dengan bila pejabatnya sendiri yang bertindak. Pejabat asli tetap bisa bertindak; yang lebih dulu tercatat.
+- Satu orang boleh memegang dua tahap pada surat yang sama (misalnya Kepala Kantor memaraf sebagai dirinya, lalu memaraf lagi sebagai Plh. Wakil Dekan I).
+- Surat terbit tetap mencetak nama dan NIP penanda tangan dari data Penanda Tangan, bukan nama pengganti.
+- Jejak: persetujuan mencatat pimpinan_id = akun pengganti, role_pimpinan = jabatan yang diwakili, delegasi_id = delegasi yang dipakai; riwayat_status mencatat akun pengganti; log_aktivitas menulis "<jabatan> <nama> sebagai Plh. <jabatan yang diwakili> ...". Pembuatan dan pencabutan delegasi dicatat (buat_delegasi, cabut_delegasi).
+- Akses: selama delegasi berlaku, pengganti boleh membuka surat yang menunggu jabatan yang diwakili; setelahnya ia tetap boleh membuka surat yang pernah ia proses.
+- Notifikasi (keputusan pengguna 12 Desember 2026): lewat lonceng di aplikasi (tabel notifikasi), tanpa email. Pengganti diberi tahu saat ditunjuk dan saat delegasinya dicabut; pengganti di delegasi lanjutan diberi tahu bahwa delegasinya ikut berhenti. Pejabat asli (pemberi di awal rantai) diberi tahu bila delegasi jabatannya dibuat orang lain (Dekan, admin, atau pengganti yang meneruskan), dan setiap kali pengganti menyetujui, mengembalikan, atau menolak surat (notifikasi menautkan pengajuannya).
+
 Catatan persetujuan
 Setiap tindakan pejabat dicatat satu baris di tabel persetujuan (pimpinan_id, role_pimpinan, status, catatan, created_at).
 Nilai persetujuan.status: approved (Setujui dan Paraf, Setujui, atau Mengetahui), rejected (Tolak), returned (Kembalikan dengan catatan; ditambahkan di migrasi 002). Paraf dan tanda tangan dibedakan dari peran pejabat dibanding penandatangan pada salinan penanda tangan di surat_resmi; "Mengetahui" dibedakan dari jenis_ttd. Tidak perlu nilai status baru.

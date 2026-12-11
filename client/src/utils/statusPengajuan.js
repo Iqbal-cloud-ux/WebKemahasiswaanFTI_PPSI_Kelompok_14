@@ -40,6 +40,9 @@ export const statusStaf = (status) => STATUS_STAF[status] || { label: status, ke
 export const NAMA_PEJABAT = { kasi: 'Kepala Seksi Umum & Akademik', kakor: 'Kepala Kantor', wadek1: 'Wakil Dekan I', wadek2: 'Wakil Dekan II', dekan: 'Dekan' }
 export const STATUS_TUNGGU = { kasi: 'pending_kasi', kakor: 'pending_kakor', wadek1: 'pending_wadek1', wadek2: 'pending_wadek2', dekan: 'pending_dekan' }
 
+// Nama pelaku satu baris persetujuan; tindakan pengganti (delegasi wewenang, migrasi 016) diberi "Plh.".
+export const namaPelaku = (p) => (p?.delegasi_id ? `${p.pimpinan_nama} (Plh. ${NAMA_PEJABAT[p.role_pimpinan] || p.role_pimpinan})` : p?.pimpinan_nama)
+
 // Tindakan pejabat pada satu surat: 'paraf', 'tanda_tangan', atau 'mengetahui'.
 export const TINDAKAN = {
   paraf: { label: 'Paraf', tombol: 'Setujui dan Paraf' },

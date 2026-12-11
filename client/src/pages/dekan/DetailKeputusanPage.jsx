@@ -5,7 +5,7 @@ import { PdfSematan } from '../../components/PdfSematan.jsx'
 import { PengaturPosisiQr } from '../../components/PengaturPosisiQr.jsx'
 import { PratinjauBerkas } from '../../components/PratinjauBerkas.jsx'
 import { bacaHasil, detailDekanRequest, kembalikanKeputusanDekanRequest, pdfDrafRequest, pratinjauQrDekanRequest, pratinjauSuratTerbitRequest, setujuiKeputusanDekanRequest, tolakKeputusanDekanRequest } from '../../services/api.js'
-import { formatTanggal, formatWaktu, statusStaf } from '../../utils/statusPengajuan.js'
+import { formatTanggal, formatWaktu, namaPelaku, statusStaf } from '../../utils/statusPengajuan.js'
 import { teksSemester } from '../../utils/semester.js'
 import { tandaiSalah } from '../../utils/validasiForm.js'
 
@@ -155,7 +155,7 @@ export function DetailKeputusanPage({ onKembali }) {
                 return (
                   <li className={selesai ? 'done' : sekarang ? 'current' : ''} key={tahap.role}>
                     <span>{selesai ? <Check size={11} /> : sekarang ? <Clock3 size={11} /> : null}</span>
-                    <div><strong>{tahap.label}</strong><p>{selesai ? `Disetujui${keputusan ? ` oleh ${keputusan.pimpinan_nama}` : ''}.` : sekarang ? 'Menunggu keputusan.' : 'Belum sampai tahap ini.'}</p>{keputusan && <small>{formatWaktu(keputusan.created_at)}</small>}</div>
+                    <div><strong>{tahap.label}</strong><p>{selesai ? `Disetujui${keputusan ? ` oleh ${namaPelaku(keputusan)}` : ''}.` : sekarang ? 'Menunggu keputusan.' : 'Belum sampai tahap ini.'}</p>{keputusan && <small>{formatWaktu(keputusan.created_at)}</small>}</div>
                   </li>
                 )
               })}
@@ -163,7 +163,7 @@ export function DetailKeputusanPage({ onKembali }) {
             {persetujuan.length > 0 && (
               <details className="pimpinan-riwayat-paraf">
                 <summary>Riwayat keputusan ({persetujuan.length})</summary>
-                <ul>{persetujuan.map((item) => <li key={item.id}><strong>{item.pimpinan_nama}</strong> · {KEPUTUSAN[item.status] || item.status} · {formatWaktu(item.created_at)}{item.catatan && <p>{item.catatan}</p>}</li>)}</ul>
+                <ul>{persetujuan.map((item) => <li key={item.id}><strong>{namaPelaku(item)}</strong> · {KEPUTUSAN[item.status] || item.status} · {formatWaktu(item.created_at)}{item.catatan && <p>{item.catatan}</p>}</li>)}</ul>
               </details>
             )}
           </section>

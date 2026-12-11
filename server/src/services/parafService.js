@@ -10,8 +10,9 @@ const { ubahStatus } = require('./statusService');
 const penerbitan = require('./penerbitanService');
 const { denganTransaksi } = require('../utils/transaksi');
 const { GalatAplikasi } = require('../utils/galat');
-const { STATUS_TUNGGU, NAMA_PERAN, rantaiDariSalinan, tindakanPeran } = require('../utils/rantaiPersetujuan');
+const { STATUS_TUNGGU, PERAN_DARI_STATUS, NAMA_PERAN, rantaiDariSalinan, tindakanPeran } = require('../utils/rantaiPersetujuan');
 const { FORMULIR_MAHASISWA } = require('../utils/templateSurat');
+const { delegasiAktif, aktorEfektif, labelPelaku } = require('./delegasiService');
 
 // Peran yang memakai portal pimpinan (Dekan punya halaman sendiri).
 const PERAN_PORTAL = ['kasi', 'kakor', 'wadek1', 'wadek2'];
@@ -19,7 +20,14 @@ const { teksCatatan, catatPersetujuan } = penerbitan;
 
 // Antrean surat yang sedang dipegang peran ini (untuk diparaf atau ditandatangani), yang paling lama
 // menunggu lebih dulu. tindakan = 'paraf', 'tanda_tangan', atau 'mengetahui' menurut rantai surat.
-const antrean = async (role) => {
+// Ditambah surat jabatan yang sedang didelegasikan kepada akun ini (migrasi 016); baris itu memuat
+// sebagai = { peran, label, delegasi_id }. aktor = { id, role } (string peran untuk pemanggil lama).
+const antrean = async (aktor) => {
+  const { id: userId = null, role } = typeof aktor === 'string' ? { role: aktor } : aktor;
+  const delegasi = userId ? await delegasiAktif(userId) : [];
+  const peranDiwakili = delegasi.filter((d) => d.peran !== role);
+  const daftarStatus = [STATUS_TUNGGU[role], ...peranDiwakili.map((d) => STATUS_TUNGGU[d.peran])].filter(Boolean);
+  if (daftarStatus.length === 0) return [];
   const [rows] = await db.query(
     `SELECT p.id, p.no_referensi, p.status, p.created_at, p.updated_at, j.nama_layanan,
        u.nama AS mahasiswa_nama, u.identifier AS mahasiswa_nim, s.updated_at AS draf_updated_at, s.penanda_tangan
@@ -27,12 +35,14 @@ const antrean = async (role) => {
      JOIN jenis_layanan j ON j.id = p.jenis_layanan_id
      JOIN users u ON u.id = p.mahasiswa_id
      LEFT JOIN surat_resmi s ON s.pengajuan_id = p.id
-     WHERE p.status = ?
+     WHERE p.status IN (?)
      ORDER BY p.updated_at, p.id`,
-    [STATUS_TUNGGU[role]]
+    [daftarStatus]
   );
   return rows.map((row) => {
     const salinan = typeof row.penanda_tangan === 'string' ? JSON.parse(row.penanda_tangan) : row.penanda_tangan;
+    const peranBaris = PERAN_DARI_STATUS[row.status] || role;
+    const wakil = peranBaris !== role ? peranDiwakili.find((d) => d.peran === peranBaris) : null;
     return {
       pengajuan_id: row.id,
       no_referensi: row.no_referensi,
@@ -41,14 +51,16 @@ const antrean = async (role) => {
       mahasiswa: { nama: row.mahasiswa_nama, nim: row.mahasiswa_nim },
       created_at: row.created_at,
       masuk_tahap_at: row.updated_at,
-      tindakan: tindakanPeran(rantaiDariSalinan(row.penanda_tangan), role, salinan?.jenis_ttd),
+      tindakan: tindakanPeran(rantaiDariSalinan(row.penanda_tangan), peranBaris, salinan?.jenis_ttd),
+      sebagai: wakil ? { peran: wakil.peran, label: NAMA_PERAN[wakil.peran], delegasi_id: wakil.id } : null,
     };
   });
 };
 
 const daftarPersetujuan = async (pengajuanId, executor = db) => {
   const [rows] = await executor.query(
-    `SELECT ps.id, ps.role_pimpinan, ps.status, ps.catatan, ps.created_at, u.nama AS pimpinan_nama
+    `SELECT ps.id, ps.role_pimpinan, ps.delegasi_id, ps.status, ps.catatan, ps.created_at, u.nama AS pimpinan_nama,
+       u.role AS pimpinan_role
      FROM persetujuan ps JOIN users u ON u.id = ps.pimpinan_id
      WHERE ps.pengajuan_id = ? ORDER BY ps.created_at, ps.id`,
     [pengajuanId]
@@ -57,17 +69,20 @@ const daftarPersetujuan = async (pengajuanId, executor = db) => {
 };
 
 // Detail untuk halaman Detail Pemeriksaan Surat: ringkasan pengajuan, berkas, riwayat paraf, dan isi draf.
-const detail = async (pengajuanId) => {
+// aktor (opsional): bila surat menunggu jabatan yang didelegasikan kepada aktor, sebagai = { peran, label, delegasi_id }.
+const detail = async (pengajuanId, aktor = null) => {
   const pengajuan = await Pengajuan.cariDetail(pengajuanId);
   if (!pengajuan) throw new GalatAplikasi('Pengajuan tidak ditemukan', 404);
   const [[surat]] = await db.query('SELECT status_draf, isi_draf, file_draf_path, updated_at FROM surat_resmi WHERE pengajuan_id = ?', [pengajuanId]);
   if (!surat?.isi_draf) throw new GalatAplikasi('Pengajuan ini belum memiliki draf surat', 404);
   const { rantai, salinan } = await penerbitan.rantaiSurat(db, pengajuanId);
   const [berkas, persetujuan] = await Promise.all([Pengajuan.daftarBerkas(pengajuanId), daftarPersetujuan(pengajuanId)]);
+  const efektif = aktor ? await aktorEfektif(db, pengajuanId, aktor) : null;
   return {
     pengajuan,
     berkas,
     persetujuan,
+    sebagai: efektif?.delegasiId ? { peran: efektif.role, label: NAMA_PERAN[efektif.role], delegasi_id: efektif.delegasiId } : null,
     draf: { status_draf: surat.status_draf, ada_pdf: Boolean(surat.file_draf_path), updated_at: surat.updated_at },
     // rantai: peran berurutan; elemen terakhir penandatangan. jenis_ttd: 'menandatangani' atau 'mengetahui'.
     // formulir: surat berupa pindaian unggahan mahasiswa; posisi QR wajib diatur penandatangan.
@@ -78,8 +93,10 @@ const detail = async (pengajuanId) => {
   };
 };
 
+// Pengganti (aktor.delegasiId dari aktorEfektif) boleh memakai portal ini untuk jabatan apa pun yang diwakilinya,
+// termasuk Plh. Dekan dan Staf Akademik sebagai Plh.
 const pastikanPeranPortal = (aktor) => {
-  if (!PERAN_PORTAL.includes(aktor?.role)) throw new GalatAplikasi('Peran ini tidak memproses surat di portal pimpinan', 403);
+  if (!PERAN_PORTAL.includes(aktor?.role) && !aktor?.delegasiId) throw new GalatAplikasi('Peran ini tidak memproses surat di portal pimpinan', 403);
 };
 
 // Setujui: bila peran ini penandatangan surat, surat terbit; bila pemaraf, draf diteruskan ke pejabat berikutnya.
@@ -103,7 +120,7 @@ const setujui = async ({ pengajuanId, aktor, catatan, ipAddress, posisiQr = null
       pengajuanId, statusBaru: STATUS_TUNGGU[rantaiTerkunci[posisi + 1]], aktor, ipAddress, rantai: rantaiTerkunci,
     });
     await catatPersetujuan(conn, { pengajuanId, aktor, status: 'approved', catatan: teks });
-    await LogAktivitas.create({ userId: aktor.id, action: 'paraf', description: `${NAMA_PERAN[aktor.role]} memaraf draf pengajuan ${hasil.no_referensi}`, ipAddress }, conn);
+    await LogAktivitas.create({ userId: aktor.id, action: 'paraf', description: `${labelPelaku(aktor)} memaraf draf pengajuan ${hasil.no_referensi}`, ipAddress }, conn);
     return { pengajuan_id: hasil.id, no_referensi: hasil.no_referensi, status: hasil.status, tindakan: 'paraf' };
   });
 };
@@ -129,7 +146,7 @@ const tolak = async (data) => {
 // Riwayat Pengesahan: keputusan yang pernah diambil pimpinan ini, beserta statistiknya.
 const riwayat = async (pimpinanId) => {
   const [rows] = await db.query(
-    `SELECT ps.id, ps.pengajuan_id, ps.status AS keputusan, ps.catatan, ps.created_at,
+    `SELECT ps.id, ps.pengajuan_id, ps.status AS keputusan, ps.catatan, ps.created_at, ps.role_pimpinan, ps.delegasi_id,
        p.no_referensi, p.status AS status_pengajuan, j.nama_layanan, u.nama AS mahasiswa_nama, u.identifier AS mahasiswa_nim
      FROM persetujuan ps
      JOIN pengajuan p ON p.id = ps.pengajuan_id
@@ -148,6 +165,7 @@ const riwayat = async (pimpinanId) => {
     created_at: row.created_at,
     status_pengajuan: row.status_pengajuan,
     nama_layanan: row.nama_layanan,
+    sebagai: row.delegasi_id ? { peran: row.role_pimpinan, label: NAMA_PERAN[row.role_pimpinan] } : null,
     mahasiswa: { nama: row.mahasiswa_nama, nim: row.mahasiswa_nim },
   }));
   return {

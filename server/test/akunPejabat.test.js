@@ -26,6 +26,8 @@ const bcrypt = require('bcryptjs');
 const {
   daftarAkunPejabat, tambahAkunPejabat, ubahAkunPejabat, aturStatusAkunPejabat, resetSandiAkunPejabat, hapusAkunPejabat,
 } = require('../src/services/akunPejabatService');
+const { bolehKelolaAkunPejabat, PERAN_PENGELOLA_AKUN_PEJABAT } = require('../src/config/aksesAkunPejabat');
+const { pengelola } = require('../src/routes/akunPejabatRoutes');
 
 const DEKAN = { id: 1, role: 'dekan' };
 const KAKOR = { id: 9, identifier: '990000000000000002', nama: 'Kepala Kantor Uji', email: 'kakor@contoh.test', role: 'kakor', no_hp: null, is_active: 1, wajib_ganti_sandi: 0 };
@@ -206,4 +208,95 @@ test('daftar menaruh akun aktif di atas dan menandai akun yang boleh dihapus', a
   const hasil = await daftarAkunPejabat(DEKAN);
   assert.match(kueri[0].sql, /ORDER BY is_active DESC/);
   assert.deepEqual(hasil.akun.map((a) => a.bisa_dihapus), [true, false, false]);
+});
+
+// ---- Admin pengelola akun (masukan UAT 11 Desember 2026; config/aksesAkunPejabat.js) ----
+const KASI = { id: 5, role: 'kasi' };
+
+test('konfigurasi: Dekan selalu boleh, admin (kasi) boleh, peran lain tidak', () => {
+  assert.deepEqual(PERAN_PENGELOLA_AKUN_PEJABAT, ['dekan', 'kasi']);
+  for (const peran of ['dekan', 'kasi']) assert.equal(bolehKelolaAkunPejabat(peran), true, peran);
+  for (const peran of ['mahasiswa', 'staf', 'kakor', 'wadek1', 'wadek2', undefined]) assert.equal(bolehKelolaAkunPejabat(peran), false, peran);
+});
+
+test('middleware rute /api/akun-pejabat: peran yang diizinkan diteruskan, peran lain 403', () => {
+  const cekPeran = pengelola[1];
+  const jalankan = (role) => {
+    const res = { kode: 200 };
+    res.status = (kode) => { res.kode = kode; return res; };
+    res.json = () => res;
+    let lanjut = false;
+    cekPeran({ user: { id: 1, role } }, res, () => { lanjut = true; });
+    return { lanjut, kode: res.kode };
+  };
+  for (const role of ['dekan', 'kasi']) assert.equal(jalankan(role).lanjut, true, role);
+  for (const role of ['mahasiswa', 'staf', 'kakor', 'wadek1', 'wadek2']) {
+    const hasil = jalankan(role);
+    assert.equal(hasil.lanjut, false, role);
+    assert.equal(hasil.kode, 403, role);
+  }
+});
+
+test('admin melihat daftar tanpa hak Ubah dan Hapus; akun sendiri dan akun Dekan tidak dikelola', async () => {
+  mulai(async () => [[
+    { ...KAKOR, punya_jejak: 0 }, { id: 5, role: 'kasi', nama: 'Kasi Uji', is_active: 1, punya_jejak: 1 },
+    { id: 1, role: 'dekan', nama: 'Dekan', is_active: 1, punya_jejak: 1 },
+  ]]);
+  const hasil = await daftarAkunPejabat(KASI);
+  assert.deepEqual(hasil.hak, { ubah: false, hapus: false });
+  const per = Object.fromEntries(hasil.akun.map((a) => [a.id, a]));
+  assert.equal(per[9].dikelola, true);
+  assert.equal(per[9].bisa_dihapus, false); // tanpa jejak, tetapi Hapus khusus Dekan
+  assert.equal(per[5].dikelola, false);
+  assert.equal(per[5].diri_sendiri, true);
+  assert.equal(per[1].dikelola, false);
+
+  const dekan = await daftarAkunPejabat(DEKAN);
+  assert.deepEqual(dekan.hak, { ubah: true, hapus: true });
+});
+
+test('admin boleh tambah, nonaktifkan, aktifkan, dan reset sandi; semuanya tercatat atas nama admin', async () => {
+  mulai(async (sql) => {
+    if (sql.startsWith('INSERT INTO users')) return [{ insertId: 31 }];
+    if (sql.includes('FROM users WHERE id = ?')) return [[{ ...KAKOR }]];
+    if (sql.includes('COUNT(*) AS jumlah')) return [[{ jumlah: 1 }]];
+    return [[]];
+  });
+  const tambah = await tambahAkunPejabat({ data: { ...ISIAN, role: 'kakor' }, aktor: KASI });
+  await aturStatusAkunPejabat({ id: 9, aktif: false, aktor: KASI });
+  const reset = await resetSandiAkunPejabat({ id: 9, aktor: KASI });
+  mulai(async (sql) => {
+    if (sql.includes('FROM users WHERE id = ?')) return [[{ ...KAKOR, is_active: 0 }]];
+    if (sql.includes('COUNT(*) AS jumlah')) return [[{ jumlah: 1 }]];
+    return [{ affectedRows: 1 }];
+  });
+  await aturStatusAkunPejabat({ id: 9, aktif: true, aktor: KASI });
+  assert.equal(log[0].action, 'aktifkan_akun_pejabat');
+  assert.equal(log[0].userId, KASI.id);
+  assert.match(log[0].description, /Kepala Kantor Uji \(ID akun 9\)/);
+  assert.ok(tambah.kata_sandi_sementara && reset.kata_sandi_sementara);
+});
+
+test('admin tidak boleh Ubah data atau Hapus akun (khusus Dekan)', async () => {
+  mulai(async (sql) => (sql.includes('FOR UPDATE') ? [[{ ...KAKOR }]] : [[]]));
+  await assert.rejects(ubahAkunPejabat({ id: 9, data: ISIAN, aktor: KASI }), { status: 403, message: /Hanya Dekan/ });
+  await assert.rejects(hapusAkunPejabat({ id: 9, aktor: KASI }), { status: 403, message: /Hanya Dekan/ });
+  assert.equal(kueri.length, 0);
+});
+
+test('admin tidak bisa menyentuh akun Dekan dan tidak bisa membuat akun Dekan', async () => {
+  mulai(async (sql) => (sql.includes('FOR UPDATE') ? [[{ ...KAKOR, id: 1, role: 'dekan' }]] : [{ affectedRows: 1 }]));
+  await assert.rejects(aturStatusAkunPejabat({ id: 1, aktif: false, aktor: KASI }), { status: 403, message: /Hanya Dekan yang dapat mengelola akun Dekan/ });
+  await assert.rejects(resetSandiAkunPejabat({ id: 1, aktor: KASI }), { status: 403, message: /Hanya Dekan/ });
+  assert.ok(!kueri.some((k) => k.sql.startsWith('UPDATE') || k.sql.startsWith('DELETE')));
+  await assert.rejects(tambahAkunPejabat({ data: { ...ISIAN, role: 'dekan' }, aktor: KASI }), { status: 400 });
+  assert.equal(log.length, 0);
+});
+
+test('admin tidak bisa menonaktifkan atau mereset akunnya sendiri', async () => {
+  mulai(async (sql) => (sql.includes('FOR UPDATE') ? [[{ ...KAKOR, id: 5, role: 'kasi' }]] : [{ affectedRows: 1 }]));
+  await assert.rejects(aturStatusAkunPejabat({ id: 5, aktif: false, aktor: KASI }), { status: 403, message: /akun Anda sendiri/ });
+  await assert.rejects(resetSandiAkunPejabat({ id: 5, aktor: KASI }), { status: 403, message: /akun Anda sendiri/ });
+  assert.ok(!kueri.some((k) => k.sql.startsWith('UPDATE') || k.sql.startsWith('DELETE')));
+  assert.equal(log.length, 0);
 });

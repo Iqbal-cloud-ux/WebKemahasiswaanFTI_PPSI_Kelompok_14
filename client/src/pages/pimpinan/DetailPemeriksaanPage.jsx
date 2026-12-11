@@ -5,7 +5,7 @@ import { PdfSematan } from '../../components/PdfSematan.jsx'
 import { PengaturPosisiQr } from '../../components/PengaturPosisiQr.jsx'
 import { PratinjauBerkas } from '../../components/PratinjauBerkas.jsx'
 import { bacaHasil, detailParafRequest, kembalikanParafRequest, pdfDrafRequest, pratinjauQrParafRequest, setujuiParafRequest, tolakParafRequest } from '../../services/api.js'
-import { NAMA_PEJABAT, STATUS_TUNGGU, TINDAKAN, formatTanggal, formatWaktu, statusStaf } from '../../utils/statusPengajuan.js'
+import { NAMA_PEJABAT, STATUS_TUNGGU, TINDAKAN, formatTanggal, formatWaktu, namaPelaku, statusStaf } from '../../utils/statusPengajuan.js'
 import { teksSemester } from '../../utils/semester.js'
 import { tandaiSalah } from '../../utils/validasiForm.js'
 
@@ -23,8 +23,9 @@ const tindakanPeran = (rantai, peran, jenisTtd) => {
 // Detail Pemeriksaan Surat (#89): PDF draf langsung di kiri; di kanan kotak tindakan, ringkasan pengajuan, dan
 // rantai persetujuan surat. Pemaraf: Setujui dan Paraf atau Kembalikan. Penandatangan: Setujui (atau Mengetahui)
 // sehingga surat terbit, Kembalikan, atau Tolak (docs/alur-status.md). Tata letaknya sama dengan Tinjau Surat Dekan.
-// peranDb = users.role yang login (kasi, kakor, wadek1, atau wadek2).
-export function DetailPemeriksaanPage({ peranLabel, peranDb, onKembali }) {
+// peranDb = users.role yang login (kasi, kakor, wadek1, wadek2, atau staf). Bila surat menunggu jabatan yang sedang
+// didelegasikan kepada akun ini, server mengirim sebagai = { peran, label } dan halaman bertindak sebagai Plh. jabatan itu.
+export function DetailPemeriksaanPage({ peranLabel: labelAkun, peranDb: peranAkun, onKembali }) {
   const { id } = useParams()
   const [detail, setDetail] = useState({ status: 'memuat', data: null, pesan: '' })
   const [catatan, setCatatan] = useState('')
@@ -63,7 +64,9 @@ export function DetailPemeriksaanPage({ peranLabel, peranDb, onKembali }) {
       : <div className="staff-notice error" role="alert"><AlertCircle size={16} /><span>{detail.pesan}</span></div>}</>
   }
 
-  const { pengajuan, berkas, persetujuan, persetujuan_surat: suratInfo } = detail.data
+  const { pengajuan, berkas, persetujuan, persetujuan_surat: suratInfo, sebagai } = detail.data
+  const peranDb = sebagai?.peran || peranAkun
+  const peranLabel = sebagai ? `Plh. ${sebagai.label}` : labelAkun
   const rantai = suratInfo?.rantai?.length ? suratInfo.rantai : RANTAI_LAMA
   const jenisTtd = suratInfo?.jenis_ttd || 'menandatangani'
   const tindakanSaya = tindakanPeran(rantai, peranDb, jenisTtd)
@@ -177,7 +180,7 @@ export function DetailPemeriksaanPage({ peranLabel, peranDb, onKembali }) {
                     <span>{selesai ? <Check size={11} /> : sekarang ? <Clock3 size={11} /> : null}</span>
                     <div>
                       <strong>{NAMA_PEJABAT[peran]} · {tindakan}</strong>
-                      <p>{selesai ? `Selesai${jejak ? ` oleh ${jejak.pimpinan_nama}` : ''}.` : sekarang ? 'Sedang memeriksa.' : 'Belum sampai tahap ini.'}</p>
+                      <p>{selesai ? `Selesai${jejak ? ` oleh ${namaPelaku(jejak)}` : ''}.` : sekarang ? 'Sedang memeriksa.' : 'Belum sampai tahap ini.'}</p>
                       {jejak && <small>{formatWaktu(jejak.created_at)}</small>}
                     </div>
                   </li>
@@ -187,7 +190,7 @@ export function DetailPemeriksaanPage({ peranLabel, peranDb, onKembali }) {
             {persetujuan.length > 0 && (
               <details className="pimpinan-riwayat-paraf">
                 <summary>Riwayat keputusan ({persetujuan.length})</summary>
-                <ul>{persetujuan.map((p) => <li key={p.id}><strong>{p.pimpinan_nama}</strong> · {KEPUTUSAN[p.status]} · {formatWaktu(p.created_at)}{p.catatan && <p>{p.catatan}</p>}</li>)}</ul>
+                <ul>{persetujuan.map((p) => <li key={p.id}><strong>{namaPelaku(p)}</strong> · {KEPUTUSAN[p.status]} · {formatWaktu(p.created_at)}{p.catatan && <p>{p.catatan}</p>}</li>)}</ul>
               </details>
             )}
           </section>

@@ -1,4 +1,5 @@
-// Manajemen akun Staf Akademik dan pejabat, khusus Dekan (services/akunPejabatService.js).
+// Manajemen akun Staf Akademik dan pejabat oleh Dekan dan admin (config/aksesAkunPejabat.js;
+// services/akunPejabatService.js). Rute: /api/akun-pejabat (routes/akunPejabatRoutes.js).
 const layanan = require('../services/akunPejabatService');
 const { sendSuccess, sendError } = require('../utils/responseHandler');
 const { tanganiGalat } = require('../utils/galat');
@@ -9,7 +10,7 @@ const idDariParam = (req) => {
 };
 const aktorDari = (req) => ({ id: req.user.id, role: req.user.role });
 
-// GET /api/dekan/akun
+// GET /api/akun-pejabat
 const daftar = async (req, res) => {
   try {
     return sendSuccess(res, 'Daftar akun pejabat dan staf', await layanan.daftarAkunPejabat(aktorDari(req)));
@@ -18,7 +19,7 @@ const daftar = async (req, res) => {
   }
 };
 
-// POST /api/dekan/akun  { role, identifier, nama, email, no_hp }
+// POST /api/akun-pejabat  { role, identifier, nama, email, no_hp }
 const tambah = async (req, res) => {
   try {
     const hasil = await layanan.tambahAkunPejabat({ data: req.body, aktor: aktorDari(req), ipAddress: req.ip });
@@ -29,7 +30,7 @@ const tambah = async (req, res) => {
   }
 };
 
-// PUT /api/dekan/akun/:id  { identifier, nama, email, no_hp }
+// PUT /api/akun-pejabat/:id  { identifier, nama, email, no_hp }
 const ubah = async (req, res) => {
   try {
     const id = idDariParam(req);
@@ -41,7 +42,7 @@ const ubah = async (req, res) => {
   }
 };
 
-// PATCH /api/dekan/akun/:id/status  { is_active }
+// PATCH /api/akun-pejabat/:id/status  { is_active }
 const status = async (req, res) => {
   try {
     const id = idDariParam(req);
@@ -55,7 +56,7 @@ const status = async (req, res) => {
   }
 };
 
-// POST /api/dekan/akun/:id/reset-sandi
+// POST /api/akun-pejabat/:id/reset-sandi
 const resetSandi = async (req, res) => {
   try {
     const id = idDariParam(req);
@@ -68,7 +69,7 @@ const resetSandi = async (req, res) => {
   }
 };
 
-// DELETE /api/dekan/akun/:id  (hanya akun staf/pejabat tanpa jejak)
+// DELETE /api/akun-pejabat/:id  (hanya akun staf/pejabat tanpa jejak)
 const hapus = async (req, res) => {
   try {
     const id = idDariParam(req);

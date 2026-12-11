@@ -80,6 +80,8 @@ const suratRoutes = require('./routes/suratRoutes');
 const verifikasiRoutes = require('./routes/verifikasiRoutes');
 const rekapRoutes = require('./routes/rekapRoutes');
 const akunRoutes = require('./routes/akunRoutes');
+const akunPejabatRoutes = require('./routes/akunPejabatRoutes');
+const delegasiRoutes = require('./routes/delegasiRoutes');
 const logRoutes = require('./routes/logRoutes');
 const kesehatanRoutes = require('./routes/kesehatanRoutes');
 
@@ -97,6 +99,8 @@ app.use('/api/surat', suratRoutes);
 app.use('/api/verifikasi', verifikasiRoutes);
 app.use('/api/rekap', rekapRoutes);
 app.use('/api/akun', akunRoutes);
+app.use('/api/akun-pejabat', akunPejabatRoutes);
+app.use('/api/delegasi', delegasiRoutes);
 app.use('/api/log', logRoutes);
 app.use('/api/kesehatan', kesehatanRoutes);
 

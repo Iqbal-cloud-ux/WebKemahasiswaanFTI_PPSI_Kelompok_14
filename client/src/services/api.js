@@ -169,6 +169,13 @@ export const antreanParafRequest = () => fetch('/api/paraf/antrean', { headers: 
 
 export const riwayatParafRequest = () => fetch('/api/paraf/riwayat', { headers: authHeader() })
 
+// Delegasi wewenang sementara (migrasi 016). Daftar: { delegasi, tingkat, masa_maks_hari, hak }.
+// Buat: { peran?, pemberi_id?, induk_id?, penerima_id, alasan, mulai, selesai } (waktu "YYYY-MM-DDTHH:MM").
+export const daftarDelegasiRequest = () => fetch('/api/delegasi', { headers: authHeader() })
+export const penggunaDelegasiRequest = () => fetch('/api/delegasi/pengguna', { headers: authHeader() })
+export const buatDelegasiRequest = (data) => kirimJson('/api/delegasi', 'POST', data)
+export const cabutDelegasiRequest = (id) => fetch(`/api/delegasi/${encodeURIComponent(id)}/cabut`, { method: 'POST', headers: authHeader() })
+
 export const detailParafRequest = (pengajuanId) => fetch(`/api/paraf/${encodeURIComponent(pengajuanId)}`, { headers: authHeader() })
 
 // posisiQr (opsional, hanya untuk penandatangan) = { halaman, x, y, ukuran } dari editor posisi QR.
@@ -261,15 +268,16 @@ export const aktifkanAkunRequest = (id) => fetch(`/api/akun/${encodeURIComponent
 // Hasil: { akun, kata_sandi_sementara }. Kata sandi sementara hanya ada di respons ini.
 export const resetSandiAkunRequest = (id) => fetch(`/api/akun/${encodeURIComponent(id)}/reset-sandi`, { method: 'POST', headers: authHeader() })
 
-// Dekan: akun Staf Akademik dan pejabat (kasi, kakor, wadek1, wadek2). Hasil daftar: { akun, peringatan }.
-// Tambah dan reset sandi mengembalikan kata_sandi_sementara satu kali; peran tidak bisa diubah.
-export const daftarAkunPejabatRequest = () => fetch('/api/dekan/akun', { headers: authHeader() })
-export const tambahAkunPejabatRequest = (data) => kirimJson('/api/dekan/akun', 'POST', data)
-export const ubahAkunPejabatRequest = (id, data) => kirimJson(`/api/dekan/akun/${encodeURIComponent(id)}`, 'PUT', data)
-export const statusAkunPejabatRequest = (id, aktif) => kirimJson(`/api/dekan/akun/${encodeURIComponent(id)}/status`, 'PATCH', { is_active: aktif })
+// Dekan dan admin (server/src/config/aksesAkunPejabat.js): akun Staf Akademik dan pejabat (kasi, kakor, wadek1,
+// wadek2). Hasil daftar: { akun, peringatan, hak: { ubah, hapus } }. Tambah dan reset sandi
+// mengembalikan kata_sandi_sementara satu kali; peran tidak bisa diubah. Ubah dan Hapus khusus Dekan.
+export const daftarAkunPejabatRequest = () => fetch('/api/akun-pejabat', { headers: authHeader() })
+export const tambahAkunPejabatRequest = (data) => kirimJson('/api/akun-pejabat', 'POST', data)
+export const ubahAkunPejabatRequest = (id, data) => kirimJson(`/api/akun-pejabat/${encodeURIComponent(id)}`, 'PUT', data)
+export const statusAkunPejabatRequest = (id, aktif) => kirimJson(`/api/akun-pejabat/${encodeURIComponent(id)}/status`, 'PATCH', { is_active: aktif })
 // Hapus permanen hanya untuk akun tanpa jejak (server menolak bila ada paraf, riwayat status, atau log).
-export const hapusAkunPejabatRequest = (id) => fetch(`/api/dekan/akun/${encodeURIComponent(id)}`, { method: 'DELETE', headers: authHeader() })
-export const resetSandiAkunPejabatRequest = (id) => fetch(`/api/dekan/akun/${encodeURIComponent(id)}/reset-sandi`, { method: 'POST', headers: authHeader() })
+export const hapusAkunPejabatRequest = (id) => fetch(`/api/akun-pejabat/${encodeURIComponent(id)}`, { method: 'DELETE', headers: authHeader() })
+export const resetSandiAkunPejabatRequest = (id) => fetch(`/api/akun-pejabat/${encodeURIComponent(id)}/reset-sandi`, { method: 'POST', headers: authHeader() })
 
 export const unduhTemplateAkunRequest = () => fetch('/api/akun/template-impor', { headers: authHeader() })
 

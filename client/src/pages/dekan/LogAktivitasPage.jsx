@@ -26,6 +26,8 @@ const LABEL_AKSI = {
   aktifkan_akun_pejabat: 'Aktifkan akun pejabat/staf',
   nonaktifkan_akun_pejabat: 'Nonaktifkan akun pejabat/staf',
   hapus_akun_pejabat: 'Hapus akun pejabat/staf',
+  buat_delegasi: 'Buat delegasi wewenang',
+  cabut_delegasi: 'Cabut delegasi wewenang',
   ubah_identitas_akun: 'Ubah nama dan NIP akun',
   buat_akun_dekan: 'Buat akun Dekan (skrip server)',
   pulihkan_akun_dekan: 'Atur ulang akun Dekan (skrip server)',

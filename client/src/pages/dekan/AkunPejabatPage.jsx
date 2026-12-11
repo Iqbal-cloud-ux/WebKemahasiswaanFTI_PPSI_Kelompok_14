@@ -20,11 +20,13 @@ const PERAN = {
 }
 const labelPeran = (role) => PERAN[role] || (role === 'dekan' ? 'Dekan' : role)
 const ISIAN_KOSONG = { role: '', identifier: '', nama: '', email: '', no_hp: '' }
-const AWAL = { akun: [], peringatan: [] }
+const AWAL = { akun: [], peringatan: [], hak: { ubah: false, hapus: false } }
 
-// Manajemen akun Staf Akademik dan pejabat, khusus Dekan (keputusan pengguna, 8 Desember 2026).
-// Hak akses tetap diperiksa server (GET/POST/PUT/PATCH /api/dekan/akun); peran akun tidak bisa diubah,
-// akun Dekan dikelola lewat Profil atau skrip server, dan akun mahasiswa oleh Staf Akademik.
+// Manajemen akun Staf Akademik dan pejabat oleh Dekan (keputusan pengguna, 8 Desember 2026) dan admin
+// (masukan UAT 11 Desember 2026; peran admin diatur di server/src/config/aksesAkunPejabat.js). Dipakai portal Dekan
+// dan portal pimpinan. Hak akses tetap diperiksa server (/api/akun-pejabat); tombol mengikuti `hak` dari server:
+// Ubah dan Hapus khusus Dekan. Peran akun tidak bisa diubah, akun Dekan dan akun sendiri tidak dikelola di sini,
+// dan akun mahasiswa oleh Staf Akademik.
 export function AkunPejabatPage() {
   const [hasil, muatUlang] = useDataServer(daftarAkunPejabatRequest, AWAL)
   const { konfirmasi, dialog } = useKonfirmasi()
@@ -34,9 +36,10 @@ export function AkunPejabatPage() {
   const [galatEditor, setGalatEditor] = useState('')
   const [menyimpan, setMenyimpan] = useState(false)
   const [pesan, setPesan] = useState(null) // { jenis: 'success' | 'error', teks }
-  const [sandiSementara, setSandiSementara] = useState(null) // { nama, sandi, baru }; hanya di memori halaman
+  const [sandiSementara, setSandiSementara] = useState(null) // { nama, sandi, judul }; hanya di memori halaman
 
   const { akun, peringatan } = hasil.data
+  const hak = hasil.data.hak || AWAL.hak
   const tampil = useMemo(() => {
     const kata = cari.trim().toLowerCase()
     return akun.filter((item) => (!peran || item.role === peran)
@@ -63,7 +66,7 @@ export function AkunPejabatPage() {
         setSandiSementara(null)
       } else {
         const respons = await bacaHasil(await tambahAkunPejabatRequest({ ...data, role: editor.role }))
-        setSandiSementara({ nama: respons.akun.nama, sandi: respons.kata_sandi_sementara, baru: true })
+        setSandiSementara({ nama: respons.akun.nama, sandi: respons.kata_sandi_sementara, judul: 'Akun dibuat. ' })
         setPesan(respons.peringatan ? { jenis: 'error', teks: respons.peringatan } : null)
       }
       setEditor(null)
@@ -156,7 +159,7 @@ export function AkunPejabatPage() {
       <div className="staff-breadcrumb">Layanan Kemahasiswaan FTI <span>/</span> Manajemen Akun</div>
       <div className="staff-dashboard-heading">
         <h1>Manajemen Akun</h1>
-        <p>Kelola akun Staf Akademik, Kepala Seksi Umum & Akademik, Kepala Kantor, dan Wakil Dekan I. Peran akun tidak dapat diubah; akun mahasiswa dikelola Staf Akademik.</p>
+        <p>Kelola akun Staf Akademik, Kepala Seksi Umum & Akademik, Kepala Kantor, Wakil Dekan I, dan Wakil Dekan II. Peran akun tidak dapat diubah; akun Dekan hanya dikelola Dekan, dan akun mahasiswa dikelola Staf Akademik.</p>
       </div>
 
       {peringatan.map((item) => (
@@ -173,7 +176,7 @@ export function AkunPejabatPage() {
         <section className="staff-panel staff-akun-form-panel staff-akun-sandi" aria-label="Kata sandi sementara" role="status">
           <div className="staff-panel-heading">
             <div>
-              <h2><KeyRound size={15} /> {sandiSementara.baru ? 'Akun dibuat. ' : ''}Kata sandi sementara untuk {sandiSementara.nama}</h2>
+              <h2><KeyRound size={15} /> {sandiSementara.judul || ''}Kata sandi sementara untuk {sandiSementara.nama}</h2>
               <p>Sampaikan langsung kepada pemilik akun (tatap muka atau pesan pribadi). Kata sandi ini tidak akan ditampilkan lagi dan wajib diganti saat ia masuk.</p>
             </div>
             <button type="button" className="staff-akun-tutup" onClick={() => setSandiSementara(null)} aria-label="Tutup kata sandi sementara"><X size={15} /></button>
@@ -221,14 +224,18 @@ export function AkunPejabatPage() {
                   <td>
                     {item.dikelola ? (
                       <span className="staff-akun-tombol">
-                        <button type="button" className="staff-aksi" onClick={() => bukaUbah(item)} disabled={menyimpan}><Pencil size={13} /> Ubah</button>
+                        {hak.ubah && <button type="button" className="staff-aksi" onClick={() => bukaUbah(item)} disabled={menyimpan}><Pencil size={13} /> Ubah</button>}
                         <button type="button" className="staff-aksi" onClick={() => resetSandi(item)} disabled={menyimpan}><KeyRound size={13} /> Reset Sandi</button>
                         {item.is_active
                           ? <button type="button" className="staff-aksi" onClick={() => aturStatus(item, false)} disabled={menyimpan}><UserX size={13} /> Nonaktifkan</button>
                           : <button type="button" className="staff-aksi utama" onClick={() => aturStatus(item, true)} disabled={menyimpan}><UserCheck size={13} /> Aktifkan</button>}
-                        {item.bisa_dihapus && <button type="button" className="staff-aksi akun-pejabat-hapus" onClick={() => hapus(item)} disabled={menyimpan}><Trash2 size={13} /> Hapus</button>}
+                        {hak.hapus && item.bisa_dihapus && <button type="button" className="staff-aksi akun-pejabat-hapus" onClick={() => hapus(item)} disabled={menyimpan}><Trash2 size={13} /> Hapus</button>}
                       </span>
-                    ) : <small className="staff-akun-keterangan">Akun Dekan: ubah lewat Profil</small>}
+                    ) : (
+                      <small className="staff-akun-keterangan">
+                        {item.diri_sendiri ? 'Akun Anda sendiri: ubah lewat Profil' : hak.ubah ? 'Akun Dekan: ubah lewat Profil' : 'Akun Dekan hanya dikelola Dekan'}
+                      </small>
+                    )}
                   </td>
                 </tr>
               ))}

@@ -5,6 +5,7 @@ const { catatLoginGagal, resetLoginGagal } = require('../middlewares/loginLimite
 const { sendSuccess, sendError } = require('../utils/responseHandler');
 const { statusStudi } = require('../utils/statusStudi');
 const { buatToken } = require('../utils/token');
+const { bolehKelolaAkunPejabat } = require('../config/aksesAkunPejabat');
 
 // Hash tiruan agar waktu respons sama saat akun tidak ditemukan (mencegah tebakan lewat waktu).
 const HASH_TIRUAN = bcrypt.hashSync('hash-tiruan-untuk-penyamaan-waktu', 10);
@@ -23,6 +24,8 @@ const createUserData = (user) => ({
   foto_profil: user.foto_profil ?? null,
   email_notifikasi: user.email_notifikasi ?? null,
   wajib_ganti_sandi: Number(user.wajib_ganti_sandi || 0) === 1,
+  // Penanda menu Manajemen Akun pejabat (config/aksesAkunPejabat.js); server tetap memeriksa peran di setiap permintaan.
+  boleh_kelola_akun_pejabat: bolehKelolaAkunPejabat(user.role),
   token: buatToken(user)
 });
 

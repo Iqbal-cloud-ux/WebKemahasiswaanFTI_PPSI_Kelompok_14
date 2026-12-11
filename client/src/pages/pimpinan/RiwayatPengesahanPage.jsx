@@ -54,7 +54,7 @@ export function RiwayatPengesahanPage({ onPeriksa }) {
                   <td>{formatWaktu(r.created_at)}</td>
                   <td><strong>{r.mahasiswa.nama}</strong><span>{r.mahasiswa.nim}</span></td>
                   <td>{r.no_referensi}<small className="pimpinan-sub">{r.nama_layanan}</small></td>
-                  <td><span className={`staff-submission-status status-${KEPUTUSAN[r.keputusan]?.kelas}`}>{KEPUTUSAN[r.keputusan]?.label || r.keputusan}</span>{r.catatan && <small className="pimpinan-sub">{r.catatan}</small>}</td>
+                  <td><span className={`staff-submission-status status-${KEPUTUSAN[r.keputusan]?.kelas}`}>{KEPUTUSAN[r.keputusan]?.label || r.keputusan}</span>{r.sebagai && <small className="pimpinan-sub">sebagai Plh. {r.sebagai.label}</small>}{r.catatan && <small className="pimpinan-sub">{r.catatan}</small>}</td>
                   <td>{statusStaf(r.status_pengajuan).label}</td>
                   <td><button type="button" className="staff-aksi" onClick={() => onPeriksa(r.pengajuan_id)}><Eye size={13} /> Lihat</button></td>
                 </tr>

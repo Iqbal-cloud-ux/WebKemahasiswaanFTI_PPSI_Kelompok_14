@@ -21,6 +21,7 @@ const { FORMULIR_MAHASISWA } = require('../utils/templateSurat');
 const { keTanggal, statusStudi, tanggalIndonesia } = require('../utils/statusStudi');
 const { STATUS_TUNGGU, NAMA_PERAN, rantaiDariSalinan } = require('../utils/rantaiPersetujuan');
 const { keteranganTtePenerbitan } = require('./pengaturanTteService');
+const { labelPelaku, beriTahuTindakanPengganti } = require('./delegasiService');
 
 const FOLDER_UPLOADS = path.resolve(__dirname, '../../uploads');
 const FOLDER_SURAT = path.join(FOLDER_UPLOADS, 'letters');
@@ -32,10 +33,15 @@ const teksCatatan = (catatan) => {
   return teks;
 };
 
-const catatPersetujuan = (conn, { pengajuanId, aktor, status, catatan }) => conn.query(
-  'INSERT INTO persetujuan (pengajuan_id, pimpinan_id, role_pimpinan, status, catatan) VALUES (?, ?, ?, ?, ?)',
-  [pengajuanId, aktor.id, aktor.role, status, catatan || null]
-);
+// aktor.delegasiId terisi bila tindakan dilakukan pengganti (Plh., migrasi 016): pimpinan_id = akun pengganti,
+// role_pimpinan = jabatan yang diwakili. Pejabat asli jabatan itu lalu diberi notifikasi lonceng.
+const catatPersetujuan = async (conn, { pengajuanId, aktor, status, catatan }) => {
+  await conn.query(
+    'INSERT INTO persetujuan (pengajuan_id, pimpinan_id, role_pimpinan, status, catatan, delegasi_id) VALUES (?, ?, ?, ?, ?, ?)',
+    [pengajuanId, aktor.id, aktor.role, status, catatan || null, aktor.delegasiId || null]
+  );
+  await beriTahuTindakanPengganti(conn, { aktor, pengajuanId, status });
+};
 
 const bacaSalinan = (nilai) => (typeof nilai === 'string' ? JSON.parse(nilai) : nilai) || null;
 
@@ -194,7 +200,7 @@ const terbitkan = ({ pengajuanId, aktor, catatan, ipAddress, posisiQr = null }) 
       await LogAktivitas.create({
         userId: aktor.id,
         action: 'terbitkan_surat',
-        description: `${NAMA_PERAN[aktor.role]} ${tindakan} dan menerbitkan surat pengajuan ${pengajuan.no_referensi} (${keteranganTte})`,
+        description: `${labelPelaku(aktor)} ${tindakan} dan menerbitkan surat pengajuan ${pengajuan.no_referensi} (${keteranganTte})`,
         ipAddress,
       }, conn);
       if (pengajuan.kode_layanan === LAYANAN_PENANDA_LULUS) {
@@ -250,7 +256,7 @@ const kembalikan = ({ pengajuanId, aktor, catatan, ipAddress }) => {
     const hasil = await ubahStatus(conn, { pengajuanId, statusBaru: 'diverifikasi', aktor, catatan: teks, ipAddress, rantai });
     await catatPersetujuan(conn, { pengajuanId, aktor, status: 'returned', catatan: teks });
     await conn.query("UPDATE surat_resmi SET status_draf = 'dikembalikan' WHERE pengajuan_id = ?", [pengajuanId]);
-    await LogAktivitas.create({ userId: aktor.id, action: 'kembalikan_draf', description: `${NAMA_PERAN[aktor.role]} mengembalikan draf pengajuan ${hasil.no_referensi}`, ipAddress }, conn);
+    await LogAktivitas.create({ userId: aktor.id, action: 'kembalikan_draf', description: `${labelPelaku(aktor)} mengembalikan draf pengajuan ${hasil.no_referensi}`, ipAddress }, conn);
     return { pengajuan_id: hasil.id, no_referensi: hasil.no_referensi, status: hasil.status };
   });
 };
@@ -266,7 +272,7 @@ const tolak = ({ pengajuanId, aktor, catatan, ipAddress }) => {
     }
     const hasil = await ubahStatus(conn, { pengajuanId, statusBaru: 'ditolak', aktor, catatan: teks, ipAddress, rantai });
     await catatPersetujuan(conn, { pengajuanId, aktor, status: 'rejected', catatan: teks });
-    await LogAktivitas.create({ userId: aktor.id, action: 'tolak_pengajuan', description: `${NAMA_PERAN[aktor.role]} menolak pengajuan ${hasil.no_referensi}`, ipAddress }, conn);
+    await LogAktivitas.create({ userId: aktor.id, action: 'tolak_pengajuan', description: `${labelPelaku(aktor)} menolak pengajuan ${hasil.no_referensi}`, ipAddress }, conn);
     return { pengajuan_id: hasil.id, no_referensi: hasil.no_referensi, status: hasil.status };
   });
 };

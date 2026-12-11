@@ -145,3 +145,14 @@ img.staff-avatar { display: block; object-fit: cover; }
 @media (min-width: 801px) and (prefers-reduced-motion: reduce) {
   .staff-sidebar, .staff-workspace { transition: none; }
 }
+
+/* Notifikasi lonceng staf dan pejabat (components/DaftarNotifikasi.jsx), misalnya delegasi wewenang. */
+.staff-notification-popover { width: min(320px, calc(100vw - 24px)); max-height: min(480px, 75vh); overflow-y: auto; }
+.staff-notification-popover .staff-notification-judul { margin-top: 12px; }
+.staff-notification-item b, .staff-notification-item small, .staff-notification-item em { display: block; }
+.staff-notification-item b { color: #1f2d3a; font-size: 12px; }
+.staff-notification-item small { margin-top: 3px; color: #526170; font-size: 11px; line-height: 1.45; overflow-wrap: anywhere; }
+.staff-notification-item em { margin-top: 4px; color: #71818c; font-size: 10px; font-style: normal; }
+.staff-notification-item.belum-dibaca { border-color: #9cc3d6; background: #eef6fa; }
+.staff-notification-item.belum-dibaca b::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: #d94d4d; vertical-align: middle; }
+.staff-notification-baca-semua { margin-top: 6px; padding: 0; border: 0; background: none; color: #1f6f95; font: inherit; font-size: 11px; cursor: pointer; text-decoration: underline; }

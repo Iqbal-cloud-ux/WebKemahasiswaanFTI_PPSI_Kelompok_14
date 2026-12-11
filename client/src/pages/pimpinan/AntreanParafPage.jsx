@@ -9,6 +9,7 @@ const BATAS_TUNGGU_HARI = 2
 
 // Menunggu Persetujuan (#89): surat yang sedang dipegang peran yang login (GET /api/paraf/antrean).
 // Kolom Tindakan menyebut apakah surat itu Anda paraf, tandatangani, atau ketahui (rantai persetujuan surat).
+// Surat jabatan yang sedang didelegasikan kepada akun ini (migrasi 016) diberi tanda "Plh. <jabatan>".
 // pesan = hasil keputusan terakhir dari halaman Detail Pemeriksaan.
 export function AntreanParafPage({ peranLabel, onPeriksa, pesan }) {
   const [antrean] = useDataServer(antreanParafRequest)
@@ -52,7 +53,7 @@ export function AntreanParafPage({ peranLabel, onPeriksa, pesan }) {
                     <td>{d.no_referensi}</td>
                     <td><strong>{d.mahasiswa.nama}</strong><span>{d.mahasiswa.nim}</span></td>
                     <td>{d.nama_layanan}</td>
-                    <td><span className={`staff-submission-status status-${d.tindakan === 'paraf' ? 'menunggu-persetujuan' : 'selesai'}`}>{TINDAKAN[d.tindakan]?.label || 'Paraf'}</span></td>
+                    <td><span className={`staff-submission-status status-${d.tindakan === 'paraf' ? 'menunggu-persetujuan' : 'selesai'}`}>{TINDAKAN[d.tindakan]?.label || 'Paraf'}</span>{d.sebagai && <small className="pimpinan-sub">sebagai Plh. {d.sebagai.label}</small>}</td>
                     <td>{formatWaktu(d.masuk_tahap_at)}</td>
                     <td><span className={`staff-tunggu${hari > BATAS_TUNGGU_HARI ? ' lewat' : ''}`}>{hari > BATAS_TUNGGU_HARI && <AlertTriangle size={11} />}{hari === 0 ? 'Hari ini' : `${hari} hari`}</span></td>
                     <td><button type="button" className="staff-aksi utama" onClick={() => onPeriksa(d.pengajuan_id)}><ClipboardCheck size={13} /> Periksa</button></td>

@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Archive, BarChart3, Bell, ChevronDown, FilePlus2, FileText, Home, Inbox, LogOut, Menu, UserRound, Users, X } from 'lucide-react'
 import { useSidebarTersembunyi } from '../hooks/useSidebarTersembunyi.js'
+import { useNotifikasi } from '../hooks/useNotifikasi.js'
+import { DaftarNotifikasi } from '../components/DaftarNotifikasi.jsx'
 
 // Kerangka halaman staf: sidebar kiri + bar atas. Gaya ada di layouts/portal.css.
 const NAVIGATION = [
@@ -13,11 +15,16 @@ const NAVIGATION = [
 ]
 
 // tugas = { periksa, draf } dari data pengajuan sungguhan (StafPortal), atau null selama belum dimuat.
-export function StaffLayout({ staffName, initials, photoUrl, activePage, sidebarOpen, setSidebarOpen, onOpenPage, onLogout, tugas, children }) {
+// menuTambahan = [{ label, icon, jumlah? }] di bawah menu utama (misalnya menu pengganti/Plh. dari delegasi wewenang).
+// Lonceng juga memuat notifikasi milik staf (misalnya ditunjuk atau dicabut sebagai Plh.); onBukaNotifikasi(notifikasi)
+// membuka halaman tujuannya.
+export function StaffLayout({ staffName, initials, photoUrl, activePage, sidebarOpen, setSidebarOpen, onOpenPage, onLogout, tugas, menuTambahan = [], onBukaNotifikasi, children }) {
+  const notifikasi = useNotifikasi()
   const [profileOpen, setProfileOpen] = useState(false)
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const [sidebarTersembunyi, setSidebarTersembunyi] = useSidebarTersembunyi()
   const totalTugas = tugas ? tugas.periksa + tugas.draf : 0
+  const adaBaru = totalTugas > 0 || notifikasi.belumDibaca > 0
   const bukaTugas = (label, filter) => { setNotificationsOpen(false); onOpenPage(label, filter) }
 
   return (
@@ -32,9 +39,10 @@ export function StaffLayout({ staffName, initials, photoUrl, activePage, sidebar
         <div className="staff-workspace-label">RUANG KERJA</div>
         <div className="staff-workspace-name">Staf Akademik</div>
         <nav className="staff-side-nav">
-          {NAVIGATION.map(({ label, icon: Icon }) => (
+          {[...NAVIGATION, ...menuTambahan].map(({ label, icon: Icon, jumlah }) => (
             <button type="button" className={`staff-side-link${label === activePage ? ' active' : ''}`} key={label} onClick={() => onOpenPage(label)}>
               <Icon size={16} /><span>{label}</span>
+              {jumlah > 0 && <b className="staff-side-badge" aria-label={`${jumlah} menunggu`}>{jumlah}</b>}
             </button>
           ))}
         </nav>
@@ -52,7 +60,7 @@ export function StaffLayout({ staffName, initials, photoUrl, activePage, sidebar
           <div className="staff-topbar-title"><strong>{staffName}</strong><span>Staf Akademik</span></div>
           <div className="staff-topbar-actions">
             <div className="staff-popover-anchor">
-              <button type="button" className={`staff-icon-button${notificationsOpen ? ' active' : ''}`} onClick={() => { setNotificationsOpen((open) => !open); setProfileOpen(false) }} aria-label={totalTugas ? `Notifikasi: ${totalTugas} tugas menunggu` : 'Notifikasi'} aria-expanded={notificationsOpen}><Bell size={17} />{totalTugas > 0 && <i />}</button>
+              <button type="button" className={`staff-icon-button${notificationsOpen ? ' active' : ''}`} onClick={() => { setNotificationsOpen((open) => !open); setProfileOpen(false) }} aria-label={adaBaru ? `Notifikasi: ${totalTugas} tugas menunggu, ${notifikasi.belumDibaca} notifikasi belum dibaca` : 'Notifikasi'} aria-expanded={notificationsOpen}><Bell size={17} />{adaBaru && <i />}</button>
               {notificationsOpen && (
                 <div className="staff-popover staff-notification-popover">
                   <strong>Tugas menunggu</strong>
@@ -60,6 +68,8 @@ export function StaffLayout({ staffName, initials, photoUrl, activePage, sidebar
                   {tugas && totalTugas === 0 && <p>Tidak ada pengajuan yang menunggu tindakan Anda.</p>}
                   {tugas?.periksa > 0 && <button type="button" className="staff-notification-item" onClick={() => bukaTugas('Daftar Pengajuan', { tab: 'Perlu Diverifikasi' })}>{tugas.periksa} pengajuan menunggu pemeriksaan berkas</button>}
                   {tugas?.draf > 0 && <button type="button" className="staff-notification-item" onClick={() => bukaTugas('Draf Surat')}>{tugas.draf} pengajuan perlu disusun atau direvisi drafnya</button>}
+                  <strong className="staff-notification-judul">Notifikasi</strong>
+                  <DaftarNotifikasi notifikasi={notifikasi} onBacaSemua={notifikasi.bacaSemua} onBuka={(item) => { setNotificationsOpen(false); onBukaNotifikasi?.(item) }} />
                   <span>Diperbarui otomatis setiap menit</span>
                 </div>
               )}

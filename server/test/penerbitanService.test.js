@@ -15,12 +15,14 @@ const conn = {
     if (sql.includes('FROM pengajuan WHERE id = ? FOR UPDATE')) {
       return [[{ id: 5, no_referensi: 'PGJ-2026-00005', mahasiswa_id: 3, status: keadaan.status }]];
     }
-    if (sql.includes('LEFT JOIN surat_resmi s') && sql.includes('WHERE p.status = ?')) return [keadaan.antrean || []];
+    if (sql.includes('LEFT JOIN surat_resmi s') && sql.includes('WHERE p.status IN (?)')) return [keadaan.antrean || []];
     if (sql.includes('FROM surat_resmi')) return [[keadaan.surat].filter(Boolean)];
     if (sql.includes('FROM config_tte WHERE user_id = ?')) return [[keadaan.tte].filter(Boolean)];
     // Pemeriksaan akses pejabat (services/aksesPimpinanService.js).
     if (sql.includes('AS pernah')) return [[{ status: keadaan.status, pernah: keadaan.paraf.includes(parameter[0]) ? 1 : 0 }]];
     if (sql.includes('FROM persetujuan')) return [keadaan.paraf.map((role_pimpinan) => ({ role_pimpinan }))];
+    if (sql.includes('FROM delegasi_wewenang WHERE id = ?')) return [[{ id: parameter[0], pemberi_id: 4, induk_id: null }]];
+    if (sql.includes('SELECT no_referensi FROM pengajuan')) return [[{ no_referensi: 'PGJ-2026-00005' }]];
     return [{ affectedRows: 1 }];
   },
   beginTransaction: async () => {},
@@ -165,15 +167,15 @@ test('Dekan tidak bisa memakai portal pimpinan', async () => {
 });
 
 test('antrean pimpinan menyebut tindakan peran pada tiap surat', async () => {
-  const baris = (no, peran, jenis) => ({
-    id: no, no_referensi: `PGJ-2026-0000${no}`, status: 'pending_kakor', nama_layanan: 'Uji', mahasiswa_nama: 'Mahasiswa Uji', mahasiswa_nim: '2311599001',
+  const baris = (no, peran, jenis, status = 'pending_kakor') => ({
+    id: no, no_referensi: `PGJ-2026-0000${no}`, status, nama_layanan: 'Uji', mahasiswa_nama: 'Mahasiswa Uji', mahasiswa_nim: '2311599001',
     penanda_tangan: peran === undefined ? null : JSON.stringify({ peran, jenis_ttd: jenis || 'menandatangani' }),
   });
   keadaan.antrean = [baris(1, 'kakor'), baris(2, 'wadek1'), baris(3, 'dekan'), baris(4, undefined)];
   const hasil = await parafService.antrean('kakor');
   assert.deepEqual(hasil.map((d) => d.tindakan), ['tanda_tangan', 'paraf', 'paraf', 'paraf']);
 
-  keadaan.antrean = [baris(5, 'wadek1', 'mengetahui')];
+  keadaan.antrean = [baris(5, 'wadek1', 'mengetahui', 'pending_wadek1')];
   assert.equal((await parafService.antrean('wadek1'))[0].tindakan, 'mengetahui');
   keadaan.antrean = [];
 });
@@ -202,4 +204,40 @@ test('tanpa posisi, surat template memakai ruang tanda tangan dan posisi_qr koso
 test('hanya penandatangan surat yang boleh melihat pratinjau posisi QR', async () => {
   atur({ status: 'pending_kakor', peran: 'wadek1' });
   await assert.rejects(parafService.pratinjauQr({ pengajuanId: 5, aktor: aktor('kakor') }), { status: 403 });
+});
+
+// ---- Delegasi wewenang (migrasi 016): pengganti bertindak sebagai jabatan yang diwakili ----
+const PLH_KAKOR = { id: 88, role: 'kakor', peranAsli: 'kasi', nama: 'Kepala Seksi Uji', delegasiId: 9 };
+
+test('Plh. Kepala Kantor memaraf: alur sama, persetujuan mencatat akun pengganti dan ID delegasi, log menyebut Plh.', async () => {
+  atur({ status: 'pending_kakor', peran: 'wadek1' });
+  const hasil = await parafService.setujui({ pengajuanId: 5, aktor: PLH_KAKOR, catatan: '' });
+  assert.equal(hasil.status, 'pending_wadek1');
+  const insert = kueri.find((k) => k.sql.includes('INSERT INTO persetujuan'));
+  assert.deepEqual(insert.parameter, [5, 88, 'kakor', 'approved', null, 9]);
+  const riwayat = kueri.find((k) => k.sql.includes('INSERT INTO riwayat_status'));
+  assert.ok(riwayat.parameter.includes(88)); // pelaku riwayat status = akun pengganti
+  const log = kueri.find((k) => k.sql.includes('INSERT INTO log_aktivitas') && k.parameter[1] === 'paraf');
+  assert.match(log.parameter[2], /^Kepala Seksi Umum & Akademik Kepala Seksi Uji sebagai Plh\. Kepala Kantor memaraf draf/);
+  const notif = kueri.filter((k) => k.sql.includes('INSERT INTO notifikasi') && k.parameter[0] === 4);
+  assert.equal(notif.length, 1); // pejabat asli diberi tahu
+  assert.equal(notif[0].parameter[1], 5);
+  assert.match(notif[0].parameter[3], /sebagai Plh\. Kepala Kantor menyetujui surat pengajuan PGJ-2026-00005/);
+});
+
+test('Plh. penandatangan menerbitkan surat seperti penandatangan aslinya', async () => {
+  atur({ status: 'pending_kakor', peran: 'kakor' });
+  const hasil = await parafService.setujui({ pengajuanId: 5, aktor: PLH_KAKOR, catatan: '' });
+  assert.equal(hasil.tindakan, 'terbit');
+  const insert = kueri.find((k) => k.sql.includes('INSERT INTO persetujuan'));
+  assert.equal(insert.parameter[5], 9);
+  const log = kueri.find((k) => k.parameter?.[1] === 'terbitkan_surat');
+  assert.match(log.parameter[2], /^Kepala Seksi Umum & Akademik Kepala Seksi Uji sebagai Plh\. Kepala Kantor menyetujui dan menerbitkan/);
+});
+
+test('Staf Akademik tanpa delegasi tidak bisa memproses surat lewat portal pimpinan', async () => {
+  atur({ status: 'pending_kasi', peran: 'kasi' });
+  await assert.rejects(parafService.setujui({ pengajuanId: 5, aktor: aktor('staf') }), { status: 403 });
+  await assert.rejects(parafService.kembalikan({ pengajuanId: 5, aktor: aktor('staf'), catatan: 'x' }), { status: 403 });
+  assert.ok(!kueri.some((k) => k.sql.includes('INSERT INTO persetujuan')));
 });

@@ -1,11 +1,16 @@
 import { useEffect, useState } from 'react'
 import { Route, Routes, useLocation, useNavigate } from 'react-router-dom'
-import { ShieldAlert } from 'lucide-react'
+import { ClipboardCheck, History, ShieldAlert, UserRoundCheck } from 'lucide-react'
 import { ErrorBoundary } from '../../components/ErrorBoundary.jsx'
 import { TidakDitemukanPage } from '../galat/TidakDitemukanPage.jsx'
 import { StaffLayout } from '../../layouts/StaffLayout.jsx'
 import { useDataServer } from '../../hooks/useDataServer.js'
-import { checkStaffAccess, daftarSemuaPengajuanRequest } from '../../services/api.js'
+import { antreanParafRequest, checkStaffAccess, daftarDelegasiRequest, daftarSemuaPengajuanRequest } from '../../services/api.js'
+import { useJumlahAntrean } from '../../hooks/useJumlahAntrean.js'
+import { AntreanParafPage } from '../pimpinan/AntreanParafPage.jsx'
+import { DetailPemeriksaanPage } from '../pimpinan/DetailPemeriksaanPage.jsx'
+import { RiwayatPengesahanPage } from '../pimpinan/RiwayatPengesahanPage.jsx'
+import { DelegasiWewenangPage } from '../pimpinan/DelegasiWewenangPage.jsx'
 import { ArsipSuratPage } from './ArsipSuratPage.jsx'
 import { BerandaStafPage } from './BerandaStafPage.jsx'
 import { DaftarPengajuanPage } from './DaftarPengajuanPage.jsx'
@@ -27,6 +32,10 @@ const PAGE_PATHS = {
   'Manajemen Akun': '/staf/akun',
   'Rekapitulasi & Laporan': '/staf/rekap',
   Profil: '/staf/profil',
+  // Menu pengganti (delegasi wewenang, migrasi 016): tampil bila staf pernah atau sedang menerima delegasi.
+  'Tugas Pengganti (Plh.)': '/staf/plh',
+  'Riwayat Plh.': '/staf/plh/riwayat',
+  'Delegasi Wewenang': '/staf/delegasi',
 }
 
 const pageFromPath = (pathname) => {
@@ -45,6 +54,17 @@ export function StafPortal({ user, onUpdateUser, onLogout }) {
   const [selectedSubmission, setSelectedSubmission] = useState(null)
   // Seluruh pengajuan dari server; dimuat ulang setelah staf mengambil keputusan pemeriksaan.
   const [pengajuan, muatPengajuan] = useDataServer(daftarSemuaPengajuanRequest)
+  // Delegasi wewenang yang diterima staf ini (Kepala Seksi atau pejabat lain menunjuknya sebagai Plh.).
+  const [delegasi] = useDataServer(daftarDelegasiRequest, { delegasi: [] })
+  const jumlahPlh = useJumlahAntrean(antreanParafRequest, location.pathname)
+  const pernahPlh = delegasi.data.delegasi.some((d) => d.penerima_id === user.id)
+  const menuPlh = pernahPlh || jumlahPlh > 0
+    ? [
+        { label: 'Tugas Pengganti (Plh.)', icon: ClipboardCheck, jumlah: jumlahPlh },
+        { label: 'Riwayat Plh.', icon: History },
+        { label: 'Delegasi Wewenang', icon: UserRoundCheck },
+      ]
+    : []
   // Muat ulang tiap menit agar lonceng tugas dan daftar mengikuti pengajuan baru.
   useEffect(() => {
     const pewaktu = window.setInterval(muatPengajuan, 60 * 1000)
@@ -113,8 +133,10 @@ export function StafPortal({ user, onUpdateUser, onLogout }) {
       sidebarOpen={sidebarOpen}
       setSidebarOpen={setSidebarOpen}
       onOpenPage={openPage}
+      onBukaNotifikasi={() => openPage('Delegasi Wewenang')}
       onLogout={onLogout}
       tugas={tugas}
+      menuTambahan={menuPlh}
     >
       {access.status === 'checking' && <div className="staff-access-message" role="status"><span className="staff-spinner" /> Memeriksa hak akses...</div>}
       {access.status === 'denied' && (
@@ -140,6 +162,10 @@ export function StafPortal({ user, onUpdateUser, onLogout }) {
               <Route path="layanan-template" element={<LayananTemplatePage />} />
               <Route path="akun" element={<ManajemenAkunPage />} />
               <Route path="rekap" element={<RekapPage />} />
+              <Route path="plh" element={<AntreanParafPage peranLabel="Pengganti (Plh.)" onPeriksa={(id) => navigate(`/staf/plh/periksa/${id}`)} pesan={location.state?.pesan} />} />
+              <Route path="plh/periksa/:id" element={<DetailPemeriksaanPage peranLabel="Staf Akademik" peranDb="staf" onKembali={(pesan) => navigate('/staf/plh', { state: pesan ? { pesan } : undefined })} />} />
+              <Route path="plh/riwayat" element={<RiwayatPengesahanPage onPeriksa={(id) => navigate(`/staf/plh/periksa/${id}`)} />} />
+              <Route path="delegasi" element={<DelegasiWewenangPage user={user} />} />
               <Route path="profil" element={<ProfilStafPage user={user} staffName={staffName} initials={initials} onUpdateUser={onUpdateUser} />} />
               <Route path="*" element={<TidakDitemukanPage dalamPortal beranda={PAGE_PATHS.Beranda} />} />
             </Routes>

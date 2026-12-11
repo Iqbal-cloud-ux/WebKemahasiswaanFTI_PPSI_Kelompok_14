@@ -105,7 +105,7 @@ client/   Frontend: Vite + React (JavaScript, bukan TypeScript)
                             detail pemeriksaan, riwayat pengesahan + pimpinan.css (juga dipakai halaman Dekan)
     pages/dekan/            DekanPortal.jsx (rute /dekan/...): beranda, antrean keputusan, tinjau surat,
                             riwayat keputusan, log aktivitas (khusus Dekan), Manajemen Akun staf dan pejabat
-                            (AkunPejabatPage.jsx, /dekan/akun)
+                            (AkunPejabatPage.jsx, /dekan/akun; juga dipakai admin di portal pimpinan)
     pages/verifikasi/       VerifikasiSuratPage.jsx: halaman publik /verifikasi (tanpa login)
     pages/PeranBelumTersediaPage.jsx  cadangan untuk peran yang tidak dikenal
     layouts/                StudentLayout.jsx, StaffLayout.jsx, PimpinanLayout.jsx (sidebar + bar atas) + portal.css
@@ -187,11 +187,15 @@ disimpan sebelum migrasi 009 (salinan penanda tangan tanpa peran; lihat `docs/al
 | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Mahasiswa                                              | Mengajukan layanan, unggah berkas, memantau status, perbaiki dan ajukan ulang, unduh surat miliknya, kelola profil. Juga **penandatangan** dokumennya sendiri: Pernyataan Tidak Menerima Beasiswa (bermeterai) dan formulir permohonan Pengunduran Diri, lewat cetak, tanda tangan basah, pindai, unggah |
 | Staf Akademik (juga bertindak sebagai admin)           | Verifikasi berkas, susun draf surat dari template, kelola jenis layanan, template, dan penanda tangan per layanan, arsip, rekap dan laporan                                                                                                  |
-| Kepala Seksi Umum & Akademik (peran `kasi`)            | Menandatangani Surat Keterangan Aktif Kuliah Keperluan Orang Tua a.n. Wakil Dekan I (tanpa paraf), atau kembalikan; kelola Pengaturan TTE miliknya                                                                                              |
+| Kepala Seksi Umum & Akademik (peran `kasi`)            | Menandatangani Surat Keterangan Aktif Kuliah Keperluan Orang Tua a.n. Wakil Dekan I (tanpa paraf), atau kembalikan; kelola Pengaturan TTE miliknya; admin Manajemen Akun pejabat (11 Desember 2026, `server/src/config/aksesAkunPejabat.js`): tambah, aktif/nonaktif, reset sandi; tidak untuk akun Dekan dan akun sendiri |
 | Kepala Kantor (Kepala Kantor Sekretariat)              | Menandatangani Surat Keterangan Aktif Kuliah Keperluan Pribadi a.n. Wakil Dekan I; memaraf surat yang ditandatangani Wakil Dekan I atau Dekan; kembalikan dengan catatan; kelola Pengaturan TTE miliknya                                   |
 | Wakil Dekan (Wakil Dekan 1)                            | Menandatangani surat Pengunduran Diri a.n. Dekan; "Mengetahui" Pernyataan Tidak Menerima Beasiswa; memaraf surat yang ditandatangani Dekan; kembalikan dengan catatan; kelola Pengaturan TTE miliknya                                     |
 | Wakil Dekan II (peran `wadek2`, opsional)              | Belum ada surat yang ditandatanganinya; bila Staf Akademik menunjuknya sebagai penanda tangan sebuah layanan: menandatangani setelah paraf Kepala Kantor, atau kembalikan/tolak; tidak memaraf surat Dekan; kelola Pengaturan TTE miliknya |
 | Dekan                                                  | Menandatangani langsung surat tertentu (dari contoh resmi: Surat Keterangan Lulus) setelah paraf Kepala Kantor dan Wakil Dekan I, atau kembalikan/tolak; satu-satunya yang membaca Log Aktivitas; kelola Pengaturan TTE miliknya; kelola akun Staf Akademik, kasi, kakor, wadek1, dan wadek2 (tambah, ubah data, aktif/nonaktif, reset sandi, hapus akun yang belum pernah dipakai; peran tetap) |
+
+Delegasi wewenang sementara (11 Desember 2026, migrasi 016, `server/src/services/delegasiService.js`): pejabat yang
+dinas luar atau cuti menunjuk bawahannya (termasuk Staf Akademik) sebagai Plh. untuk memproses antrean suratnya tanpa
+memberikan akun; aturan lengkap di `docs/alur-status.md`.
 
 Aturan paraf (6 Desember 2026): surat diparaf berurutan oleh pejabat dalam rantai Kepala Kantor -> Wakil
 Dekan I -> Dekan yang berada di bawah penandatangannya, lalu ditandatangani penandatangan. Kepala Seksi Umum

@@ -1,13 +1,18 @@
 import { useState } from 'react'
-import { ChevronDown, LogOut, Menu, UserRound, X } from 'lucide-react'
+import { Bell, ChevronDown, LogOut, Menu, UserRound, X } from 'lucide-react'
 import { useSidebarTersembunyi } from '../hooks/useSidebarTersembunyi.js'
+import { useNotifikasi } from '../hooks/useNotifikasi.js'
+import { DaftarNotifikasi } from '../components/DaftarNotifikasi.jsx'
 
 // Kerangka halaman pimpinan (Kepala Seksi Umum & Akademik, Kepala Kantor, Wakil Dekan I): sidebar kiri + bar atas.
 // Memakai gaya yang sama dengan portal staf (layouts/portal.css, pages/staf/staf.css).
 // navigasi = [{ kunci, label, icon }], activePage = kunci menu yang aktif.
 // jumlah = { [kunci]: angka } untuk angka di menu (misalnya surat di antrean); 0 atau null tidak ditampilkan.
-export function PimpinanLayout({ nama, peranLabel, photoUrl, navigasi, activePage, sidebarOpen, setSidebarOpen, onOpenPage, onLogout, jumlah = {}, children }) {
+// onBukaNotifikasi(notifikasi) = membuka halaman tujuan notifikasi lonceng (surat atau Delegasi Wewenang).
+export function PimpinanLayout({ nama, peranLabel, photoUrl, navigasi, activePage, sidebarOpen, setSidebarOpen, onOpenPage, onLogout, jumlah = {}, onBukaNotifikasi, children }) {
   const [profileOpen, setProfileOpen] = useState(false)
+  const [notifikasiOpen, setNotifikasiOpen] = useState(false)
+  const notifikasi = useNotifikasi()
   const [sidebarTersembunyi, setSidebarTersembunyi] = useSidebarTersembunyi()
   const initials = (nama || peranLabel).split(/\s+/).slice(0, 2).map((part) => part.charAt(0)).join('').toUpperCase()
 
@@ -43,7 +48,17 @@ export function PimpinanLayout({ nama, peranLabel, photoUrl, navigasi, activePag
           <div className="staff-topbar-title"><strong>{nama}</strong><span>{peranLabel}</span></div>
           <div className="staff-topbar-actions">
             <div className="staff-popover-anchor">
-              <button type="button" className="staff-profile-button" onClick={() => setProfileOpen((open) => !open)} aria-expanded={profileOpen}>
+              <button type="button" className={`staff-icon-button${notifikasiOpen ? ' active' : ''}`} onClick={() => { setNotifikasiOpen((open) => !open); setProfileOpen(false) }} aria-label={notifikasi.belumDibaca ? `Notifikasi: ${notifikasi.belumDibaca} belum dibaca` : 'Notifikasi'} aria-expanded={notifikasiOpen}><Bell size={17} />{notifikasi.belumDibaca > 0 && <i />}</button>
+              {notifikasiOpen && (
+                <div className="staff-popover staff-notification-popover">
+                  <strong>Notifikasi</strong>
+                  <DaftarNotifikasi notifikasi={notifikasi} onBacaSemua={notifikasi.bacaSemua} onBuka={(item) => { setNotifikasiOpen(false); onBukaNotifikasi?.(item) }} />
+                  <span>Diperbarui otomatis setiap menit</span>
+                </div>
+              )}
+            </div>
+            <div className="staff-popover-anchor">
+              <button type="button" className="staff-profile-button" onClick={() => { setProfileOpen((open) => !open); setNotifikasiOpen(false) }} aria-expanded={profileOpen}>
                 {photoUrl
                   ? <img className="staff-avatar" src={photoUrl} alt="" />
                   : <span className="staff-avatar">{initials}</span>}<ChevronDown size={14} />
