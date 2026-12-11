@@ -4,7 +4,9 @@
 //   CADANGAN_SIMPAN jumlah cadangan harian terakhir yang disimpan (bawaan 7); yang lebih lama dihapus otomatis.
 // Bila server tidak menyala pada jam itu (misalnya laptop dimatikan), cadangan dibuat saat server menyala lagi
 // apabila cadangan harian terakhir sudah lebih dari 24 jam.
-const { buatCadangan, hapusCadanganHarianLama, waktuCadanganHarianTerakhir } = require('../../database/cadangan');
+const {
+  buatCadangan, hapusCadanganHarianLama, waktuCadanganHarianTerakhir, bersihkanGudang, teksUkuran,
+} = require('../../database/cadangan');
 
 const SIMPAN_BAWAAN = 7;
 const SATU_HARI = 24 * 60 * 60 * 1000;
@@ -35,11 +37,13 @@ const jalankanCadangan = async (simpan) => {
   berjalan = true;
   const mulai = Date.now();
   try {
-    const { folder, manifest } = await buatCadangan({ label: 'harian' });
+    const { folder, manifest, berkasBaru, ukuranBaru } = await buatCadangan({ label: 'harian' });
     const total = Object.values(manifest.jumlah_baris).reduce((a, b) => a + b, 0);
     const dihapus = hapusCadanganHarianLama(simpan);
-    console.log(`Cadangan harian dibuat: ${folder} (${total} baris, ${manifest.jumlah_berkas_uploads} berkas, ${((Date.now() - mulai) / 1000).toFixed(1)} detik).`
-      + (dihapus.length ? ` Cadangan lama dihapus: ${dihapus.join(', ')}.` : ''));
+    const bersih = bersihkanGudang();
+    console.log(`Cadangan harian dibuat: ${folder} (${total} baris, ${manifest.jumlah_berkas_uploads} berkas, ${berkasBaru} berkas baru disalin (${teksUkuran(ukuranBaru)}), ${((Date.now() - mulai) / 1000).toFixed(1)} detik).`
+      + (dihapus.length ? ` Cadangan lama dihapus: ${dihapus.join(', ')}.` : '')
+      + (bersih.jumlah ? ` Berkas gudang tak terpakai dihapus: ${bersih.jumlah} (${teksUkuran(bersih.ukuran)}).` : ''));
   } catch (error) {
     console.error(`Cadangan harian GAGAL: ${error.message}`);
   } finally {

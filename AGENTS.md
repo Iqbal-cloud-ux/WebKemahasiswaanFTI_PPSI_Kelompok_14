@@ -151,6 +151,9 @@ server/   Backend: Node.js + Express (REST API)
                             hasilnya di server/cadangan/ (diabaikan Git, memuat data pribadi). Cadangan harian otomatis
                             (src/services/cadanganHarianService.js, CADANGAN_JAM di .env) menyimpan 7 cadangan harian
                             terakhir (keputusan pengguna 9 Desember 2026); cadangan manual tidak dihapus otomatis
+                            Berkas uploads disalin bertahap (12 Desember 2026) ke gudang bersama server/cadangan/berkas/
+                            (nama = SHA-256 isi; berkas yang sudah ada tidak disalin lagi); manifest tiap cadangan mencatat
+                            daftar berkasnya. Berkas gudang yang tak dirujuk cadangan mana pun dibersihkan setelah rotasi harian
   database/templateResmi.js template surat mengikuti contoh resmi FTI (npm run template:resmi)
   uploads/letters/          surat hasil generate (PDF)
   uploads/requirements/     berkas persyaratan dari mahasiswa

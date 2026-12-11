@@ -7,10 +7,15 @@
 //
 // Satu cadangan = satu folder di server/cadangan/ (atau CADANGAN_DIR di .env) berisi:
 //   data.sql        struktur dan isi semua tabel (bisa juga diimpor lewat phpMyAdmin)
-//   uploads/        salinan server/uploads (surat terbit dan berkas persyaratan)
-//   manifest.json   waktu, jumlah baris per tabel, jumlah berkas, dan SHA-256 data.sql untuk pemeriksaan
+//   manifest.json   waktu, jumlah baris per tabel, daftar berkas uploads beserta SHA-256-nya, dan SHA-256 data.sql
+// Berkas server/uploads (surat terbit dan berkas persyaratan) disalin bertahap (12 Desember 2026) ke gudang bersama
+// cadangan/berkas/<2 huruf awal hash>/<sha256>: berkas yang isinya sudah ada di gudang tidak disalin lagi, sehingga
+// tujuh cadangan harian tidak lagi berarti tujuh salinan penuh uploads. Berkas gudang yang tidak dirujuk cadangan
+// mana pun dihapus setelah cadangan harian lama dihapus. Cadangan lama (sebelum 12 Desember 2026) masih memakai
+// folder uploads/ di dalam folder cadangannya dan tetap bisa dipulihkan.
 // Cadangan memuat data pribadi mahasiswa dan hash kata sandi: jangan di-commit atau dibagikan. Folder
-// server/cadangan/ sudah diabaikan Git. Masa simpan cadangan [BELUM FINAL]; skrip ini tidak menghapus cadangan lama.
+// server/cadangan/ sudah diabaikan Git. Skrip ini tidak menghapus cadangan manual; cadangan harian dirotasi
+// src/services/cadanganHarianService.js.
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
@@ -21,6 +26,9 @@ const mysql = require('mysql2/promise');
 const FOLDER_SERVER = path.join(__dirname, '..');
 const FOLDER_UPLOADS = path.join(FOLDER_SERVER, 'uploads');
 const FOLDER_CADANGAN = path.resolve(FOLDER_SERVER, process.env.CADANGAN_DIR || 'cadangan');
+const NAMA_GUDANG = 'berkas';
+// Berkas gudang yang lebih baru dari ini tidak dibersihkan, agar cadangan lain yang sedang berjalan aman.
+const JEDA_AMAN_BERSIH = 60 * 60 * 1000;
 // Batas ukuran satu perintah INSERT, di bawah max_allowed_packet bawaan MySQL/MariaDB (1 MB).
 const MAKS_BYTE_PERINTAH = 800 * 1024;
 
@@ -52,6 +60,100 @@ const daftarBerkas = (folder, dasar = folder) => {
     if (isi.isDirectory()) return daftarBerkas(lengkap, dasar);
     return isi.name === '.gitkeep' ? [] : [path.relative(dasar, lengkap)];
   });
+};
+
+const POLA_HASH = /^[0-9a-f]{64}$/;
+const lokasiGudang = (folderCadangan, hash) => path.join(folderCadangan, NAMA_GUDANG, hash.slice(0, 2), hash);
+const kunciUnix = (relatif) => relatif.split(path.sep).join('/');
+
+// Cadangan terbaru yang memakai gudang, untuk memakai ulang hash berkas yang ukuran dan waktu ubahnya sama
+// (agar tidak membaca ulang seluruh uploads setiap hari).
+const daftarBerkasSebelumnya = (folderCadangan) => {
+  if (!fs.existsSync(folderCadangan)) return {};
+  const nama = fs.readdirSync(folderCadangan).filter((n) => n.startsWith('cadangan-')).sort().reverse();
+  for (const n of nama) {
+    try {
+      const m = JSON.parse(fs.readFileSync(path.join(folderCadangan, n, 'manifest.json'), 'utf8'));
+      if (m.berkas_uploads) return m.berkas_uploads;
+    } catch { /* cadangan tidak lengkap: lewati */ }
+  }
+  return {};
+};
+
+// Menyalin isi folderUploads ke gudang (hanya berkas yang belum ada). Hasil: { berkas, baru, ukuranBaru } dengan
+// berkas = { 'letters/a.pdf': { sha256, ukuran, diubah } }.
+const cadangkanUploads = async (folderUploads, folderCadangan) => {
+  const sebelumnya = daftarBerkasSebelumnya(folderCadangan);
+  const berkas = {};
+  let baru = 0;
+  let ukuranBaru = 0;
+  for (const relatif of daftarBerkas(folderUploads)) {
+    const sumber = path.join(folderUploads, relatif);
+    const info = fs.statSync(sumber);
+    const kunci = kunciUnix(relatif);
+    const lama = sebelumnya[kunci];
+    const sama = lama && lama.ukuran === info.size && lama.diubah === Math.trunc(info.mtimeMs) && POLA_HASH.test(lama.sha256);
+    const sha256 = sama ? lama.sha256 : await sha256Berkas(sumber);
+    const tujuan = lokasiGudang(folderCadangan, sha256);
+    if (!fs.existsSync(tujuan) || fs.statSync(tujuan).size !== info.size) {
+      fs.mkdirSync(path.dirname(tujuan), { recursive: true });
+      const sementara = `${tujuan}.${process.pid}.tmp`;
+      fs.copyFileSync(sumber, sementara);
+      fs.renameSync(sementara, tujuan);
+      baru += 1;
+      ukuranBaru += info.size;
+    }
+    const kini = new Date();
+    fs.utimesSync(tujuan, kini, kini); // tanda "baru dipakai" agar tidak ikut dibersihkan cadangan lain
+    berkas[kunci] = { sha256, ukuran: info.size, diubah: Math.trunc(info.mtimeMs) };
+  }
+  return { berkas, baru, ukuranBaru };
+};
+
+// Sumber tiap berkas uploads sebuah cadangan: gudang (format baru) atau folder uploads/ cadangan itu (format lama).
+const sumberBerkasCadangan = (folderCadangan, folder, manifest) => (manifest.berkas_uploads
+  ? Object.entries(manifest.berkas_uploads).map(([relatif, b]) => ({ relatif, sumber: lokasiGudang(folderCadangan, b.sha256), sha256: b.sha256 }))
+  : daftarBerkas(path.join(folder, 'uploads')).map((relatif) => ({ relatif, sumber: path.join(folder, 'uploads', relatif), sha256: null })));
+
+// Pemeriksaan sebelum pemulihan mengubah apa pun: semua berkas ada dan isinya cocok dengan hash di manifest.
+const periksaBerkasCadangan = async (daftar) => {
+  const masalah = [];
+  for (const { relatif, sumber, sha256 } of daftar) {
+    if (!fs.existsSync(sumber)) masalah.push(`${relatif} (hilang dari cadangan)`);
+    else if (sha256 && await sha256Berkas(sumber) !== sha256) masalah.push(`${relatif} (isi tidak cocok)`);
+  }
+  return masalah;
+};
+
+// Hapus berkas gudang yang tidak dirujuk cadangan mana pun. Berkas yang baru dipakai (kurang dari JEDA_AMAN_BERSIH)
+// dibiarkan. Hasil: { jumlah, ukuran } berkas yang dihapus.
+const bersihkanGudang = (folderCadangan = FOLDER_CADANGAN, { sekarang = Date.now() } = {}) => {
+  const gudang = path.join(folderCadangan, NAMA_GUDANG);
+  if (!fs.existsSync(gudang)) return { jumlah: 0, ukuran: 0 };
+  const dirujuk = new Set();
+  for (const n of fs.readdirSync(folderCadangan).filter((x) => x.startsWith('cadangan-'))) {
+    const berkasManifest = path.join(folderCadangan, n, 'manifest.json');
+    if (!fs.existsSync(berkasManifest)) {
+      // Cadangan yang sedang dibuat belum punya manifest: tunda pembersihan. Folder lama tanpa manifest (cadangan
+      // yang dulu gagal) tidak merujuk berkas apa pun.
+      if (sekarang - fs.statSync(path.join(folderCadangan, n)).mtimeMs < JEDA_AMAN_BERSIH) return { jumlah: 0, ukuran: 0 };
+      continue;
+    }
+    let m;
+    try { m = JSON.parse(fs.readFileSync(berkasManifest, 'utf8')); } catch { return { jumlah: 0, ukuran: 0 }; } // ragu: jangan hapus
+    Object.values(m.berkas_uploads || {}).forEach((b) => dirujuk.add(b.sha256));
+  }
+  let jumlah = 0;
+  let ukuran = 0;
+  for (const relatif of daftarBerkas(gudang)) {
+    const lengkap = path.join(gudang, relatif);
+    const info = fs.statSync(lengkap);
+    if (dirujuk.has(path.basename(relatif)) || sekarang - info.mtimeMs < JEDA_AMAN_BERSIH) continue;
+    fs.rmSync(lengkap);
+    jumlah += 1;
+    ukuran += info.size;
+  }
+  return { jumlah, ukuran };
 };
 
 const daftarTabel = async (conn) => {
@@ -111,22 +213,18 @@ const buatCadangan = async ({ label = '' } = {}) => {
     await tulis('SET FOREIGN_KEY_CHECKS = 1;');
     await new Promise((ok) => keluaran.end(ok));
 
-    const berkas = daftarBerkas(FOLDER_UPLOADS);
-    for (const relatif of berkas) {
-      const tujuan = path.join(folder, 'uploads', relatif);
-      fs.mkdirSync(path.dirname(tujuan), { recursive: true });
-      fs.copyFileSync(path.join(FOLDER_UPLOADS, relatif), tujuan);
-    }
+    const uploads = await cadangkanUploads(FOLDER_UPLOADS, FOLDER_CADANGAN);
     const manifest = {
       nama,
       dibuat: new Date().toISOString(),
       database: process.env.DB_NAME || 'fti_kemahasiswaan_db',
       jumlah_baris: jumlahBaris,
-      jumlah_berkas_uploads: berkas.length,
+      jumlah_berkas_uploads: Object.keys(uploads.berkas).length,
       sha256_data_sql: await sha256Berkas(path.join(folder, 'data.sql')),
+      berkas_uploads: uploads.berkas,
     };
     fs.writeFileSync(path.join(folder, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
-    return { folder, manifest };
+    return { folder, manifest, berkasBaru: uploads.baru, ukuranBaru: uploads.ukuranBaru };
   } finally {
     await conn.end();
   }
@@ -145,6 +243,11 @@ const pulihkan = async (namaCadangan, { ya }) => {
   const sqlBerkas = path.join(folder, 'data.sql');
   if (await sha256Berkas(sqlBerkas) !== manifest.sha256_data_sql) {
     throw new Error('data.sql tidak cocok dengan manifest.json (berkas rusak atau diubah). Pemulihan dibatalkan.');
+  }
+  const daftarBerkasPulih = sumberBerkasCadangan(FOLDER_CADANGAN, folder, manifest);
+  const masalah = await periksaBerkasCadangan(daftarBerkasPulih);
+  if (masalah.length) {
+    throw new Error(`Berkas uploads cadangan tidak lengkap atau rusak: ${masalah.slice(0, 5).join(', ')}${masalah.length > 5 ? `, dan ${masalah.length - 5} lainnya` : ''}. Pemulihan dibatalkan.`);
   }
   const totalBaris = Object.values(manifest.jumlah_baris).reduce((a, b) => a + b, 0);
   console.log(`Cadangan ${manifest.nama} (dibuat ${manifest.dibuat}): ${Object.keys(manifest.jumlah_baris).length} tabel, ${totalBaris} baris, ${manifest.jumlah_berkas_uploads} berkas. Pemeriksaan SHA-256: cocok.`);
@@ -172,13 +275,12 @@ const pulihkan = async (namaCadangan, { ya }) => {
     console.log(`Database dipulihkan (${perintah} perintah SQL).`);
 
     for (const relatif of daftarBerkas(FOLDER_UPLOADS)) fs.rmSync(path.join(FOLDER_UPLOADS, relatif));
-    const berkas = daftarBerkas(path.join(folder, 'uploads'));
-    for (const relatif of berkas) {
+    for (const { relatif, sumber } of daftarBerkasPulih) {
       const tujuan = path.join(FOLDER_UPLOADS, relatif);
       fs.mkdirSync(path.dirname(tujuan), { recursive: true });
-      fs.copyFileSync(path.join(folder, 'uploads', relatif), tujuan);
+      fs.copyFileSync(sumber, tujuan);
     }
-    console.log(`Folder uploads dipulihkan (${berkas.length} berkas).`);
+    console.log(`Folder uploads dipulihkan (${daftarBerkasPulih.length} berkas).`);
 
     // Pemeriksaan: jumlah baris dan berkas harus sama dengan saat cadangan dibuat.
     const sekarang = await hitungBaris(conn, Object.keys(manifest.jumlah_baris));
@@ -197,6 +299,8 @@ const pulihkan = async (namaCadangan, { ya }) => {
   }
 };
 
+const teksUkuran = (byte) => (byte >= 1024 * 1024 ? `${(byte / 1024 / 1024).toFixed(1)} MB` : `${Math.ceil(byte / 1024)} KB`);
+
 const daftar = () => {
   if (!fs.existsSync(FOLDER_CADANGAN)) return console.log('Belum ada cadangan.');
   const isi = fs.readdirSync(FOLDER_CADANGAN).filter((n) => fs.existsSync(path.join(FOLDER_CADANGAN, n, 'manifest.json'))).sort();
@@ -212,9 +316,9 @@ const daftar = () => {
 const main = async () => {
   const [perintah, ...sisa] = process.argv.slice(2);
   if (perintah === 'buat') {
-    const { folder, manifest } = await buatCadangan();
+    const { folder, manifest, berkasBaru, ukuranBaru } = await buatCadangan();
     const total = Object.values(manifest.jumlah_baris).reduce((a, b) => a + b, 0);
-    console.log(`Cadangan dibuat: ${path.relative(FOLDER_SERVER, folder)} (${Object.keys(manifest.jumlah_baris).length} tabel, ${total} baris, ${manifest.jumlah_berkas_uploads} berkas).`);
+    console.log(`Cadangan dibuat: ${path.relative(FOLDER_SERVER, folder)} (${Object.keys(manifest.jumlah_baris).length} tabel, ${total} baris, ${manifest.jumlah_berkas_uploads} berkas; ${berkasBaru} berkas baru disalin, ${teksUkuran(ukuranBaru)}).`);
     console.log('Isinya memuat data pribadi: simpan di tempat aman, jangan di-commit atau dibagikan.');
   } else if (perintah === 'daftar') {
     daftar();
@@ -253,4 +357,7 @@ const waktuCadanganHarianTerakhir = () => {
   return new Date(Number(t.slice(0, 4)), Number(t.slice(4, 6)) - 1, Number(t.slice(6, 8)), Number(j.slice(0, 2)), Number(j.slice(2, 4)), Number(j.slice(4, 6)));
 };
 
-module.exports = { buatCadangan, pulihkan, daftarBerkas, hapusCadanganHarianLama, waktuCadanganHarianTerakhir, FOLDER_CADANGAN };
+module.exports = {
+  buatCadangan, pulihkan, daftarBerkas, hapusCadanganHarianLama, waktuCadanganHarianTerakhir, FOLDER_CADANGAN,
+  cadangkanUploads, sumberBerkasCadangan, periksaBerkasCadangan, bersihkanGudang, teksUkuran,
+};
