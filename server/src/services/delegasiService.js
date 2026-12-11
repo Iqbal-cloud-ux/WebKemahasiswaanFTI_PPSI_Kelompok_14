@@ -175,6 +175,11 @@ const buatDelegasi = async ({ data = {}, aktor, ipAddress }) => {
       if (peran === aktor.role) {
         pemberi = await muatAkun(conn, aktor.id);
       } else if (bolehKelolaAkunPejabat(aktor.role)) {
+        // Admin bukan Dekan tidak menyentuh apa pun milik Dekan (batasan UAT 11 Desember 2026; temuan uji keamanan
+        // 12 Desember 2026: tanpa ini admin bisa memberi orang lain wewenang tanda tangan Dekan).
+        if (peran === 'dekan' && aktor.role !== 'dekan') {
+          throw new GalatAplikasi('Hanya Dekan yang dapat mendelegasikan wewenang Dekan.', 403);
+        }
         pemberi = await muatAkun(conn, Number(data.pemberi_id));
         if (!pemberi || pemberi.role !== peran || Number(pemberi.is_active) !== 1) {
           throw new GalatAplikasi(`Pilih akun ${NAMA_PERAN[peran]} yang aktif sebagai pemberi delegasi.`, 400);
@@ -229,7 +234,7 @@ const buatDelegasi = async ({ data = {}, aktor, ipAddress }) => {
 const bolehCabut = (baris, aktor) => Number(baris.pemberi_id) === Number(aktor.id)
   || Number(baris.dibuat_oleh) === Number(aktor.id)
   || baris.peran === aktor.role
-  || bolehKelolaAkunPejabat(aktor.role);
+  || (bolehKelolaAkunPejabat(aktor.role) && baris.peran !== 'dekan'); // delegasi Dekan: hanya Dekan atau pemberi/pembuatnya
 
 // Mencabut lebih awal. Delegasi lanjutan dari delegasi ini ikut tidak berlaku (rantaiBerjalan).
 const cabutDelegasi = async ({ id, aktor, ipAddress }) => denganTransaksi(async (conn) => {

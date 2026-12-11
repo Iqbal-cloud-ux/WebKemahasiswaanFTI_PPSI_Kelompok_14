@@ -207,6 +207,21 @@ test('cabut: pejabat asli, pembuat, Dekan, dan admin boleh; penerima dan pejabat
   await cabutDelegasi({ id: d2.id, aktor: aktor(1) }); // Dekan
 });
 
+test('admin bukan Dekan tidak boleh membuat atau mencabut delegasi wewenang Dekan (temuan uji keamanan 12 Desember 2026)', async () => {
+  ulang();
+  await assert.rejects(
+    buatDelegasi({ data: isian(6, { peran: 'dekan', pemberi_id: 1 }), aktor: aktor(5) }), // admin Kasi: Dekan -> staf
+    { status: 403, message: /Hanya Dekan yang dapat mendelegasikan wewenang Dekan/ }
+  );
+  assert.equal(delegasi.length, 0);
+
+  const d = aktifkan({ peran: 'dekan', pemberi_id: 1, penerima_id: 2 }); // dibuat Dekan sendiri
+  await assert.rejects(cabutDelegasi({ id: d.id, aktor: aktor(5) }), { status: 403 });
+  assert.ok(!d.dicabut_at);
+  await cabutDelegasi({ id: d.id, aktor: aktor(1) });
+  assert.ok(d.dicabut_at);
+});
+
 test('log pembuatan delegasi menyebut jabatan, pemberi, pengganti, masa, dan alasan tanpa NIP', async () => {
   ulang();
   await buatDelegasi({ data: isian(5), aktor: aktor(4) });

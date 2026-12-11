@@ -178,7 +178,7 @@ export function DelegasiWewenangPage({ user }) {
                   <label htmlFor="delegasi-peran">Jabatan</label>
                   <select id="delegasi-peran" required value={form.peran} onChange={ubah('peran')}>
                     <option value="" disabled>Pilih jabatan</option>
-                    {Object.entries(NAMA_PEJABAT).map(([kode, label]) => <option key={kode} value={kode}>{label}</option>)}
+                    {Object.entries(NAMA_PEJABAT).filter(([kode]) => !(hak.admin_bukan_dekan && kode === 'dekan')).map(([kode, label]) => <option key={kode} value={kode}>{label}</option>)}
                   </select>
                   <label htmlFor="delegasi-pemberi">Pejabat yang berhalangan</label>
                   <select id="delegasi-pemberi" required value={form.pemberi_id} onChange={ubah('pemberi_id')} disabled={!form.peran}>
