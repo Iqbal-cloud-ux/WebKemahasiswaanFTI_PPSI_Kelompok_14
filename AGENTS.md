@@ -164,12 +164,15 @@ server/   Backend: Node.js + Express (REST API)
   `mahasiswa`, `staf`, `kakor` (Kepala Kantor), `wadek1` (Wakil Dekan 1), `dekan`, dan `kasi`
   (Kepala Seksi Umum & Akademik, ditambahkan di migrasi 009), dan `wadek2` (Wakil Dekan II, migrasi 015; disiapkan
   untuk jaga-jaga, baru terpakai bila Dekan membuat akunnya).
-- Autentikasi: login dengan NIM/email dan kata sandi; sandi disimpan dalam bentuk hash; sesi/token
-  berakhir otomatis bila tidak aktif (usulan 30 menit). `[BELUM FINAL: mekanisme token]`
+- Autentikasi: login dengan NIM/email dan kata sandi; sandi disimpan dalam bentuk hash bcrypt. Token JWT
+  (`server/src/utils/token.js`, masa `JWT_EXPIRES_IN`, bawaan 30 menit) disimpan di `localStorage`; selama pengguna
+  aktif, client memperpanjangnya lewat `POST /api/auth/refresh` (`client/src/hooks/useSession.js`), dan sesi
+  berakhir setelah 30 menit tidak aktif. Logout dan ganti kata sandi mencabut semua token akun lewat
+  `users.versi_token` (migrasi 008).
 - Library tambahan (CSS framework, pembuat PDF, pembuat QR, dll.): cek `client/package.json` dan
   `server/package.json` sebelum menambah library baru. Jangan menambah dependensi tanpa alasan jelas.
-- Proyek masih berkembang: baru kerangka, autentikasi, dan sebagian halaman yang ada. Lihat isi
-  `client/src` dan `server/src` yang sebenarnya sebelum menambah file, karena strukturnya terus bertambah.
+- Semua fitur utama sudah ada dan proyek berada di tahap UAT dan rilis. Lihat isi `client/src` dan
+  `server/src` yang sebenarnya sebelum menambah file, karena strukturnya bisa berbeda dari ringkasan di sini.
   Jalankan perintah lewat skrip di `package.json` masing-masing.
 
 ## Menjalankan di komputer lokal
@@ -276,7 +279,9 @@ Pengguna tanpa login selalu diarahkan ke halaman login. Penolakan akses memakai 
   punya TTE resmi BSrE, lalu API BSrE diintegrasikan; rincian integrasi API menunggu akses resmi BSrE.)
 - Status "S1 reguler" untuk Permohonan Penyesuaian UKT belum disimpan di database (saat ini hanya
   jenjang S1 yang diperiksa).
-- Penandatangan per jenis surat (rincian di `docs/alur-status.md`). Masih terbuka: penandatangan layanan
+- Penandatangan per jenis surat (rincian di `docs/alur-status.md`). Keputusan 12 Desember 2026: Penyesuaian UKT,
+  Pengembalian UKT, dan Kliring/Wisuda dirilis nonaktif; FTI mengatur dan mengaktifkannya sendiri lewat Staf Akademik.
+  Masih terbuka: penandatangan layanan
   Penyesuaian UKT, Pengembalian UKT, dan Kliring/Wisuda (belum ada contoh); kalimat "Mengetahui" di surat terbit (usulan); pindah mahasiswa lewat alasan di formulir Pengunduran Diri (usulan); dan arti
   kode pada nomor surat.
   Sudah diputuskan (6 Desember 2026): Kepala Kantor = Kepala Kantor Sekretariat; peran baru `kasi` (Kepala

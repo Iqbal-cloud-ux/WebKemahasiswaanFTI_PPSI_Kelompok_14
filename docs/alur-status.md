@@ -19,6 +19,7 @@ Pengembalian UKT (PENGEMBALIAN-UKT)	[BELUM FINAL]	[BELUM FINAL]	[BELUM FINAL]	di
 Pendaftaran Wisuda Online atau Kliring Fakultas (KLIRING-WISUDA)	[BELUM FINAL]	[BELUM FINAL]	[BELUM FINAL]	diatur staf	belum ada contoh
 
 Catatan:
+- Keputusan pengguna 12 Desember 2026: tiga layanan di atas yang belum punya contoh surat (Penyesuaian UKT, Pengembalian UKT, Kliring/Wisuda) dirilis dalam keadaan NONAKTIF. FTI (lewat Staf Akademik di menu Jenis Layanan & Template) sendiri yang mengatur template, penanda tangan, dan format nomornya lalu mengaktifkannya bila diperlukan; tidak perlu perubahan kode.
 - "Kepala Kantor" (peran kakor) sama dengan jabatan "Kepala Kantor Sekretariat" di surat (dikonfirmasi pengguna, 6 Desember 2026).
 - Jabatan di surat Aktif Kuliah Orang Tua tertulis "Kepala Seksi Umum Akademik" di badan surat dan "Kepala Seksi Umum & Akademik" di blok tanda tangan. Sistem memakai "Kepala Seksi Umum & Akademik".
 - Untuk tiga layanan tanpa contoh, staf menunjuk penanda tangan, tulisan a.n., dan jenis tanda tangan di menu Jenis Layanan. Selama penanda tangan belum ditunjuk, draf tidak bisa diteruskan. Jangan mengisi penanda tangan bawaan untuk ketiga layanan ini di seed.

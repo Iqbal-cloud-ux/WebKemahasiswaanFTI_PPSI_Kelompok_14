@@ -10,8 +10,9 @@ export const hariIni = () => {
 }
 
 // Membuang karakter yang tidak boleh diketik. angka: hanya digit. desimal: digit dengan satu titik
-// (koma diubah menjadi titik) dan paling banyak dua angka di belakang titik.
+// (koma diubah menjadi titik) dan paling banyak dua angka di belakang titik. romawi: huruf kapital I, V, X, L saja.
 export const rapikanAngka = (jenis, teks) => {
+  if (jenis === 'romawi') return teks.toUpperCase().replace(/[^IVXL]/g, '')
   if (jenis === 'angka') return teks.replace(/\D/g, '')
   if (jenis === 'desimal') {
     const [depan, ...belakang] = teks.replace(/,/g, '.').replace(/[^\d.]/g, '').split('.')

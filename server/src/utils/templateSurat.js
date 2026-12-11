@@ -32,6 +32,7 @@ const VARIABEL_TERBIT = ['no_surat', 'tanggal'];
 // jenis 'angka' = hanya digit (misalnya SKS, NIP); jenis 'desimal' = digit dengan satu titik (misalnya IPK).
 // Isian tidak wajib yang kosong dicetak "-".
 // jenis 'pilihan' = dipilih dari daftar `pilihan` (dropdown); nilai lain ditolak.
+// jenis 'romawi' = angka Romawi (misalnya periode wisuda V); huruf kecil diubah menjadi kapital sebelum diperiksa.
 // pola + pesanPola = pemeriksaan format (teks regex, agar bisa dikirim ke tampilan sebagai JSON).
 const ISIAN_LAYANAN = {
   'AKTIF-ORTU': [
@@ -53,6 +54,13 @@ const ISIAN_LAYANAN = {
     { nama: 'sks', label: 'Jumlah SKS', jenis: 'angka', maks: 3, pola: '^\\d{2,3}$', pesanPola: 'Jumlah SKS berupa angka, misalnya 147', petunjuk: 'Contoh: 147' },
     { nama: 'ipk', label: 'IPK', jenis: 'desimal', maks: 4, pola: '^(4\\.00?|4|[0-3](\\.\\d{1,2})?)$', pesanPola: 'IPK berupa angka 0 sampai 4.00 dengan titik, misalnya 3.45', petunjuk: 'Contoh: 3.45' },
     { nama: 'predikat', label: 'Predikat lulus', maks: 50, petunjuk: 'Sesuai transkrip, contoh: Sangat Memuaskan' },
+    // Periode wisuda Universitas Andalas yang akan diikuti, dicetak "Wisuda V Universitas Andalas". Dulu diisi staf
+    // di draf; sejak 12 Desember 2026 diisi mahasiswa dan staf cukup memeriksanya (keputusan pengguna).
+    {
+      nama: 'periode_wisuda', label: 'Periode wisuda yang akan diikuti', jenis: 'romawi', maks: 8,
+      pola: '^(?=[IVXL])(XL|L?X{0,3})(IX|IV|V?I{0,3})$', pesanPola: 'Periode wisuda ditulis dengan angka Romawi, misalnya V',
+      petunjuk: 'Angka Romawi sesuai wisuda.unand.ac.id, contoh: V',
+    },
   ],
   'TIDAK-BEASISWA': [
     { nama: 'alamat_rumah', label: 'Alamat rumah', maks: 200 },
@@ -98,9 +106,9 @@ const LAYANAN_TANPA_NOMOR = ['TIDAK-BEASISWA'];
 
 // Variabel yang diisi staf langsung di isi draf (tidak diisi mahasiswa). Di draf baru muncul sebagai penanda
 // [ISI OLEH STAF: ...]; draf tidak bisa diteruskan ke pimpinan selama penanda itu masih ada.
-const VARIABEL_STAF = {
-  periode_wisuda: 'Periode wisuda, misalnya V',
-};
+// Saat ini kosong: periode wisuda pindah ke isian mahasiswa (12 Desember 2026). Mekanismenya tetap ada untuk
+// variabel serupa di kemudian hari, dan draf lama yang masih memuat penanda tetap tertahan sampai diisi.
+const VARIABEL_STAF = {};
 const PENANDA_ISI_STAF = '[ISI OLEH STAF:';
 const penandaIsiStaf = () => Object.fromEntries(Object.entries(VARIABEL_STAF).map(([nama, arti]) => [nama, `${PENANDA_ISI_STAF} ${arti}]`]));
 
@@ -131,7 +139,7 @@ const GRUP_VARIABEL = [
   { judul: 'Penanda tangan', variabel: ['ttd_nama', 'ttd_nip', 'ttd_pangkat', 'ttd_jabatan', 'ttd_atas_nama'] },
   { judul: 'Diisi saat surat terbit', variabel: ['no_surat', 'tanggal'] },
   { judul: 'Diisi staf di isi draf', variabel: Object.keys(VARIABEL_STAF) },
-];
+].filter((grup) => grup.variabel.length);
 const variabelIsianLayanan = (kodeLayanan) => (ISIAN_LAYANAN[kodeLayanan] || []).map((isian) => isian.nama);
 
 // Variabel isian milik layanan LAIN yang dipakai di teks template layanan ini, misalnya {{ortu_nama}} di
@@ -150,7 +158,7 @@ const CONTOH_ISIAN = {
   alamat: 'Jl. Contoh No. 1, Padang', gelar_lulus: 'Sarjana Komputer (S.Kom.)', sks: '147', ipk: '3.45',
   predikat: 'Sangat Memuaskan', alamat_rumah: 'Jl. Contoh No. 1, Padang', nama_beasiswa: 'Beasiswa Contoh Tahun 2026',
   alamat_lengkap: 'Jl. Contoh No. 1, Padang', ipk_terakhir: '3.10', jumlah_sks: '84', tahun_akademik_berhenti: '2026/2027',
-  nama_ortu: 'Budi Santoso', keterangan_alasan: 'Universitas Contoh',
+  nama_ortu: 'Budi Santoso', keterangan_alasan: 'Universitas Contoh', periode_wisuda: 'V',
 };
 const contohIsianLayanan = (kodeLayanan) => Object.fromEntries((ISIAN_LAYANAN[kodeLayanan] || []).map((isian) => {
   if (isian.jenis === 'tanggal') return [isian.nama, '24 April 2000'];
@@ -171,7 +179,8 @@ const validasiDataIsian = (kodeLayanan, masukan) => {
   const hasil = {};
   const kosong = [];
   for (const isian of daftar) {
-    const nilai = typeof data[isian.nama] === 'string' ? data[isian.nama].replace(/\s+/g, ' ').trim() : '';
+    let nilai = typeof data[isian.nama] === 'string' ? data[isian.nama].replace(/\s+/g, ' ').trim() : '';
+    if (isian.jenis === 'romawi') nilai = nilai.toUpperCase();
     if (!nilai && isian.wajib !== false) kosong.push(isian.label);
     if (nilai.length > isian.maks) throw new GalatAplikasi(`${isian.label} maksimal ${isian.maks} karakter`, 400);
     if (nilai && isian.jenis === 'tanggal') {

@@ -72,8 +72,10 @@ Dokumen yang diunggah:
 Template surat mengikuti contoh surat resmi FTI (25 November 2026), ditandatangani **Dekan langsung**
 (tanpa "a.n."), dengan nama kementerian terbaru di kop (contoh resmi berasal dari tahun 2024 dan masih memakai
 nama kementerian lama). Mahasiswa mengisi tempat dan tanggal lahir, alamat, ujian sarjana yang diluluskan
-(gelar), tanggal lulus, jumlah SKS, IPK, dan predikat lulus; staf memeriksanya terhadap dokumen pendukung.
-Periode wisuda (wisuda ke berapa) diisi staf di isi draf. Baris "Tanggal" di contoh resmi berada di bawah
+(gelar), tanggal lulus, jumlah SKS, IPK, predikat lulus, dan periode wisuda yang akan diikuti; staf memeriksanya
+terhadap dokumen pendukung. Periode wisuda (wisuda ke berapa, dicetak "Wisuda V Universitas Andalas") diisi
+mahasiswa dengan angka Romawi sejak 12 Desember 2026 (keputusan pengguna; dulu diisi staf di isi draf); staf cukup
+mencocokkannya dengan bukti terdaftar di wisuda.unand.ac.id dan bisa mengoreksinya di isi draf bila salah. Baris "Tanggal" di contoh resmi berada di bawah
 "lulus ujian Sarjana", jadi artinya **tanggal lulus ujian sarjana**, yaitu tanggal lulus sidang atau ujian
 komprehensif. Ini bukan tanggal yudisium, karena yudisium hanya pengumuman kelulusan menjelang wisuda (keputusan
 pengguna, 9 Desember 2026; menggantikan dugaan sebelumnya bahwa ini tanggal yudisium). Tanggal ini diisi mahasiswa

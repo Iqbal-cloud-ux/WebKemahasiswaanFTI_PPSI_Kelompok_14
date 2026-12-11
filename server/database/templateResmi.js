@@ -117,7 +117,7 @@ const TEMPLATE_RESMI = {
 
   // 3. Surat Keterangan Lulus. Huruf isi Arial (Helvetica) seperti contoh resmi; nama kementerian di kop
   //    memakai nama terbaru (keputusan 25 November 2026). Data kelulusan diisi mahasiswa (ISIAN_LAYANAN),
-  //    periode wisuda diisi staf (VARIABEL_STAF), pas foto dari syarat "Pas foto 3x4" (JPG/PNG).
+  //    periode wisuda juga diisi mahasiswa sejak 12 Desember 2026 (dulu staf), pas foto dari syarat "Pas foto 3x4" (JPG/PNG).
   'KET-LULUS': {
     formatNomor: 'T/{urut}/UN16.15.D/PK.05.00/{tahun}',
     header: kopFti('KEMENTERIAN PENDIDIKAN TINGGI, SAINS,', 'DAN TEKNOLOGI', { telp: true }),

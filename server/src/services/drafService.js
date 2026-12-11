@@ -286,7 +286,7 @@ const teruskanDraf = (pengajuanId, aktor) => denganTransaksi(async (conn) => {
   if (!surat?.isi_draf || !surat.file_draf_path) {
     throw new GalatAplikasi('Simpan draf terlebih dahulu sebelum meneruskan', 400);
   }
-  // Bagian yang wajib diisi staf (misalnya periode wisuda) harus sudah diganti sebelum diteruskan.
+  // Bagian yang wajib diisi staf ([ISI OLEH STAF: ...], VARIABEL_STAF) harus sudah diganti sebelum diteruskan.
   const belumDiisi = [...surat.isi_draf.matchAll(/\[ISI OLEH STAF:\s*([^\]]*)\]/g)].map((m) => m[1].trim());
   if (belumDiisi.length > 0 || surat.isi_draf.includes(PENANDA_ISI_STAF)) {
     throw new GalatAplikasi(`Lengkapi dulu bagian draf yang ditandai [ISI OLEH STAF]: ${belumDiisi.join(', ') || 'lihat isi draf'}. Simpan, lalu teruskan`, 400);

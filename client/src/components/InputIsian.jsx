@@ -33,7 +33,8 @@ export function InputIsian({ item, id, value, onChange, galat = '' }) {
       </>
     )
   }
-  const angka = item.jenis === 'angka' || item.jenis === 'desimal'
+  // romawi ikut dirapikan saat diketik: huruf kecil jadi kapital, selain I, V, X, L dibuang.
+  const angka = item.jenis === 'angka' || item.jenis === 'desimal' || item.jenis === 'romawi'
   return (
     <>
       <input

@@ -51,3 +51,20 @@ test('template bawaan memakai jabatan penanda tangan layanan, bukan "Dekan" tert
   assert.deepEqual(kaki.slice(0, 5), ['Padang, {{tanggal}}', 'Kepala Kantor Sekretariat', '[[ttd]]', '**Pejabat Uji**', 'NIP 990000000000000101']);
   assert.match(isiVariabel(isi, nilai), /Yang bertanda tangan di bawah ini, Kepala Kantor Sekretariat Fakultas Teknologi Informasi/);
 });
+
+// Periode wisuda Surat Keterangan Lulus diisi mahasiswa dengan angka Romawi (keputusan pengguna 12 Desember 2026).
+const SKL = {
+  tempat_lahir: 'Padang', tanggal_lahir: '2000-04-24', alamat: 'Jl. Contoh No. 1', gelar_lulus: 'Sarjana Komputer (S.Kom.)',
+  tanggal_lulus: '2026-08-14', sks: '147', ipk: '3.45', predikat: 'Sangat Memuaskan',
+};
+test('periode wisuda SKL wajib diisi mahasiswa dengan angka Romawi; huruf kecil dijadikan kapital', () => {
+  assert.ok(ISIAN_LAYANAN['KET-LULUS'].some((i) => i.nama === 'periode_wisuda'));
+  assert.throws(() => validasiDataIsian('KET-LULUS', SKL), { status: 400, message: /Periode wisuda yang akan diikuti/ });
+  for (const benar of ['I', 'IV', 'V', 'IX', 'XII', 'XL']) {
+    assert.equal(validasiDataIsian('KET-LULUS', { ...SKL, periode_wisuda: benar }).periode_wisuda, benar, benar);
+  }
+  assert.equal(validasiDataIsian('KET-LULUS', { ...SKL, periode_wisuda: ' v ' }).periode_wisuda, 'V');
+  for (const salah of ['5', 'IIII', 'VV', 'IC', 'Lima', 'V-2026']) {
+    assert.throws(() => validasiDataIsian('KET-LULUS', { ...SKL, periode_wisuda: salah }), { status: 400, message: /angka Romawi/ }, salah);
+  }
+});
