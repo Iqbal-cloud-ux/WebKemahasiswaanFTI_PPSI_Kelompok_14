@@ -2,9 +2,6 @@ import { useState } from 'react'
 import { Bell, ChevronDown, FilePlus2, History, Home, LogOut, Menu, UserRound, X } from 'lucide-react'
 import { useSidebarTersembunyi } from '../hooks/useSidebarTersembunyi.js'
 
-// Kerangka halaman mahasiswa: sidebar kiri + topbar, sama dengan halaman staf
-// (memakai kelas CSS staff-* di layouts/portal.css agar tampilan dan perilaku HP identik).
-// Profil dan Keluar hanya ada di menu akun (tombol avatar di bar atas), tidak diulang di sidebar.
 const NAVIGATION = [
   { view: 'home', label: 'Beranda', icon: Home },
   { view: 'apply', label: 'Pengajuan Layanan', icon: FilePlus2 },

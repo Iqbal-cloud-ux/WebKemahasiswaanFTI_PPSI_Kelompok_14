@@ -1,7 +1,5 @@
 const db = require('../config/db');
 
-// Notifikasi dibuat oleh statusService saat status pengajuan berubah. Model ini hanya membaca
-// dan menandai sudah dibaca; selalu dibatasi pada user_id penerima.
 const BATAS = 100;
 
 const Notifikasi = {
@@ -20,7 +18,6 @@ const Notifikasi = {
     return jumlah;
   },
 
-  // Mengembalikan jumlah baris yang berubah; 0 berarti notifikasi bukan milik user ini atau sudah dibaca.
   tandaiDibaca: async (userId, id) => {
     const [hasil] = await db.query('UPDATE notifikasi SET is_read = 1 WHERE id = ? AND user_id = ?', [id, userId]);
     return hasil.affectedRows;

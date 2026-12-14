@@ -1,10 +1,6 @@
 import { useEffect, useState } from 'react'
 import { AlertCircle } from 'lucide-react'
 
-// PDF yang ditampilkan langsung di halaman (bukan pop-up). PDF diambil lewat request yang membawa token,
-// lalu ditampilkan dari blob lokal; tidak ada URL file yang bisa dibuka tanpa login.
-// muat = fungsi stabil (useCallback) yang mengembalikan fetch PDF, misalnya () => pdfDrafRequest(id).
-// Gaya: .pimpinan-pdf, .pimpinan-pdf-link, .pimpinan-pdf-pesan di pages/pimpinan/pimpinan.css.
 export function PdfSematan({ muat, judul }) {
   const [state, setState] = useState({ status: 'memuat', url: '', pesan: '' })
 

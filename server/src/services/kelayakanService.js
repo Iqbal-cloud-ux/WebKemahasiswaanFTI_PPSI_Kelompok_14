@@ -1,5 +1,3 @@
-// Syarat peserta per layanan yang diperiksa sistem sebelum pengajuan dikirim
-// (docs/persyaratan-layanan.md). Layanan tanpa aturan di sini boleh diajukan semua mahasiswa.
 const db = require('../config/db');
 const { hitungSemester } = require('../utils/semester');
 const { statusStudi } = require('../utils/statusStudi');
@@ -7,8 +5,6 @@ const { statusStudi } = require('../utils/statusStudi');
 const BOLEH = { boleh: true, alasan: null };
 
 const ATURAN = {
-  // Layanan 4: mahasiswa S1, aktif mulai semester 3, hanya sekali selama masa studi.
-  // [BELUM FINAL] status "reguler" belum disimpan; yang diperiksa hanya jenjang S1.
   'PENYESUAIAN-UKT': async (executor, { layanan, mahasiswa }) => {
     if (!mahasiswa.jenjang || !mahasiswa.angkatan) {
       return { boleh: false, alasan: 'Data jenjang atau angkatan Anda belum tercatat. Hubungi Staf Akademik untuk melengkapinya.' };
@@ -32,8 +28,6 @@ const ATURAN = {
   },
 };
 
-// layanan: { id, kode_layanan }, mahasiswa: baris users (id, jenjang, angkatan).
-// Mahasiswa yang sudah lulus (masa tenggang) tidak boleh membuat pengajuan baru untuk layanan apa pun.
 const periksaKelayakan = async ({ layanan, mahasiswa }, executor = db) => {
   const status = statusStudi(mahasiswa);
   if (!status.bolehAjukan) return { boleh: false, alasan: status.pesan };

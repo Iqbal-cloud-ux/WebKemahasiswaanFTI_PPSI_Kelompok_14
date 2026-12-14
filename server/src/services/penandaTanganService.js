@@ -1,8 +1,3 @@
-// Kelola data pejabat penanda tangan surat oleh Staf Akademik (tabel penanda_tangan, migrasi 004 dan 009).
-// Nama dan NIP pejabat sungguhan hanya diisi lewat sini, tidak pernah ditulis di kode, seed, atau dokumen
-// (repositori publik). Pejabat tidak bisa dihapus karena datanya disalin ke draf dan surat; cukup dinonaktifkan.
-// Pejabat yang masih ditunjuk sebuah layanan tidak boleh dinonaktifkan, agar layanan itu tidak kehilangan
-// penanda tangan tanpa disadari (docs/alur-status.md "Penandatangan per jenis surat").
 const db = require('../config/db');
 const { LogAktivitas } = require('../models/logModel');
 const { denganTransaksi } = require('../utils/transaksi');
@@ -37,7 +32,6 @@ const log = (executor, aktor, action, description) => LogAktivitas.create({
   userId: aktor.id, action, description, ipAddress: aktor.ip,
 }, executor);
 
-// Semua pejabat (aktif dan nonaktif) beserta layanan yang menunjuknya.
 const daftar = async (aktor) => {
   pastikanStaf(aktor);
   const [rows] = await db.query(
@@ -83,7 +77,6 @@ const tambah = (input, aktor) => {
   });
 };
 
-// Perubahan berlaku untuk draf yang disimpan sesudahnya; draf dan surat yang sudah ada memakai salinannya sendiri.
 const ubah = (id, input, aktor) => {
   pastikanStaf(aktor);
   const data = validasi(input);

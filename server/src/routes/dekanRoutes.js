@@ -8,7 +8,6 @@ const dekan = [verifyToken, checkRole('dekan')];
 
 router.get('/pengaturan-tte', ...dekan, pengaturanTte.ambil);
 router.put('/pengaturan-tte', ...dekan, pengaturanTte.simpan);
-// Manajemen akun pejabat dan staf pindah ke /api/akun-pejabat (routes/akunPejabatRoutes.js, UAT 11 Desember 2026).
 router.get('/antrean', ...dekan, antrean);
 router.get('/riwayat', ...dekan, riwayat);
 router.get('/:pengajuanId', ...dekan, detail);

@@ -23,7 +23,6 @@ const ambilRekap = async (req, res) => {
   }
 };
 
-// format=xlsx (Excel) atau csv. PDF dibuat di client lewat cetak browser.
 const FORMAT_EKSPOR = {
   csv: { fungsi: 'eksporCsv', tipe: 'text/csv; charset=utf-8' },
   xlsx: { fungsi: 'eksporExcel', tipe: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' },

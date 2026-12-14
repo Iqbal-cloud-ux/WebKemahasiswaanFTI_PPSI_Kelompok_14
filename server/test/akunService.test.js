@@ -1,7 +1,6 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 
-// Database tiruan: setiap kueri dicatat dan dijawab oleh fungsi jawab(sql, parameter).
 const dbPath = require.resolve('../src/config/db');
 const logPath = require.resolve('../src/models/logModel');
 const kueri = [];
@@ -9,7 +8,6 @@ let jawab = async () => [[]];
 const conn = {
   query: async (sql, parameter) => {
     kueri.push({ sql, parameter });
-    // Batas berlaku kata sandi awal impor dihitung database (NOW() + n hari).
     if (sql.includes('AS berlaku_sampai')) return [[{ berlaku_sampai: '2026-12-15 10:00' }]];
     return jawab(sql, parameter);
   },
@@ -218,7 +216,6 @@ test('template impor memiliki lembar data dan petunjuk dengan judul kolom yang d
   await workbook.xlsx.load(buffer);
 
   assert.deepEqual(workbook.worksheets.map((sheet) => sheet.name), ['Data Akun', 'Petunjuk']);
-  // Kolom Jenjang tidak ada lagi di template baru, tetapi masih diterima dari template lama (lihat tes impor).
   assert.deepEqual(workbook.worksheets[0].getRow(1).values.slice(1), HEADER_IMPOR.slice(0, 4));
 });
 
@@ -256,7 +253,6 @@ test('impor membuat akun valid, melewati data invalid dan duplikat, serta hanya 
   assert.equal(inserts[1].parameter[5], 'S1');
   assert.equal(hasil.dibuat[0].prodi, 'Sistem Informasi');
   assert.equal(hasil.dibuat[1].prodi, 'Teknik Komputer');
-  // Kata sandi awal = NIM, berlaku 7 hari, tidak dikirim balik ke tampilan.
   assert.equal(hasil.dibuat.some((item) => 'kata_sandi_sementara' in item), false);
   assert.equal(hasil.sandi_awal_berlaku_sampai, '2026-12-15 10:00');
   assert.match(kueri.find(({ sql }) => sql.includes('AS berlaku_sampai')).sql, /NOW\(\) \+ INTERVAL \? DAY/);

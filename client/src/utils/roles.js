@@ -1,4 +1,3 @@
-// Alamat beranda tiap peran (pola rute mengikuti docs/alur-layar.md).
 export const ROLE_ROUTES = {
   mahasiswa: '/mahasiswa',
   staf: '/staf',
@@ -19,8 +18,6 @@ export const ROLE_LABELS = {
   dekan: 'Dekan',
 }
 
-// Nilai kolom users.role di database: ENUM('mahasiswa','staf','kasi','kakor','wadek1','wadek2','dekan').
-// wadek2 (Wakil Dekan II, migrasi 015) disiapkan untuk jaga-jaga; aktif bila Dekan membuat akunnya.
 const DB_ROLES = {
   mahasiswa: 'mahasiswa',
   staf: 'staf',

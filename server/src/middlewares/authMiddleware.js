@@ -3,7 +3,6 @@ const User = require('../models/userModel');
 const { sendError } = require('../utils/responseHandler');
 const { statusStudi } = require('../utils/statusStudi');
 
-// Selama akun wajib mengganti kata sandi sementara (migrasi 008), hanya permintaan ini yang dilayani.
 const BOLEH_SAAT_WAJIB_GANTI_SANDI = new Set([
   'GET /api/auth/me',
   'POST /api/auth/refresh',
@@ -12,14 +11,9 @@ const BOLEH_SAAT_WAJIB_GANTI_SANDI = new Set([
   'PUT /api/profil/kata-sandi',
 ]);
 
-// 1. Middleware Verifikasi Token JWT
-// Selain tanda tangan token, akun diperiksa ulang di database pada setiap permintaan, agar akun
-// yang dinonaktifkan, dihapus, diganti perannya, atau ditutup karena lulus/lewat masa studi
-// (utils/statusStudi.js) tidak bisa dipakai sampai tokennya habis. Token yang versinya lebih lama
-// dari users.versi_token (sesudah logout atau ganti kata sandi) juga ditolak.
 const verifyToken = async (req, res, next) => {
   const authHeader = req.headers['authorization'];
-  const token = authHeader && authHeader.split(' ')[1]; // Format: "Bearer <TOKEN>"
+  const token = authHeader && authHeader.split(' ')[1];
 
   if (!token) {
     return sendError(res, 'Akses ditolak. Token tidak ditemukan', 401);
@@ -29,7 +23,6 @@ const verifyToken = async (req, res, next) => {
   try {
     decoded = jwt.verify(token, process.env.JWT_SECRET);
   } catch {
-    // 401 = belum/tidak lagi terautentikasi. 403 khusus untuk peran yang tidak berhak.
     return sendError(res, 'Sesi tidak valid atau sudah berakhir. Silakan masuk kembali', 401);
   }
 
@@ -53,11 +46,10 @@ const verifyToken = async (req, res, next) => {
     return sendError(res, 'Terjadi kesalahan pada server. Coba lagi beberapa saat lagi', 500);
   }
 
-  req.user = decoded; // Menyimpan data payload user (id, identifier, role, nama) ke objek request
+  req.user = decoded;
   return next();
 };
 
-// 2. Middleware Control Hak Akses Berdasarkan Role (RBAC)
 const checkRole = (...allowedRoles) => {
   return (req, res, next) => {
     if (!req.user || !allowedRoles.includes(req.user.role)) {

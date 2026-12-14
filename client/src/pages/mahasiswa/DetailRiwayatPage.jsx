@@ -3,10 +3,6 @@ import { useParams } from 'react-router-dom'
 import { StatusMuat } from './BerandaMahasiswaPage.jsx'
 import { DetailPengajuan } from './DetailPengajuan.jsx'
 
-// Halaman detail satu pengajuan (/mahasiswa/riwayat/:noReferensi), menggantikan daftar Riwayat.
-// Dibuka dari baris Riwayat, Beranda, atau Notifikasi. Pengajuan dicari dari daftar milik mahasiswa
-// yang sedang login (pengajuan = { status, data, pesan } dari MahasiswaPortal); server tetap memeriksa
-// hak akses saat detailnya diambil.
 export function DetailRiwayatPage({ pengajuan, onPerbaiki, onKembali }) {
   const { noReferensi } = useParams()
   const submission = pengajuan.data.find((item) => item.id === noReferensi)

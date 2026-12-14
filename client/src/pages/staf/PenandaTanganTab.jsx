@@ -6,17 +6,12 @@ import {
 } from '../../services/api.js'
 import { NAMA_PEJABAT } from '../../utils/statusPengajuan.js'
 
-// Peran persetujuan yang bisa dipilih untuk pejabat (penanda_tangan.peran, migrasi 009).
 const PERAN = ['kasi', 'kakor', 'wadek1', 'wadek2', 'dekan']
 const KOSONG = { nama: '', nip: '', pangkat_golongan: '', jabatan: '', peran: '' }
 
-// Tab Penanda Tangan di Jenis Layanan & Template: daftar pejabat yang namanya dicetak di surat.
-// Nama dan NIP pejabat sungguhan hanya diisi lewat sini (tidak pernah di kode atau seed; repositori publik).
-// Pejabat tidak dihapus, hanya dinonaktifkan; pejabat yang masih ditunjuk layanan tidak bisa dinonaktifkan.
-// onPesan(notice) menampilkan pesan di halaman induk; onBerubah() memuat ulang data layanan (pilihan pejabat).
 export function PenandaTanganTab({ onPesan, onBerubah }) {
   const [daftar, muat] = useDataServer(daftarPenandaTanganRequest)
-  const [editor, setEditor] = useState(null) // { id?, nama, nip, pangkat_golongan, jabatan, peran }
+  const [editor, setEditor] = useState(null)
   const [formError, setFormError] = useState('')
   const [saving, setSaving] = useState(false)
 

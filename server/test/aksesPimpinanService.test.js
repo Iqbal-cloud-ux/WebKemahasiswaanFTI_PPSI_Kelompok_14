@@ -1,7 +1,6 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 
-// Database tiruan: satu pengajuan dengan status tertentu dan peran yang pernah memberi persetujuan.
 let pengajuan;
 const dbPath = require.resolve('../src/config/db');
 require.cache[dbPath] = {
@@ -14,7 +13,6 @@ require.cache[dbPath] = {
 const { pastikanAksesPimpinan } = require('../src/services/aksesPimpinanService');
 const aktor = (role) => ({ id: 1, role });
 
-// Keputusan 7 Desember 2026: pejabat hanya membuka surat di antrean atau riwayat persetujuannya.
 test('pejabat boleh membuka surat yang sedang menunggu perannya', async () => {
   pengajuan = { status: 'pending_wadek1', pernah: [] };
   await pastikanAksesPimpinan(5, aktor('wadek1'));

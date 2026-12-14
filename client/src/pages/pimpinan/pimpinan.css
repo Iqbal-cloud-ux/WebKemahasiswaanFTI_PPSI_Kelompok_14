@@ -1,4 +1,3 @@
-/* Portal pimpinan (Kepala Kantor, Wakil Dekan 1). Memakai gaya dasar staf (staf.css); di sini hanya tambahannya. */
 .pimpinan-stats { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
 .pimpinan-search { display: block; margin: 0 0 10px; }
 .pimpinan-filter { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
@@ -29,13 +28,10 @@
 .pimpinan-keputusan .staff-review-actions button { display: inline-flex; align-items: center; gap: 5px; }
 .pimpinan-konfirmasi .staff-config-delete-icon.setujui { color: #16763f; background: #effaf3; }
 
-/* Beranda Dekan (dekan/BerandaDekanPage.jsx) */
 .dekan-pengesahan { margin: 14px 0; }
 .dekan-pengesahan span { display: flex; align-items: center; gap: 7px; }
 .dekan-lihat-semua svg { transform: none; }
 
-/* Halaman pemeriksaan pimpinan (dekan/DetailKeputusanPage.jsx, pimpinan/DetailPemeriksaanPage.jsx):
-   PDF langsung di kiri; kotak keputusan, ringkasan, dan alur persetujuan di kanan. */
 .pimpinan-review-layout { grid-template-columns: minmax(0, 1fr) 340px; }
 .pimpinan-review-layout .staff-review-applicant-grid dl div { grid-template-columns: 105px minmax(0, 1fr); align-items: start; padding: 3px 0; }
 .pimpinan-review-layout .staff-review-applicant-grid dd { overflow-wrap: anywhere; }
@@ -54,7 +50,6 @@
   .pimpinan-review-layout .staff-review-aside { grid-row: auto; }
 }
 
-/* Log Aktivitas pimpinan (pimpinan/LogAktivitasPage.jsx) */
 .log-filter { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); align-items: end; gap: 12px; margin-bottom: 14px; }
 .log-filter input[type="date"] { width: 100%; height: 36px; padding: 0 9px; border: 1px solid #dfe7ec; border-radius: 5px; color: #344252; background: #fff; font-size: 10px; }
 .log-filter-aksi { display: flex; align-items: center; gap: 14px; }
@@ -64,7 +59,6 @@
 .log-tanpa-pengguna { color: #87949d; }
 .pimpinan-keputusan-tombol.dua { grid-template-columns: 1fr; }
 
-/* Editor posisi kode QR untuk penandatangan (components/PengaturPosisiQr.jsx) */
 .posisi-qr-panel { margin-top: 14px; }
 .posisi-qr-catatan { margin: 0 0 10px; color: #526170; font-size: 10px; line-height: 1.5; }
 .posisi-qr-toggle { display: flex; align-items: center; gap: 7px; margin-bottom: 10px; color: #344252; font-size: 10px; font-weight: 600; }
@@ -76,7 +70,6 @@
 .posisi-qr-tombol { display: flex; flex-wrap: wrap; gap: 8px; grid-column: 1 / -1; }
 .posisi-qr-peringatan { grid-column: 1 / -1; margin: 0; color: #a5651b; font-size: 10px; }
 
-/* Perapian tampilan pimpinan dan Dekan (7 Desember 2026): kartu statistik dan filter keputusan. Hanya tampilan. */
 .pimpinan-stats { margin-bottom: 14px; }
 .pimpinan-stats .staff-stat-card { min-height: 0; padding: 13px 14px; }
 .pimpinan-stats .staff-stat-card > b { margin-top: 8px; }

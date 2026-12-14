@@ -1,7 +1,5 @@
 import { formatWaktu } from '../utils/statusPengajuan.js'
 
-// Isi lonceng notifikasi di bar atas staf dan pejabat (hooks/useNotifikasi.js).
-// onBuka(notifikasi) dipanggil saat satu notifikasi diklik; yang belum dibaca ditandai dibaca lebih dulu.
 export function DaftarNotifikasi({ notifikasi, onBuka, onBacaSemua }) {
   const { daftar, belumDibaca, baca } = notifikasi
   if (!daftar.length) return <p>Belum ada notifikasi.</p>

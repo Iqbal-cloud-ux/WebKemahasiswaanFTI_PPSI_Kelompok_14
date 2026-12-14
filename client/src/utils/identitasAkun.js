@@ -1,10 +1,7 @@
-// Salinan aturan email resmi Unand dari server/src/utils/identitasAkun.js, hanya untuk pesan cepat di formulir.
-// Server tetap memeriksa ulang setiap kiriman.
 const POLA_EMAIL_MAHASISWA = /^(\d{10})_[a-z0-9._-]+@student\.unand\.ac\.id$/
 const POLA_DOMAIN_PEGAWAI = /^([a-z0-9-]+\.)*unand\.ac\.id$/
 const DOMAIN_MAHASISWA = 'student.unand.ac.id'
 
-// Atribut pattern untuk input email (dicocokkan pada nilai yang sudah dijadikan huruf kecil).
 export const polaEmailMahasiswa = (nim) => {
   const teks = String(nim ?? '').trim()
   return `${/^\d{10}$/.test(teks) ? teks : '[0-9]{10}'}_[a-z0-9._\\-]+@student\\.unand\\.ac\\.id`

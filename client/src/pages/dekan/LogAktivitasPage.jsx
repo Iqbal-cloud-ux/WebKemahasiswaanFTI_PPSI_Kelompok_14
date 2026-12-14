@@ -5,8 +5,6 @@ import { logAktivitasRequest } from '../../services/api.js'
 import { ROLE_LABELS, normalizeRole } from '../../utils/roles.js'
 import { formatWaktu } from '../../utils/statusPengajuan.js'
 
-// Nama jenis aktivitas (log_aktivitas.action) untuk tampilan. Aksi baru yang belum ada di sini
-// tetap tampil dengan nama teknisnya.
 const LABEL_AKSI = {
   login: 'Masuk',
   login_gagal: 'Gagal masuk',
@@ -59,11 +57,9 @@ const labelPeran = (role) => ROLE_LABELS[normalizeRole(role)] || role
 const FILTER_KOSONG = { cari: '', peran: '', aksi: '', mulai: '', sampai: '' }
 const AWAL = { log: [], total: 0, halaman: 1, per_halaman: 25, daftar_aksi: [] }
 
-// Log Aktivitas seluruh sistem, khusus Dekan. Hanya baca:
-// tidak ada tombol ubah atau hapus (AGENTS.md aturan 5). Alamat IP tidak ditampilkan.
 export function LogAktivitasPage() {
-  const [isian, setIsian] = useState(FILTER_KOSONG) // isian formulir
-  const [terapan, setTerapan] = useState(FILTER_KOSONG) // filter yang sedang dipakai
+  const [isian, setIsian] = useState(FILTER_KOSONG)
+  const [terapan, setTerapan] = useState(FILTER_KOSONG)
   const [halaman, setHalaman] = useState(1)
   const request = useCallback(() => logAktivitasRequest({ ...terapan, halaman }), [terapan, halaman])
   const [hasil, muatUlang] = useDataServer(request, AWAL)

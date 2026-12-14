@@ -1,7 +1,3 @@
-// Penerbitan surat oleh penandatangan surat itu (docs/alur-status.md, "Penerbitan surat").
-// Penandatangan ditentukan per jenis surat (keputusan 6 Desember 2026): bisa Kepala Seksi Umum & Akademik,
-// Kepala Kantor, Wakil Dekan I, atau Dekan. Rantai persetujuan dibaca dari salinan penanda tangan di draf.
-// Sebelumnya proses ini hanya ada di dekanService (#91, #94, #95).
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
@@ -33,8 +29,6 @@ const teksCatatan = (catatan) => {
   return teks;
 };
 
-// aktor.delegasiId terisi bila tindakan dilakukan pengganti (Plh., migrasi 016): pimpinan_id = akun pengganti,
-// role_pimpinan = jabatan yang diwakili. Pejabat asli jabatan itu lalu diberi notifikasi lonceng.
 const catatPersetujuan = async (conn, { pengajuanId, aktor, status, catatan }) => {
   await conn.query(
     'INSERT INTO persetujuan (pengajuan_id, pimpinan_id, role_pimpinan, status, catatan, delegasi_id) VALUES (?, ?, ?, ?, ?, ?)',
@@ -45,7 +39,6 @@ const catatPersetujuan = async (conn, { pengajuanId, aktor, status, catatan }) =
 
 const bacaSalinan = (nilai) => (typeof nilai === 'string' ? JSON.parse(nilai) : nilai) || null;
 
-// Rantai persetujuan dan salinan penanda tangan satu surat. kunci = true untuk FOR UPDATE di transaksi.
 const rantaiSurat = async (executor, pengajuanId, kunci = false) => {
   const [[surat]] = await executor.query(
     `SELECT status_draf, penanda_tangan FROM surat_resmi WHERE pengajuan_id = ?${kunci ? ' FOR UPDATE' : ''}`,
@@ -75,9 +68,6 @@ const tulisFileBaru = async (lokasi, isi, fileDibuat) => {
   }
 };
 
-// Surat Keterangan Lulus yang terbit menandai mahasiswa lulus (migrasi 007, utils/statusStudi.js):
-// akun masih bisa dipakai selama masa tenggang untuk mengunduh surat, lalu tertutup.
-// Tanggal lulus yang sudah diisi staf tidak ditimpa. Terikat pada terbitnya surat, bukan pada peran Dekan.
 const LAYANAN_PENANDA_LULUS = 'KET-LULUS';
 
 const tandaiLulusOtomatis = async (conn, { pengajuan, tglTerbit, aktor, ipAddress }) => {
@@ -88,7 +78,6 @@ const tandaiLulusOtomatis = async (conn, { pengajuan, tglTerbit, aktor, ipAddres
       [tglTerbit, pengajuan.mahasiswa_id]
     );
   } catch (error) {
-    // Database yang belum menjalankan migrasi 007 tetap bisa menerbitkan surat.
     if (error.code !== 'ER_BAD_FIELD_ERROR') throw error;
     console.warn('Kolom users.tgl_lulus belum ada. Jalankan migrasi 007_status_studi_mahasiswa.sql.');
     return;
@@ -109,11 +98,6 @@ const tandaiLulusOtomatis = async (conn, { pengajuan, tglTerbit, aktor, ipAddres
   }, conn);
 };
 
-// Setujui (atau Mengetahui) oleh penandatangan: nomor surat, PDF, hash, QR, lalu status disetujui.
-// posisiQr (opsional) = { halaman, x, y, ukuran } pilihan penandatangan (pengesahanPdfService.validasiPosisiQr).
-// Formulir mahasiswa (Pernyataan Beasiswa) selalu memakai posisi: pilihan pejabat, atau posisi bawaan kolom
-// "Mengetahui". Surat template tanpa posisi memakai ruang [[ttd]] seperti sebelumnya.
-// Bila gagal, semua dibatalkan, file sementara dihapus, dan status tetap di tahap tunggu penandatangan.
 const terbitkan = ({ pengajuanId, aktor, catatan, ipAddress, posisiQr = null }) => {
   const teks = teksCatatan(catatan);
   const fileDibuat = [];
@@ -162,7 +146,6 @@ const terbitkan = ({ pengajuanId, aktor, catatan, ipAddress, posisiQr = null }) 
       const penerbitan = await siapkanPdfPenerbitan({ pengajuanId, noSurat, tanggal, executor: conn });
       const { hashSha256, qrPng } = await buatKodeVerifikasi(penerbitan.pdfSumber, nomorVerifikasi);
       const sidikJari = `SHA-256: ${hashSha256}`;
-      // Pada QR berposisi, hash 64 karakter dipecah dua agar keterangan di samping QR terbungkus rapi.
       const sidikJariTerbagi = `SHA-256: ${hashSha256.slice(0, 32)} ${hashSha256.slice(32)}`;
       let posisiDipakai = null;
       let pdfFinal;
@@ -224,9 +207,6 @@ const terbitkan = ({ pengajuanId, aktor, catatan, ipAddress, posisiQr = null }) 
   });
 };
 
-// Pratinjau posisi QR untuk penandatangan: PDF draf dengan QR contoh (bukan QR asli; nomor dan hash baru
-// dibuat saat terbit) di posisi yang sedang dipilih. Tidak menyimpan apa pun.
-// Mengembalikan { pdf, jumlahHalaman, formulir, posisi } (posisi = yang dipakai, termasuk bawaan).
 const pratinjauQr = async ({ pengajuanId, aktor, posisi = null }) => {
   await pastikanAksesPimpinan(pengajuanId, aktor);
   const { salinan, rantai } = await rantaiSurat(db, pengajuanId);
@@ -247,7 +227,6 @@ const pratinjauQr = async ({ pengajuanId, aktor, posisi = null }) => {
   return { pdf, jumlahHalaman: await jumlahHalamanPdf(pdfDraf), formulir, posisi: posisiDipakai };
 };
 
-// Kembalikan dengan catatan oleh pejabat yang sedang memegang draf (pemaraf atau penandatangan).
 const kembalikan = ({ pengajuanId, aktor, catatan, ipAddress }) => {
   const teks = teksCatatan(catatan);
   if (!teks) throw new GalatAplikasi('Tuliskan catatan revisi untuk Staf Akademik', 400);
@@ -261,7 +240,6 @@ const kembalikan = ({ pengajuanId, aktor, catatan, ipAddress }) => {
   });
 };
 
-// Tolak (wajib alasan): hanya penandatangan; statusService menolak pemaraf (keputusan 6 Desember 2026).
 const tolak = ({ pengajuanId, aktor, catatan, ipAddress }) => {
   const teks = teksCatatan(catatan);
   if (!teks) throw new GalatAplikasi('Alasan penolakan wajib diisi', 400);

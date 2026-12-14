@@ -1,6 +1,3 @@
-// Halaman Dekan (#91): antrean, detail, riwayat, dan keputusan atas surat yang penandatangannya Dekan.
-// Sejak penandatangan per surat (6 Desember 2026), proses setujui/kembalikan/tolak ada di
-// penerbitanService dan dipakai bersama pejabat penandatangan lain; di sini hanya dibatasi untuk Dekan.
 const db = require('../config/db');
 const { detail: detailParaf } = require('./parafService');
 const penerbitan = require('./penerbitanService');
@@ -70,7 +67,6 @@ const riwayat = async (pimpinanId) => {
   };
 };
 
-// Setujui: penerbitan oleh penandatangan (di sini Dekan), setelah paraf yang dibutuhkan rantai surat.
 const setujui = async (data) => {
   periksaAktor(data.aktor);
   return penerbitan.terbitkan(data);

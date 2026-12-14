@@ -1,4 +1,3 @@
-// Menggabungkan beberapa PDF menjadi satu, berurutan (misalnya surat dinas lalu lampiran pindaian dari mahasiswa).
 const { PDFDocument } = require('pdf-lib');
 const { GalatAplikasi } = require('./galat');
 

@@ -1,7 +1,6 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 
-// Database tiruan: bisa diatur sehat atau gagal.
 const dbPath = require.resolve('../src/config/db');
 let dbGagal = null;
 require.cache[dbPath] = {

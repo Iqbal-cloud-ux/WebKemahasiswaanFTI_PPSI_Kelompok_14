@@ -1,5 +1,3 @@
-// Pemeriksaan berkas oleh Staf Akademik (#71): menandai tiap dokumen Sesuai atau Tidak Sesuai,
-// lalu memutuskan Verifikasi, Minta Perbaikan, atau Tolak (docs/alur-status.md).
 const Pengajuan = require('../models/pengajuanModel');
 const { ubahStatus } = require('./statusService');
 const { denganTransaksi } = require('../utils/transaksi');
@@ -13,7 +11,6 @@ const KEPUTUSAN_KE_STATUS = {
 const STATUS_BERKAS = ['sesuai', 'tidak_sesuai'];
 const CATATAN_MAKS = 1000;
 
-// berkasInput: [{ id, status_verifikasi, catatan }] dari body request.
 const rapikanBerkas = (berkasInput, berkasPengajuan) => {
   if (!Array.isArray(berkasInput)) throw new GalatAplikasi('Format hasil pemeriksaan berkas tidak valid', 400);
   const idBerkas = new Set(berkasPengajuan.map((b) => b.id));
@@ -37,8 +34,6 @@ const periksaPengajuan = ({ pengajuanId, keputusan, catatan, berkas, aktor, ipAd
   if (teksCatatan.length > CATATAN_MAKS) throw new GalatAplikasi(`Catatan maksimal ${CATATAN_MAKS} karakter`, 400);
 
   return denganTransaksi(async (conn) => {
-    // ubahStatus lebih dulu: mengunci baris pengajuan dan memeriksa status saat ini (harus 'diajukan'),
-    // peran, dan catatan wajib. Bila pemeriksaan berkas di bawah gagal, seluruh transaksi dibatalkan.
     const hasil = await ubahStatus(conn, { pengajuanId, statusBaru, aktor, catatan: teksCatatan, ipAddress });
 
     const berkasPengajuan = await Pengajuan.daftarBerkas(pengajuanId, conn);

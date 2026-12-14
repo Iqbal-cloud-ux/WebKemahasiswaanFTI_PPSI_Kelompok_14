@@ -1,16 +1,5 @@
--- Migrasi 001: tabel riwayat_status dan notifikasi
--- Alasan: AGENTS.md aturan 2 dan docs/alur-status.md mewajibkan setiap perpindahan status
--- pengajuan mencatat satu baris riwayat dan mengirim notifikasi ke mahasiswa.
--- Kedua tabel ini belum ada di schema.sql.
---
--- Aman dijalankan lebih dari sekali (IF NOT EXISTS). Tidak mengubah tabel lain.
--- Jalankan lewat phpMyAdmin (tab SQL atau Import) pada database sesuai DB_NAME.
-
 SET NAMES utf8mb4;
 
--- Satu baris per perpindahan status pengajuan.
--- Kolom status memakai VARCHAR (bukan ENUM) karena daftar status final belum diputuskan;
--- nilainya harus sama dengan nilai pengajuan.status.
 CREATE TABLE IF NOT EXISTS `riwayat_status` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `pengajuan_id` int(11) NOT NULL,
@@ -26,7 +15,6 @@ CREATE TABLE IF NOT EXISTS `riwayat_status` (
   CONSTRAINT `riwayat_status_ibfk_2` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
--- Pemberitahuan dalam aplikasi untuk satu pengguna (umumnya mahasiswa pemilik pengajuan).
 CREATE TABLE IF NOT EXISTS `notifikasi` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `user_id` int(11) NOT NULL COMMENT 'Penerima notifikasi',
@@ -41,7 +29,3 @@ CREATE TABLE IF NOT EXISTS `notifikasi` (
   CONSTRAINT `notifikasi_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
   CONSTRAINT `notifikasi_ibfk_2` FOREIGN KEY (`pengajuan_id`) REFERENCES `pengajuan` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
--- Untuk membatalkan migrasi ini (hapus kedua tabel beserta isinya):
--- DROP TABLE IF EXISTS `notifikasi`;
--- DROP TABLE IF EXISTS `riwayat_status`;

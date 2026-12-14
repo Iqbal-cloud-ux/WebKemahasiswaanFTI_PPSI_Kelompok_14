@@ -5,10 +5,8 @@ const { GalatAplikasi } = require('../utils/galat');
 
 const HALAMAN_A4 = { lebar: 595.28, tinggi: 841.89 };
 const UKURAN_QR = 144;
-// Alamat client saat pengembangan (Vite). Di server sungguhan ALAMAT_VERIFIKASI wajib diisi (lihat app.js).
 const ALAMAT_VERIFIKASI_BAWAAN = 'http://localhost:5173';
 
-// Alamat dasar halaman verifikasi publik dari ALAMAT_VERIFIKASI di .env, tanpa garis miring di akhir.
 const alamatVerifikasi = (nilai = process.env.ALAMAT_VERIFIKASI) => {
   const teks = typeof nilai === 'string' ? nilai.trim() : '';
   if (!teks) return ALAMAT_VERIFIKASI_BAWAAN;
@@ -24,7 +22,6 @@ const alamatVerifikasi = (nilai = process.env.ALAMAT_VERIFIKASI) => {
   return `${alamat.origin}${alamat.pathname.replace(/\/+$/, '')}`;
 };
 
-// Isi QR: tautan ke halaman /verifikasi yang langsung memeriksa nomor dan hash saat dibuka dari HP.
 const tautanVerifikasi = (nomor, hash, alamat = alamatVerifikasi()) => {
   const parameter = new URLSearchParams({ nomor, hash });
   return `${alamat}/verifikasi?${parameter.toString()}`;
@@ -112,26 +109,18 @@ const tempelLembarVerifikasi = async ({ pdfSumber, qrPng, noReferensi, hashSha25
   return Buffer.from(await dokumen.save());
 };
 
-// ===== QR di posisi pilihan penandatangan (keputusan 6 Desember 2026, docs/alur-status.md) =====
-// posisi = { halaman, x, y, ukuran } dalam pecahan halaman, diukur dari sudut KIRI ATAS:
-// halaman mulai dari 1; x dan y = letak sudut kiri atas QR (0..1 dari lebar dan tinggi halaman);
-// ukuran = sisi QR sebagai pecahan lebar halaman. Disimpan di surat_resmi.posisi_qr (migrasi 009).
 const UKURAN_QR_MIN = 0.06;
 const UKURAN_QR_MAKS = 0.3;
 
-// Posisi awal sebelum diatur pejabat. Formulir (Pernyataan Beasiswa): kolom kiri "Mengetahui, Wakil Dekan I"
-// di halaman pertama. Surat template: sekitar blok tanda tangan di kanan bawah.
 const POSISI_BAWAAN = {
   formulir: { halaman: 1, x: 0.12, y: 0.655, ukuran: 0.11 },
   template: { halaman: 1, x: 0.58, y: 0.68, ukuran: 0.13 },
 };
 
-// Kalimat di bawah QR (AGENTS.md aturan 4: bukan "tanda tangan tersertifikasi" atau "berkekuatan hukum").
 const keteranganQr = (jenisTtd) => (jenisTtd === 'mengetahui'
   ? 'Diketahui melalui persetujuan elektronik beserta kode verifikasi.'
   : 'Disahkan melalui persetujuan elektronik beserta kode verifikasi.');
 
-// Memeriksa posisi dari client. Mengembalikan posisi yang dirapikan, atau melempar GalatAplikasi 400.
 const validasiPosisiQr = (posisi, jumlahHalaman, tinggiPerLebar = HALAMAN_A4.tinggi / HALAMAN_A4.lebar) => {
   const galat = (pesan) => new GalatAplikasi(pesan, 400);
   if (!posisi || typeof posisi !== 'object' || Array.isArray(posisi)) throw galat('Posisi QR tidak valid');
@@ -142,14 +131,12 @@ const validasiPosisiQr = (posisi, jumlahHalaman, tinggiPerLebar = HALAMAN_A4.tin
   if (!Number.isInteger(halaman) || halaman < 1 || halaman > jumlahHalaman) throw galat(`Halaman QR harus 1 sampai ${jumlahHalaman}`);
   if (![x, y, ukuran].every(Number.isFinite)) throw galat('Posisi QR harus berupa angka');
   if (ukuran < UKURAN_QR_MIN || ukuran > UKURAN_QR_MAKS) throw galat('Ukuran QR di luar batas yang diizinkan');
-  const tinggiQr = ukuran / tinggiPerLebar; // sisi QR sebagai pecahan tinggi halaman
+  const tinggiQr = ukuran / tinggiPerLebar;
   if (x < 0 || y < 0 || x + ukuran > 1 || y + tinggiQr > 1) throw galat('QR harus berada di dalam halaman');
   const bulat = (nilai) => Math.round(nilai * 10000) / 10000;
   return { halaman, x: bulat(x), y: bulat(y), ukuran: bulat(ukuran) };
 };
 
-// Menempelkan QR (dan keterangan kecil di bawahnya) pada halaman PDF sumber di posisi yang dipilih.
-// PDF sumber tidak diubah selain penambahan gambar dan teks; hash dihitung dari PDF sumber sebelum ini.
 const tempelQrDiPosisi = async ({ pdfSumber, qrPng, posisi, keterangan = '' }) => {
   if (!Buffer.isBuffer(pdfSumber) || pdfSumber.length === 0) throw new TypeError('PDF sumber harus berupa Buffer yang tidak kosong');
   if (!Buffer.isBuffer(qrPng) || qrPng.length === 0) throw new TypeError('Kode QR harus berupa Buffer PNG yang tidak kosong');
@@ -163,12 +150,10 @@ const tempelQrDiPosisi = async ({ pdfSumber, qrPng, posisi, keterangan = '' }) =
 
   const sisi = tempat.ukuran * lebar;
   const x = tempat.x * lebar;
-  const yAtas = tinggi - tempat.y * tinggi; // pdf-lib mengukur y dari bawah
+  const yAtas = tinggi - tempat.y * tinggi;
   const qr = await dokumen.embedPng(qrPng);
   halaman.drawImage(qr, { x, y: yAtas - sisi, width: sisi, height: sisi });
   if (keterangan) {
-    // Keterangan di samping kanan QR (seperti surat template) agar tidak menutupi nama pejabat di bawahnya;
-    // bila ruang di kanan kurang dari 90 pt, keterangan diletakkan di bawah QR.
     const huruf = await dokumen.embedFont(StandardFonts.Helvetica);
     const ruangKanan = lebar - (x + sisi + 6) - 10;
     if (ruangKanan >= 90) {
@@ -180,7 +165,6 @@ const tempelQrDiPosisi = async ({ pdfSumber, qrPng, posisi, keterangan = '' }) =
   return Buffer.from(await dokumen.save());
 };
 
-// Jumlah halaman PDF (untuk pilihan halaman di editor posisi QR).
 const jumlahHalamanPdf = async (pdf) => (await PDFDocument.load(pdf)).getPageCount();
 
 module.exports = {

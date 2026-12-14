@@ -2,7 +2,6 @@ import { SearchX } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { KartuPesanPenuh, KartuPesanPortal } from '../../components/KartuPesan.jsx'
 
-// 404: alamat tidak ada (#58). dalamPortal = tampil di dalam kerangka portal (sidebar tetap ada).
 export function TidakDitemukanPage({ beranda, dalamPortal = false }) {
   const navigate = useNavigate()
   const { pathname } = useLocation()

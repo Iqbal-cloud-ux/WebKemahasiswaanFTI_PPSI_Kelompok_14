@@ -1,13 +1,3 @@
--- Migrasi 014: antrean dan catatan email notifikasi pengajuan (keputusan pengguna, 8 Desember 2026)
--- Saat status pengajuan menjadi Selesai (disetujui), Perlu Perbaikan, atau Ditolak, satu baris dibuat di sini
--- dalam transaksi yang sama dengan perubahan status. Setelah transaksi tersimpan, server mengirim emailnya ke
--- users.email_notifikasi (tidak pernah ke email resmi Unand). Bila pengiriman gagal, status pengajuan tetap
--- tersimpan; server mencoba lagi sampai 3 kali, lalu baris ditandai gagal.
--- Isi email tidak disimpan (bisa dibentuk ulang dari pengajuan); alamat_tujuan diisi saat email dikirim.
---
--- Butuh migrasi 013 (kolom users.email_notifikasi). Aman dijalankan lebih dari sekali.
--- Jalankan di phpMyAdmin (tab SQL) pada database aplikasi, setelah migrasi 001 sampai 013.
-
 SET NAMES utf8mb4;
 
 CREATE TABLE IF NOT EXISTS `kiriman_email` (
@@ -28,6 +18,3 @@ CREATE TABLE IF NOT EXISTS `kiriman_email` (
   CONSTRAINT `kiriman_email_ibfk_1` FOREIGN KEY (`pengajuan_id`) REFERENCES `pengajuan` (`id`) ON DELETE CASCADE,
   CONSTRAINT `kiriman_email_ibfk_2` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
--- Untuk membatalkan migrasi ini (hapus tabel beserta isinya):
--- DROP TABLE IF EXISTS `kiriman_email`;

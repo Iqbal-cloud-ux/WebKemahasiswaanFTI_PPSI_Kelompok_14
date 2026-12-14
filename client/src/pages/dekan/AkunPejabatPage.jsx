@@ -10,7 +10,6 @@ import {
   tambahAkunPejabatRequest, ubahAkunPejabatRequest,
 } from '../../services/api.js'
 
-// Nilai users.role yang dikelola Dekan di halaman ini, beserta label jabatannya.
 const PERAN = {
   staf: 'Staf Akademik',
   kasi: 'Kepala Seksi Umum & Akademik',
@@ -22,21 +21,16 @@ const labelPeran = (role) => PERAN[role] || (role === 'dekan' ? 'Dekan' : role)
 const ISIAN_KOSONG = { role: '', identifier: '', nama: '', email: '', no_hp: '' }
 const AWAL = { akun: [], peringatan: [], hak: { ubah: false, hapus: false } }
 
-// Manajemen akun Staf Akademik dan pejabat oleh Dekan (keputusan pengguna, 8 Desember 2026) dan admin
-// (masukan UAT 11 Desember 2026; peran admin diatur di server/src/config/aksesAkunPejabat.js). Dipakai portal Dekan
-// dan portal pimpinan. Hak akses tetap diperiksa server (/api/akun-pejabat); tombol mengikuti `hak` dari server:
-// Ubah dan Hapus khusus Dekan. Peran akun tidak bisa diubah, akun Dekan dan akun sendiri tidak dikelola di sini,
-// dan akun mahasiswa oleh Staf Akademik.
 export function AkunPejabatPage() {
   const [hasil, muatUlang] = useDataServer(daftarAkunPejabatRequest, AWAL)
   const { konfirmasi, dialog } = useKonfirmasi()
   const [cari, setCari] = useState('')
   const [peran, setPeran] = useState('')
-  const [editor, setEditor] = useState(null) // { id?, ...isian }; null = tertutup
+  const [editor, setEditor] = useState(null)
   const [galatEditor, setGalatEditor] = useState('')
   const [menyimpan, setMenyimpan] = useState(false)
-  const [pesan, setPesan] = useState(null) // { jenis: 'success' | 'error', teks }
-  const [sandiSementara, setSandiSementara] = useState(null) // { nama, sandi, judul }; hanya di memori halaman
+  const [pesan, setPesan] = useState(null)
+  const [sandiSementara, setSandiSementara] = useState(null)
 
   const { akun, peringatan } = hasil.data
   const hak = hasil.data.hak || AWAL.hak
@@ -108,7 +102,6 @@ export function AkunPejabatPage() {
     }
   }
 
-  // Hanya akun yang belum pernah dipakai; server tetap memeriksa jejaknya.
   const hapus = async (item) => {
     const setuju = await konfirmasi({
       jenis: 'bahaya',

@@ -1,13 +1,3 @@
-// Uji KNF-05.b: pembuatan PDF surat beserta nilai verifikasinya selesai <= 10 detik.
-// Satu putaran = langkah yang sama dengan penerbitan surat, tanpa menyimpan apa pun:
-//   1. PDF surat dibuat dari template dan isi draf (beserta lampiran),
-//   2. hash SHA-256 dan QR verifikasi dibuat,
-//   3. QR ditempel ke PDF.
-// Tidak ada data atau berkas yang diubah, jadi aman dijalankan berulang.
-//
-// Jalankan dari folder server/:
-//   npm run uji:pdf
-//   npm run uji:pdf -- --jumlah 20 --pengajuan 12
 const fs = require('fs');
 const path = require('path');
 require('dotenv').config({ path: path.join(__dirname, '..', '.env'), quiet: true });
@@ -28,7 +18,6 @@ const bacaArgumen = () => {
   };
 };
 
-// Cap waktu lokal untuk nama berkas, misalnya 20261209-143005.
 const capWaktu = (t) => [t.getFullYear(), t.getMonth() + 1, t.getDate()].map((n) => String(n).padStart(2, '0')).join('')
   + '-' + [t.getHours(), t.getMinutes(), t.getSeconds()].map((n) => String(n).padStart(2, '0')).join('');
 const waktu = () => Number(process.hrtime.bigint() / 1000000n);

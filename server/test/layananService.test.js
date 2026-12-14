@@ -1,7 +1,6 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 
-// Database tiruan: pejabat = baris penanda_tangan yang ditemukan (atau undefined).
 let pejabat;
 const kueri = [];
 const conn = {
@@ -27,7 +26,6 @@ const penunjukanTersimpan = () => kueri.find((k) => k.sql.startsWith('UPDATE jen
 
 test.beforeEach(() => { kueri.length = 0; pejabat = undefined; });
 
-// Keputusan 7 Desember 2026: template baru boleh disimpan setelah semua bagian lengkap; format nomor boleh kosong.
 test('template tanpa kepala, kaki, atau penanda tangan ditolak dengan daftar yang kurang', () => {
   assert.throws(
     () => simpanTemplate(4, { ...TEMPLATE, header_surat: ' ', footer_surat: '' }, STAF),
@@ -63,7 +61,6 @@ test('penanda tangan tanpa peran, nonaktif, atau jenis tidak dikenal ditolak', a
   assert.equal(penunjukanTersimpan(), undefined);
 });
 
-// Keputusan 7 Desember 2026: {{no_surat}} butuh format nomor; isian milik layanan lain ditolak.
 test('template yang memakai {{no_surat}} tanpa format nomor ditolak', async () => {
   pejabat = { id: 5, jabatan: 'Dekan', peran: 'dekan' };
   await assert.rejects(

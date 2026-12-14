@@ -7,10 +7,6 @@ import { usePesanOtomatis } from '../../hooks/usePesanOtomatis.js'
 
 const BATAS_TUNGGU_HARI = 2
 
-// Menunggu Persetujuan (#89): surat yang sedang dipegang peran yang login (GET /api/paraf/antrean).
-// Kolom Tindakan menyebut apakah surat itu Anda paraf, tandatangani, atau ketahui (rantai persetujuan surat).
-// Surat jabatan yang sedang didelegasikan kepada akun ini (migrasi 016) diberi tanda "Plh. <jabatan>".
-// pesan = hasil keputusan terakhir dari halaman Detail Pemeriksaan.
 export function AntreanParafPage({ peranLabel, onPeriksa, pesan }) {
   const [antrean] = useDataServer(antreanParafRequest)
   const [search, setSearch] = useState('')

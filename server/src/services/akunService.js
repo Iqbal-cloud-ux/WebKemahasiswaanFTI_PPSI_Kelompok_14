@@ -1,8 +1,3 @@
-// Manajemen Data dan Akun (#131): Staf Akademik melihat daftar akun beserta status studinya,
-// memperbaiki data identitas mahasiswa, menandai lulus, memberi perpanjangan masa studi (cuti),
-// dan mengaktifkan kembali akun mahasiswa yang dinonaktifkan manual.
-// Status akun mahasiswa dihitung otomatis (utils/statusStudi.js, migrasi 007).
-// Di luar cakupan: menghapus akun, mengubah kata sandi orang lain, dan menetapkan peran.
 const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const ExcelJS = require('exceljs');
@@ -14,25 +9,19 @@ const { PROGRAM_STUDI, bacaNim, masalahNimFti, prodiDariNim } = require('../util
 const { masalahEmailMahasiswa, masalahIdentitasAkun } = require('../utils/identitasAkun');
 const { MAKS_SEMESTER, keTanggal, teksTanggal, statusStudi } = require('../utils/statusStudi');
 
-// Pola nomor telepon sama dengan halaman Profil (controllers/profilController.js).
 const { POLA_NO_HP, PESAN_NO_HP } = require('../utils/noHp');
 const POLA_TANGGAL = /^\d{4}-\d{2}-\d{2}$/;
 const JENJANG = ['D3', 'D4', 'S1', 'S2', 'S3'];
 const MAKS_BARIS_IMPOR = 100;
-// Kata sandi awal akun hasil impor = NIM masing-masing (keputusan pengguna 8 Desember 2026, risiko diterima:
-// NIM bukan rahasia). Pengaman: hanya berlaku sekian hari dan wajib diganti saat login pertama (migrasi 013).
 const MASA_SANDI_AWAL_HARI = 7;
 const KOLOM_IMPOR = [
   { judul: 'NIM', kunci: 'identifier', wajib: true },
   { judul: 'Nama', kunci: 'nama', wajib: true },
   { judul: 'Email', kunci: 'email', wajib: true },
   { judul: 'No HP (opsional)', kunci: 'no_hp' },
-  // Kolom lama: masih diterima agar template lama bisa diunggah, tetapi tidak dipakai (jenjang selalu S1 dari NIM).
   { judul: 'Jenjang (opsional)', kunci: 'jenjang', usang: true },
 ];
 
-// Kolom yang boleh diperbaiki staf, beserta labelnya untuk pesan dan log aktivitas.
-// Angkatan, jenjang yang dikenal, dan program studi dari kode NIM yang dikenal diisi otomatis.
 const KOLOM = {
   identifier: 'NIM',
   nama: 'nama',
@@ -53,7 +42,6 @@ const pastikanStaf = (aktor) => {
   if (aktor?.role !== 'staf') throw new GalatAplikasi('Hanya Staf Akademik yang dapat mengelola akun', 403);
 };
 
-// Kolom dari migrasi belum ada: beri pesan yang menyebut migrasinya, bukan galat server umum.
 const periksaMigrasi = (berkas = '007_status_studi_mahasiswa.sql sampai 013_email_notifikasi_sandi_awal.sql') => (error) => {
   if (error.code === 'ER_BAD_FIELD_ERROR') {
     throw new GalatAplikasi(`Database belum diperbarui. Jalankan migrasi ${berkas} lebih dulu.`, 500);
@@ -61,7 +49,6 @@ const periksaMigrasi = (berkas = '007_status_studi_mahasiswa.sql sampai 013_emai
   throw error;
 };
 
-// Kata sandi sementara: 12 karakter acak tanpa huruf/angka yang mirip (0/O, 1/l/I).
 const HURUF_SANDI = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
 const buatSandiSementara = () => Array.from({ length: 12 }, () => HURUF_SANDI[crypto.randomInt(HURUF_SANDI.length)]).join('');
 
@@ -151,7 +138,6 @@ const bacaBarisImpor = async (buffer) => {
   return baris;
 };
 
-// Data akun yang dikirim ke client: tanpa kata sandi dan tanpa foto profil.
 const bentukAkun = (row, sekarang = new Date()) => {
   const status = statusStudi(row, sekarang);
   return {
@@ -181,12 +167,10 @@ const bentukAkun = (row, sekarang = new Date()) => {
   };
 };
 
-// Teks satu baris: spasi berlebih dan karakter kendali (baris baru, tab) dibuang.
 const teks = (nilai) => (typeof nilai === 'string' || typeof nilai === 'number'
   ? String(nilai).replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim()
   : '');
 
-// Memeriksa data kiriman staf. Melempar GalatAplikasi 400 berisi masalah pertama yang ditemukan.
 const validasiData = (masukan = {}, sekarang = new Date()) => {
   const identifier = teks(masukan.identifier);
   const nama = teks(masukan.nama);
@@ -196,7 +180,6 @@ const validasiData = (masukan = {}, sekarang = new Date()) => {
   const tglLulus = teks(masukan.tgl_lulus);
   const tambahanTeks = teks(masukan.tambahan_semester);
 
-  // Aturan NIM S1 FTI dan email mahasiswa Unand bersama semua pintu akun (utils/identitasAkun.js).
   const [masalah] = masalahIdentitasAkun({ role: 'mahasiswa', identifier, email }, sekarang);
   if (masalah) throw new GalatAplikasi(masalah.pesan, 400);
   const dariNim = bacaNim(identifier);
@@ -205,7 +188,6 @@ const validasiData = (masukan = {}, sekarang = new Date()) => {
   if (noHp && !POLA_NO_HP.test(noHp)) {
     throw new GalatAplikasi(PESAN_NO_HP, 400);
   }
-  // Program studi dari digit ke-6 NIM hanya saran awal; staf boleh memilih prodi FTI lain.
   if (prodi && !PROGRAM_STUDI.includes(prodi)) {
     throw new GalatAplikasi(`Program studi harus salah satu dari: ${PROGRAM_STUDI.join(', ')}`, 400);
   }
@@ -233,7 +215,7 @@ const validasiData = (masukan = {}, sekarang = new Date()) => {
     email,
     no_hp: noHp || null,
     prodi: prodi || prodiDariNim(identifier),
-    jenjang: 'S1', // digit ke-3 NIM wajib 1
+    jenjang: 'S1',
     angkatan: dariNim.angkatan,
     tgl_lulus: tglLulus || null,
     tambahan_semester: tambahanSemester,
@@ -249,7 +231,6 @@ const ambilMahasiswaTerkunci = async (conn, id) => {
   return akun;
 };
 
-// GET: semua akun (semua peran), mahasiswa lebih dulu lalu urut nama. Pencarian dan filter di client.
 const daftarAkun = async (aktor) => {
   pastikanStaf(aktor);
   const [rows] = await db.query(
@@ -289,7 +270,6 @@ const ubahDataMahasiswa = async ({ id, data, aktor, ipAddress }) => {
           baru.tgl_lulus, baru.tambahan_semester, id]
       );
     } catch (error) {
-      // Cadangan bila dua staf menyimpan NIM/email yang sama pada saat bersamaan.
       if (error.code === 'ER_DUP_ENTRY') throw new GalatAplikasi('NIM atau email ini sudah dipakai akun lain', 409);
       throw error;
     }
@@ -307,10 +287,6 @@ const ubahDataMahasiswa = async ({ id, data, aktor, ipAddress }) => {
   });
 };
 
-// Menambah satu akun mahasiswa (pelengkap impor Excel). Aturannya sama dengan impor: NIM FTI dengan
-// NIM S1 FTI dan email mahasiswa Unand (utils/identitasAkun.js), NIM dan email unik, kata sandi sementara acak yang
-// wajib diganti saat login pertama. Akun yang sudah ada (misalnya dari impor) tidak pernah ditimpa;
-// staf diarahkan ke tombol Ubah. Kata sandi sementara dikembalikan SEKALI dan tidak ditulis ke log.
 const tambahMahasiswa = async ({ data, aktor, ipAddress }) => {
   pastikanStaf(aktor);
   const isian = data || {};
@@ -347,7 +323,6 @@ const tambahMahasiswa = async ({ data, aktor, ipAddress }) => {
         [baru.identifier, baru.nama, baru.email, hash, baru.prodi, baru.jenjang, baru.angkatan, baru.no_hp]
       );
     } catch (error) {
-      // Cadangan bila NIM/email yang sama didaftarkan bersamaan (misalnya lewat impor).
       if (error.code === 'ER_DUP_ENTRY') throw new GalatAplikasi('NIM atau email ini baru saja terdaftar oleh proses lain', 409);
       throw error;
     }
@@ -364,8 +339,6 @@ const tambahMahasiswa = async ({ data, aktor, ipAddress }) => {
   });
 };
 
-// Membatalkan penonaktifan manual (is_active). Akun yang tertutup karena lulus atau lewat masa studi
-// dibuka lewat Ubah: hapus tanggal lulus atau beri perpanjangan semester.
 const aktifkanAkun = async ({ id, aktor, ipAddress }) => {
   pastikanStaf(aktor);
 
@@ -384,9 +357,6 @@ const aktifkanAkun = async ({ id, aktor, ipAddress }) => {
   });
 };
 
-// Reset kata sandi mahasiswa yang lupa (migrasi 008). Kata sandi sementara dikembalikan SEKALI ke staf
-// untuk disampaikan langsung ke mahasiswa; tidak disimpan teks biasa dan tidak ditulis ke log.
-// Semua sesi mahasiswa itu langsung berakhir, dan ia wajib mengganti kata sandi saat login berikutnya.
 const resetKataSandi = async ({ id, aktor, ipAddress }) => {
   pastikanStaf(aktor);
   const kataSandiSementara = buatSandiSementara();
@@ -464,7 +434,6 @@ const imporAkunMahasiswa = async ({ buffer, aktor, ipAddress }) => {
         continue;
       }
 
-      // Kata sandi awal = NIM; hanya hash-nya yang disimpan.
       const hash = await bcrypt.hash(item.data.identifier, 10);
       try {
         await conn.query(

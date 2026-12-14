@@ -11,10 +11,8 @@ const { KEPERLUAN_TETAP, validasiDataIsian } = require('../utils/templateSurat')
 
 const KEPERLUAN_MAKS = 500;
 const { POLA_NO_HP, PESAN_NO_HP } = require('../utils/noHp');
-// Berkas untuk syarat tertentu dikirim dengan nama field "berkas_<id syarat>".
 const POLA_FIELD_BERKAS = /^berkas_(\d+)$/;
 
-// Nomor referensi: PGJ-<tahun>-<urut 5 digit>, urutan mulai lagi dari 1 setiap tahun.
 const AWALAN_REFERENSI = (tahun) => `PGJ-${tahun}-`;
 const buatNomorReferensi = async (conn) => {
   const awalan = AWALAN_REFERENSI(new Date().getFullYear());
@@ -27,7 +25,6 @@ const validasiIsian = ({ jenisLayananId, keperluan, noHp }) => {
   if (!Number.isInteger(idLayanan) || idLayanan <= 0) {
     throw new GalatAplikasi('Pilih layanan yang ingin diajukan', 400);
   }
-  // Wajib tidaknya keperluan baru diketahui setelah layanan dibaca (lihat keperluanUntuk).
   const teksKeperluan = typeof keperluan === 'string' ? keperluan.trim() : '';
   if (teksKeperluan.length > KEPERLUAN_MAKS) {
     throw new GalatAplikasi(`Keperluan surat maksimal ${KEPERLUAN_MAKS} karakter`, 400);
@@ -39,8 +36,6 @@ const validasiIsian = ({ jenisLayananId, keperluan, noHp }) => {
   return { idLayanan, teksKeperluan, teksNoHp };
 };
 
-// Mencocokkan berkas yang diunggah dengan syarat layanan; menolak berkas tak dikenal atau dobel,
-// dan menyebutkan dokumen wajib yang belum diunggah.
 const cocokkanBerkas = (layanan, files) => {
   const syaratById = new Map(layanan.syarat.map((s) => [s.id, s]));
   const berkasPerSyarat = new Map();
@@ -54,7 +49,6 @@ const cocokkanBerkas = (layanan, files) => {
     if (berkasPerSyarat.has(syarat.id)) {
       throw new GalatAplikasi(`Unggah satu berkas saja untuk dokumen "${syarat.nama_syarat}"`, 400);
     }
-    // Jenis berkas per syarat (syarat_layanan.tipe_file), misalnya pas foto hanya JPG/PNG.
     const diizinkan = String(syarat.tipe_file || 'pdf,jpg,png').toLowerCase().split(',').map((t) => t.trim());
     const ekstensi = path.extname(file.filename || file.originalname || '').slice(1).toLowerCase();
     if (!diizinkan.includes(ekstensi === 'jpeg' ? 'jpg' : ekstensi)) {
@@ -80,7 +74,6 @@ const cocokkanBerkas = (layanan, files) => {
   }));
 };
 
-// Layanan dengan keperluan tetap (misalnya Aktif Kuliah Orang Tua) memakai teks tetap; lainnya wajib diisi.
 const keperluanUntuk = (kodeLayanan, teksKeperluan) => {
   if (KEPERLUAN_TETAP[kodeLayanan]) return KEPERLUAN_TETAP[kodeLayanan];
   if (!teksKeperluan) throw new GalatAplikasi('Keperluan surat wajib diisi', 400);
@@ -111,7 +104,6 @@ const simpanPengajuan = (data) => denganTransaksi(async (conn) => {
     ipAddress,
   });
 
-  // Nomor telepon di formulir sekaligus memperbarui kontak di profil.
   if (teksNoHp && teksNoHp !== mahasiswa.no_hp) {
     await conn.query('UPDATE users SET no_hp = ? WHERE id = ?', [teksNoHp, mahasiswaId]);
   }
@@ -119,14 +111,11 @@ const simpanPengajuan = (data) => denganTransaksi(async (conn) => {
   return { id: pengajuanId, no_referensi: noReferensi, status: 'diajukan', layanan: { id: layanan.id, nama_layanan: layanan.nama_layanan } };
 });
 
-// Menyimpan pengajuan baru beserta berkasnya dalam satu transaksi.
-// files = req.files yang sudah lolos middleware unggahBerkas.
 const buatPengajuan = async ({ mahasiswaId, jenisLayananId, keperluan, noHp, dataIsian, files = [], ipAddress }) => {
   const isian = { ...validasiIsian({ jenisLayananId, keperluan, noHp }), dataIsian };
   try {
     return await simpanPengajuan({ mahasiswaId, ...isian, files, ipAddress });
   } catch (error) {
-    // Nomor referensi kembar (sangat jarang, misalnya dua pengajuan pertama di tahun baru bersamaan): coba sekali lagi.
     if (error.code === 'ER_DUP_ENTRY' && String(error.sqlMessage).includes('no_referensi')) {
       return simpanPengajuan({ mahasiswaId, ...isian, files, ipAddress });
     }
@@ -134,11 +123,7 @@ const buatPengajuan = async ({ mahasiswaId, jenisLayananId, keperluan, noHp, dat
   }
 };
 
-// Perbaiki dan ajukan ulang (#76): mahasiswa pemilik pengajuan berstatus perlu_perbaikan mengganti
-// berkas yang dinyatakan Tidak Sesuai (dan boleh mengganti berkas lain), lalu status kembali ke diajukan.
-// Mengembalikan { hasil, berkasLama } agar controller bisa menghapus file lama setelah transaksi berhasil.
 const ajukanUlang = ({ pengajuanId, mahasiswaId, keperluan, dataIsian, files = [], ipAddress }) => denganTransaksi(async (conn) => {
-  // ubahStatus mengunci baris, memastikan pemilik, dan memastikan status saat ini perlu_perbaikan.
   const hasil = await ubahStatus(conn, {
     pengajuanId, statusBaru: 'diajukan', aktor: { id: mahasiswaId, role: 'mahasiswa' }, ipAddress,
   });
@@ -151,7 +136,7 @@ const ajukanUlang = ({ pengajuanId, mahasiswaId, keperluan, dataIsian, files = [
     'SELECT id, nama_syarat, tipe_file, is_required FROM syarat_layanan WHERE jenis_layanan_id = ? ORDER BY id',
     [layananId]
   );
-  const layanan = { syarat: syarat.map((s) => ({ ...s, is_required: false })) }; // kelengkapan diperiksa di bawah
+  const layanan = { syarat: syarat.map((s) => ({ ...s, is_required: false })) };
   const berkasBaru = cocokkanBerkas(layanan, files);
   const baruPerSyarat = new Map(berkasBaru.map((b) => [b.syaratId, b]));
 
@@ -187,7 +172,6 @@ const ajukanUlang = ({ pengajuanId, mahasiswaId, keperluan, dataIsian, files = [
     }
   }
 
-  // Isian tambahan boleh diperbarui (misalnya staf meminta perbaikan data orang tua); dikirim utuh.
   if (dataIsian !== undefined) {
     const isianBaru = validasiDataIsian(kodeLayanan, dataIsian);
     if (isianBaru) await conn.query('UPDATE pengajuan SET data_isian = ? WHERE id = ?', [JSON.stringify(isianBaru), pengajuanId]);

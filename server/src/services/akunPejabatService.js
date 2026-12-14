@@ -1,13 +1,3 @@
-// Manajemen akun Staf Akademik dan pejabat oleh Dekan (keputusan pengguna, 8 Desember 2026) dan, sejak masukan
-// UAT 11 Desember 2026, juga oleh admin (peran di config/aksesAkunPejabat.js; saat ini Kepala Seksi Umum &
-// Akademik). Admin boleh melihat daftar, menambah, menonaktifkan/mengaktifkan, dan mereset kata sandi;
-// Ubah data dan Hapus tetap khusus Dekan. Tidak seorang pun mengelola akun Dekan
-// atau akunnya sendiri di sini.
-// Dekan boleh membuat, mengubah data, menonaktifkan/mengaktifkan, dan mereset kata sandi akun staf, kasi,
-// kakor, wadek1, dan wadek2. Peran akun tidak bisa diubah, akun Dekan tidak dikelola di sini (pakai Profil untuk
-// akun sendiri dan npm run buat-dekan untuk Dekan baru), dan akun mahasiswa tetap dikelola Staf Akademik.
-// Staf boleh banyak akun. Kasi, kakor, dan wadek1 boleh lebih dari satu akun aktif (misalnya pejabat
-// pelaksana harian), tetapi Dekan diberi peringatan karena siapa pun di peran itu bisa memutuskan antreannya.
 const bcrypt = require('bcryptjs');
 const db = require('../config/db');
 const { LogAktivitas } = require('../models/logModel');
@@ -20,7 +10,6 @@ const { bolehKelolaAkunPejabat } = require('../config/aksesAkunPejabat');
 
 const PERAN_DIKELOLA = ['staf', 'kasi', 'kakor', 'wadek1', 'wadek2'];
 const PERAN_PEJABAT = ['kasi', 'kakor', 'wadek1', 'wadek2'];
-// Peran yang disiapkan untuk jaga-jaga (migrasi 015): tidak diberi peringatan bila belum punya akun aktif.
 const PERAN_OPSIONAL = ['wadek2'];
 const NAMA_PERAN = {
   staf: 'Staf Akademik',
@@ -33,21 +22,17 @@ const NAMA_PERAN = {
 const POLA_NIP = /^\d{8,30}$/;
 const { POLA_NO_HP } = require('../utils/noHp');
 
-// Rute sudah memeriksa peran (routes/akunPejabatRoutes.js); layanan memeriksa ulang agar tidak bergantung pada rute.
 const pastikanPengelola = (aktor) => {
   if (!bolehKelolaAkunPejabat(aktor?.role)) throw new GalatAplikasi('Anda tidak berhak mengelola akun pejabat dan staf', 403);
 };
-// Ubah data (bisa mengganti NIP tanpa mencabut kata sandi) dan Hapus permanen tetap khusus Dekan.
 const pastikanDekan = (aktor) => {
   if (aktor?.role !== 'dekan') throw new GalatAplikasi('Hanya Dekan yang dapat mengubah data atau menghapus akun pejabat dan staf', 403);
 };
 
-// Akun yang dikenai tindakan, untuk log: jabatan, nama, dan id akun (tanpa NIP).
 const labelAkun = (akun) => `${NAMA_PERAN[akun.role]} ${akun.nama} (ID akun ${akun.id})`;
 
 const bersihkan = (teks) => String(teks ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim();
 
-// aktor (opsional): akun sendiri tidak bisa dikelola, dan tombol Hapus hanya untuk Dekan.
 const bentuk = (row, aktor = null) => ({
   id: row.id,
   identifier: row.identifier,
@@ -59,20 +44,15 @@ const bentuk = (row, aktor = null) => ({
   wajib_ganti_sandi: Number(row.wajib_ganti_sandi ?? 0) === 1,
   dikelola: PERAN_DIKELOLA.includes(row.role) && row.id !== aktor?.id,
   diri_sendiri: Boolean(aktor) && row.id === aktor.id,
-  // Hapus permanen hanya untuk akun tanpa jejak (lihat hapusAkunPejabat), dan hanya oleh Dekan.
   bisa_dihapus: PERAN_DIKELOLA.includes(row.role) && Number(row.punya_jejak ?? 1) === 0
     && (!aktor || (aktor.role === 'dekan' && row.id !== aktor.id)),
 });
 
-// Jejak akun: paraf/tanda tangan (persetujuan), perubahan status pengajuan, dan catatan log (termasuk login).
-// Menghapus akun yang punya jejak akan menghapus catatan persetujuannya (ON DELETE CASCADE) dan mengosongkan
-// pelaku di riwayat status dan log, sehingga jejak audit rusak. Akun seperti itu cukup dinonaktifkan.
 const SQL_JEJAK = `(EXISTS (SELECT 1 FROM persetujuan p WHERE p.pimpinan_id = users.id)
     OR EXISTS (SELECT 1 FROM riwayat_status rs WHERE rs.user_id = users.id)
     OR EXISTS (SELECT 1 FROM log_aktivitas la WHERE la.user_id = users.id)
     OR EXISTS (SELECT 1 FROM delegasi_wewenang dw WHERE users.id IN (dw.pemberi_id, dw.penerima_id, dw.dibuat_oleh, dw.dicabut_oleh)))`;
 
-// Isian formulir tambah/ubah: identifier (NIP), nama, email wajib; no_hp opsional.
 const periksaIsian = (data = {}) => {
   const hasil = {
     identifier: bersihkan(data.identifier),
@@ -83,7 +63,7 @@ const periksaIsian = (data = {}) => {
   const kurang = [];
   if (!POLA_NIP.test(hasil.identifier)) kurang.push('NIP harus 8 sampai 30 digit angka');
   if (hasil.nama.length < 3 || hasil.nama.length > 100) kurang.push('nama harus 3 sampai 100 karakter');
-  const masalahEmail = masalahEmailPegawai(hasil.email); // email resmi @unand.ac.id atau @it.unand.ac.id
+  const masalahEmail = masalahEmailPegawai(hasil.email);
   if (masalahEmail) kurang.push(masalahEmail.replace(/\.$/, '').replace(/^./, (h) => h.toLowerCase()));
   if (hasil.no_hp && !POLA_NO_HP.test(hasil.no_hp)) kurang.push('nomor telepon hanya boleh angka, 10 sampai 15 digit');
   if (kurang.length) throw new GalatAplikasi(`Periksa isian: ${kurang.join('; ')}.`, 400);
@@ -101,14 +81,11 @@ const pastikanTidakKembar = async (conn, { identifier, email }, kecualiId = 0) =
   }
 };
 
-// Mengubah galat unik dari database (balapan dua permintaan) menjadi pesan yang jelas.
 const tanganiKembar = (error) => {
   if (error.code === 'ER_DUP_ENTRY') throw new GalatAplikasi('NIP atau email sudah dipakai akun lain.', 409);
   throw error;
 };
 
-// Mengunci akun yang dikelola. Akun Dekan hanya dikelola Dekan sendiri (lewat Profil atau npm run buat-dekan),
-// dan pelaku tidak boleh mengubah, menonaktifkan, atau mereset akunnya sendiri lewat fitur ini.
 const ambilTerkunci = async (conn, id, aktor) => {
   const [[akun]] = await conn.query(
     'SELECT id, identifier, nama, email, role, no_hp, is_active, wajib_ganti_sandi FROM users WHERE id = ? FOR UPDATE',
@@ -128,8 +105,6 @@ const ambilTerkunci = async (conn, id, aktor) => {
   return akun;
 };
 
-// Peringatan untuk Dekan: peran pejabat tanpa akun aktif (antreannya tidak ada yang memproses) atau
-// dengan lebih dari satu akun aktif (siapa pun di antaranya bisa memaraf atau memutuskan).
 const hitungPeringatan = (daftar) => {
   const peringatan = [];
   for (const peran of PERAN_DIKELOLA) {
@@ -145,7 +120,6 @@ const hitungPeringatan = (daftar) => {
 const daftarAkunPejabat = async (aktor) => {
   pastikanPengelola(aktor);
   const [rows] = await db.query(
-    // Akun aktif di atas, akun nonaktif di bawah (keputusan pengguna 8 Desember 2026); lalu urut jabatan dan nama.
     `SELECT id, identifier, nama, email, role, no_hp, is_active, wajib_ganti_sandi, ${SQL_JEJAK} AS punya_jejak FROM users
      WHERE role <> 'mahasiswa'
      ORDER BY is_active DESC, FIELD(role, 'dekan', 'wadek1', 'wadek2', 'kakor', 'kasi', 'staf'), nama, id`
@@ -192,7 +166,6 @@ const tambahAkunPejabat = async ({ data, aktor, ipAddress }) => {
   });
 };
 
-// Peran tidak bisa diubah; hanya NIP, nama, email, dan nomor telepon.
 const ubahAkunPejabat = async ({ id, data, aktor, ipAddress }) => {
   pastikanDekan(aktor);
   const isian = periksaIsian(data);
@@ -216,8 +189,6 @@ const ubahAkunPejabat = async ({ id, data, aktor, ipAddress }) => {
   });
 };
 
-// Akun aktif terakhir sebuah peran tidak boleh hilang bila masih ada surat yang menunggu peran itu
-// (staf: selalu, karena tidak ada yang memverifikasi berkas). Mengembalikan peringatan atau null.
 const periksaAktifTerakhir = async (conn, akun) => {
   if (Number(akun.is_active) !== 1) return null;
   const [[{ jumlah }]] = await conn.query(
@@ -238,8 +209,6 @@ const periksaAktifTerakhir = async (conn, akun) => {
   return `Tidak ada lagi akun ${NAMA_PERAN[akun.role]} yang aktif. Surat baru untuk peran ini tidak akan diproses sampai ada akun aktif.`;
 };
 
-// Menonaktifkan mencabut semua sesi akun itu. Akun aktif terakhir sebuah peran tidak boleh dinonaktifkan
-// bila masih ada surat yang menunggu peran itu (staf: selalu, karena tidak ada yang memverifikasi berkas).
 const aturStatusAkunPejabat = async ({ id, aktif, aktor, ipAddress }) => {
   pastikanPengelola(aktor);
   if (typeof aktif !== 'boolean') throw new GalatAplikasi('Status akun harus aktif atau nonaktif', 400);
@@ -274,8 +243,6 @@ const aturStatusAkunPejabat = async ({ id, aktif, aktor, ipAddress }) => {
   });
 };
 
-// Hapus permanen (keputusan pengguna 8 Desember 2026): hanya akun staf/pejabat TANPA jejak, misalnya akun yang
-// salah dibuat dan belum pernah dipakai. Akun yang punya jejak ditolak dan cukup dinonaktifkan (tampil di bawah daftar).
 const hapusAkunPejabat = async ({ id, aktor, ipAddress }) => {
   pastikanDekan(aktor);
   return denganTransaksi(async (conn) => {
@@ -308,7 +275,6 @@ const hapusAkunPejabat = async ({ id, aktor, ipAddress }) => {
   });
 };
 
-// Kata sandi sementara dikembalikan SEKALI ke pengelola; tidak disimpan teks biasa dan tidak ditulis ke log.
 const resetSandiAkunPejabat = async ({ id, aktor, ipAddress }) => {
   pastikanPengelola(aktor);
   const kataSandi = buatSandiSementara();

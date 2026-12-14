@@ -1,6 +1,3 @@
-// Membuka berkas persyaratan (#73). Berkas memuat data sensitif (AGENTS.md aturan 1):
-// hanya pemilik pengajuan, staf, dan pejabat yang suratnya ada di antrean atau riwayat persetujuannya
-// (services/aksesPimpinanService.js) yang boleh membuka, dan setiap pembukaan dicatat di log.
 const fs = require('fs');
 const path = require('path');
 const Pengajuan = require('../models/pengajuanModel');
@@ -13,7 +10,6 @@ const FOLDER_UPLOADS = path.resolve(__dirname, '../../uploads');
 const TIPE_KONTEN = { '.pdf': 'application/pdf', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png' };
 const PERAN_PEMERIKSA = ['staf', 'kasi', 'kakor', 'wadek1', 'wadek2', 'dekan'];
 
-// GET /api/berkas/:id
 const bukaBerkas = async (req, res) => {
   try {
     const id = Number(req.params.id);
@@ -28,7 +24,6 @@ const bukaBerkas = async (req, res) => {
     }
     await pastikanAksesPimpinan(berkas.pengajuan_id, req.user);
 
-    // Pastikan path tetap di dalam folder uploads (mencegah path traversal dari data yang rusak).
     const lokasi = path.resolve(FOLDER_UPLOADS, berkas.file_path);
     const tipe = TIPE_KONTEN[path.extname(lokasi).toLowerCase()];
     if (!lokasi.startsWith(FOLDER_UPLOADS + path.sep) || !tipe) {

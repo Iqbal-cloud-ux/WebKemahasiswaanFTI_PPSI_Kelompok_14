@@ -1,8 +1,3 @@
-// Kelola jenis layanan, syarat dokumen, dan template surat oleh Staf Akademik (#79).
-// Aturan penting:
-// - Layanan yang sudah punya pengajuan tidak boleh dihapus (pengajuan ikut terhapus karena ON DELETE CASCADE);
-//   nonaktifkan saja.
-// - Syarat yang sudah dipakai berkas pengajuan tidak boleh dihapus (berkas mahasiswa ikut terhapus).
 const db = require('../config/db');
 const { LogAktivitas } = require('../models/logModel');
 const { denganTransaksi } = require('../utils/transaksi');
@@ -55,8 +50,6 @@ const log = (conn, aktor, action, description) => LogAktivitas.create({
   userId: aktor.id, action, description, ipAddress: aktor.ip,
 }, conn);
 
-// Membuat layanan baru beserta syarat dan template bawaan. Layanan baru dibuat NONAKTIF dan template-nya
-// ditandai belum diatur (migrasi 012); layanan baru bisa diaktifkan setelah staf menyimpan template-nya.
 const buatLayanan = (input, aktor) => {
   const data = validasiLayanan(input);
   return denganTransaksi(async (conn) => {
@@ -81,8 +74,6 @@ const buatLayanan = (input, aktor) => {
   });
 };
 
-// Mengubah layanan dan menyamakan daftar syarat: syarat dengan id diubah, tanpa id ditambah,
-// yang tidak dikirim lagi dihapus (bila belum dipakai berkas pengajuan).
 const ubahLayanan = (id, input, aktor) => {
   const data = validasiLayanan(input);
   return denganTransaksi(async (conn) => {
@@ -134,7 +125,6 @@ const ubahStatusLayanan = (id, aktif, aktor) => denganTransaksi(async (conn) => 
     [id]
   );
   if (!layanan) throw new GalatAplikasi('Layanan tidak ditemukan', 404);
-  // Layanan tanpa template, atau dengan template bawaan yang belum disimpan staf, tidak boleh menerima pengajuan.
   if (aktif && Number(layanan.is_diatur ?? 0) !== 1) {
     throw new GalatAplikasi('Atur dan simpan template surat layanan ini lebih dulu di tab Template Surat, baru layanan bisa diaktifkan', 409);
   }
@@ -155,7 +145,6 @@ const hapusLayanan = (id, aktor) => denganTransaksi(async (conn) => {
   return { id };
 });
 
-// Pemeriksaan teks template yang sama untuk simpan dan pratinjau: panjang dan variabel yang dikenal.
 const validasiTeksTemplate = (header, body, footer) => {
   if (body.length > 20000 || header.length > 2000 || footer.length > 2000) {
     throw new GalatAplikasi('Template terlalu panjang (isi maks. 20.000 karakter, kepala dan kaki maks. 2.000)', 400);
@@ -166,9 +155,6 @@ const validasiTeksTemplate = (header, body, footer) => {
   }
 };
 
-// Pemeriksaan yang bergantung pada layanan (keputusan 7 Desember 2026):
-// - isian milik layanan lain selalu kosong di surat ini, jadi ditolak;
-// - template yang memakai {{no_surat}} wajib punya format nomor, kecuali layanan yang memang tanpa nomor.
 const validasiTeksLayanan = (kode, semuaTeks, formatNomor) => {
   const lain = variabelLayananLain(kode, semuaTeks);
   if (lain.length > 0) {
@@ -183,9 +169,6 @@ const simpanTemplate = (id, input, aktor) => {
   const header = teks(input.header_surat);
   const body = teks(input.body_template);
   const footer = teks(input.footer_surat);
-  // Template baru boleh disimpan setelah semua bagiannya lengkap (keputusan pengguna, 7 Desember 2026):
-  // kepala, isi, kaki, dan penanda tangan. Format nomor tetap boleh kosong karena ada surat tanpa nomor,
-  // dan tulisan "a.n." boleh kosong bila pejabat menandatangani langsung.
   const idPejabat = input.penandatangan?.penanda_tangan_id;
   const kurang = [
     !header && 'kepala surat',
@@ -201,7 +184,6 @@ const simpanTemplate = (id, input, aktor) => {
     const [[layanan]] = await conn.query('SELECT kode_layanan FROM jenis_layanan WHERE id = ?', [id]);
     if (!layanan) throw new GalatAplikasi('Layanan tidak ditemukan', 404);
     validasiTeksLayanan(layanan.kode_layanan, `${header}\n${body}\n${footer}`, formatNomor);
-    // Nomor urut terpisah per layanan (migrasi 011): dua layanan dengan format sama akan menghasilkan nomor kembar.
     if (formatNomor) {
       const [[kembar]] = await conn.query(
         `SELECT j.nama_layanan FROM template_surat t JOIN jenis_layanan j ON j.id = t.jenis_layanan_id
@@ -224,8 +206,6 @@ const simpanTemplate = (id, input, aktor) => {
   });
 };
 
-// Penunjukan penanda tangan per layanan (docs/alur-status.md "Penandatangan per jenis surat"):
-// pejabat (penanda_tangan_id, boleh kosong), tulisan "a.n." (boleh kosong), dan jenis tanda tangan.
 const JENIS_TTD = ['menandatangani', 'mengetahui'];
 const validasiPenunjukan = (input) => {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw new GalatAplikasi('Format penanda tangan tidak valid', 400);
@@ -238,7 +218,6 @@ const validasiPenunjukan = (input) => {
   return { idPejabat, atasNama: atasNama || null, jenisTtd };
 };
 
-// Draf yang sudah disimpan tetap memakai salinan penanda tangan lamanya sampai disimpan ulang (surat_resmi.penanda_tangan).
 const simpanPenunjukan = async (conn, id, kode, { idPejabat, atasNama, jenisTtd }, aktor) => {
   let pejabat = null;
   if (idPejabat !== null) {
@@ -255,16 +234,12 @@ const simpanPenunjukan = async (conn, id, kode, { idPejabat, atasNama, jenisTtd 
   await log(conn, aktor, 'ubah_penanda_tangan', `Penanda tangan layanan ${kode}: ${pejabat ? pejabat.jabatan : 'belum ditunjuk'}${atasNama ? ` (${atasNama})` : ''}, ${jenisTtd}`);
 };
 
-// Nomor urut surat terakhir tahun berjalan untuk setiap layanan (migrasi 011: satu urutan per jenis layanan).
-// Hasil: { tahun, per_layanan: Map(jenis_layanan_id -> nomor_terakhir) }. Surat berikutnya memakai nomor ini + 1.
 const ambilNomorUrut = async (executor) => {
   const tahun = new Date().getFullYear();
   const [rows] = await executor.query('SELECT jenis_layanan_id, nomor_terakhir FROM nomor_urut_layanan WHERE tahun = ?', [tahun]);
   return { tahun, per_layanan: new Map(rows.map((row) => [row.jenis_layanan_id, row.nomor_terakhir])) };
 };
 
-// Staf mengatur nomor urut terakhir satu layanan pada tahun berjalan, misalnya agar melanjutkan nomor dari
-// buku agenda manual.
 const aturNomorUrut = (id, input, aktor) => {
   const nomor = Number(input.nomor_terakhir);
   if (input.nomor_terakhir === '' || !Number.isInteger(nomor) || nomor < 0 || nomor > 999999) {
@@ -288,8 +263,6 @@ const aturNomorUrut = (id, input, aktor) => {
   });
 };
 
-// Pratinjau PDF template yang sedang disunting (tidak menyimpan apa pun). Semua data mahasiswa adalah DATA PALSU;
-// penanda tangan diambil dari pejabat yang dipilih di formulir. PDF diberi tanda air DRAF.
 const CONTOH_MAHASISWA = {
   nama: 'Nama Mahasiswa Contoh', nim: '2611521001', prodi: 'Sistem Informasi', jenjang: 'S1',
   no_hp: '081234567890', keperluan: 'Keperluan contoh',

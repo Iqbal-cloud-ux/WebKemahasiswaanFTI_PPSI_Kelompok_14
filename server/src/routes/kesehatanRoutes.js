@@ -3,8 +3,6 @@ const router = express.Router();
 const { periksaKesehatan } = require('../controllers/kesehatanController');
 const { buatPembatasLaju } = require('../middlewares/pembatasLaju');
 
-// Publik tanpa login (dipanggil pemantau uptime tiap beberapa menit). Dibatasi per IP agar tidak bisa dipakai
-// membanjiri database.
 const batasiKesehatan = buatPembatasLaju({
   batas: 60,
   jendelaMs: 60 * 1000,

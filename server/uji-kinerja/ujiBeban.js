@@ -1,13 +1,3 @@
-// Uji beban KNF-05.a: halaman utama (login, daftar pengajuan, status) dimuat <= 3 detik pada minimal
-// 95% permintaan dengan 50 pengguna bersamaan. Tanpa pustaka tambahan (fetch bawaan Node 18+).
-//
-// Jalankan dari folder server/ saat server (dan bila perlu client) sedang berjalan:
-//   npm run uji:beban
-//   npm run uji:beban -- --pengguna 50 --durasi 120 --api http://localhost:5000 --web http://localhost:5173
-//
-// Akun: akun uji mahasiswa dari seed (UJI_IDENTIFIER, bawaan 2311529001) dengan kata sandi UJI_SANDI atau
-// SEED_PASSWORD dari server/.env. Kata sandi tidak pernah ditulis di sini atau di berkas hasil.
-// Jalankan di database UJI: setiap login tercatat di log_aktivitas.
 const fs = require('fs');
 const path = require('path');
 require('dotenv').config({ path: path.join(__dirname, '..', '.env'), quiet: true });
@@ -35,7 +25,6 @@ const bacaArgumen = () => {
 };
 
 const tunggu = (ms) => new Promise((selesai) => { setTimeout(selesai, ms); });
-// Cap waktu lokal untuk nama berkas, misalnya 20261209-143005.
 const capWaktu = (t) => [t.getFullYear(), t.getMonth() + 1, t.getDate()].map((n) => String(n).padStart(2, '0')).join('')
   + '-' + [t.getHours(), t.getMinutes(), t.getSeconds()].map((n) => String(n).padStart(2, '0')).join('');
 const waktu = () => Number(process.hrtime.bigint() / 1000000n);
@@ -50,7 +39,6 @@ const minta = async (url, opsi = {}) => {
 };
 const mintaJson = async (url, opsi) => JSON.parse(Buffer.from(await minta(url, opsi)).toString('utf8'));
 
-// Satu "halaman" = semua permintaan yang dibutuhkan halaman itu (paralel, seperti browser).
 const catatan = {};
 const contohGalat = new Map();
 const ukurHalaman = async (nama, kerja) => {
@@ -75,7 +63,6 @@ const penggunaMaya = async (konfigurasi, berakhir) => {
   let token = null;
   let putaran = 0;
   while (Date.now() < berakhir) {
-    // Login di awal dan setiap 10 putaran (pengguna kembali masuk), bukan setiap klik.
     if (!token || putaran % 10 === 0) {
       token = await ukurHalaman('Login', async () => {
         const muatHalaman = web ? minta(`${web}/`) : Promise.resolve();
@@ -105,7 +92,7 @@ const penggunaMaya = async (konfigurasi, berakhir) => {
     }
 
     putaran += 1;
-    await tunggu(1000 + Math.random() * 2000); // jeda baca 1-3 detik, seperti pengguna sungguhan
+    await tunggu(1000 + Math.random() * 2000);
   }
 };
 

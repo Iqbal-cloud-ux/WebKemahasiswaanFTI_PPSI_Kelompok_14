@@ -1,9 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { bacaHasil } from '../services/api.js'
 
-// Mengambil data dari server lewat fungsi request di services/api.js.
-// Mengembalikan [{ status: 'memuat' | 'siap' | 'galat', data, pesan }, muat]; muat() mengambil ulang data.
-// awal = nilai data sebelum dan saat gagal dimuat (default: array kosong).
 export function useDataServer(request, awal = []) {
   const [state, setState] = useState({ status: 'memuat', data: awal, pesan: '' })
   const [versi, setVersi] = useState(0)

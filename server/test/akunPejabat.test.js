@@ -1,7 +1,6 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 
-// Database tiruan: setiap kueri dicatat dan dijawab oleh fungsi jawab(sql, parameter).
 const dbPath = require.resolve('../src/config/db');
 const logPath = require.resolve('../src/models/logModel');
 const kueri = [];
@@ -54,7 +53,6 @@ test('daftar memberi peringatan peran kosong dan pejabat ganda', async () => {
   const hasil = await daftarAkunPejabat(DEKAN);
   assert.match(kueri[0].sql, /role <> 'mahasiswa'/);
   assert.equal(hasil.akun.find((a) => a.role === 'dekan').dikelola, false);
-  // Wakil Dekan II (migrasi 015) bersifat opsional: tanpa akun aktif tidak diberi peringatan.
   assert.deepEqual(hasil.peringatan.map((p) => `${p.peran}:${p.jenis}`), ['kasi:kosong', 'kakor:ganda']);
 });
 
@@ -210,7 +208,6 @@ test('daftar menaruh akun aktif di atas dan menandai akun yang boleh dihapus', a
   assert.deepEqual(hasil.akun.map((a) => a.bisa_dihapus), [true, false, false]);
 });
 
-// ---- Admin pengelola akun (masukan UAT 11 Desember 2026; config/aksesAkunPejabat.js) ----
 const KASI = { id: 5, role: 'kasi' };
 
 test('konfigurasi: Dekan selalu boleh, admin (kasi) boleh, peran lain tidak', () => {
@@ -246,7 +243,7 @@ test('admin melihat daftar tanpa hak Ubah dan Hapus; akun sendiri dan akun Dekan
   assert.deepEqual(hasil.hak, { ubah: false, hapus: false });
   const per = Object.fromEntries(hasil.akun.map((a) => [a.id, a]));
   assert.equal(per[9].dikelola, true);
-  assert.equal(per[9].bisa_dihapus, false); // tanpa jejak, tetapi Hapus khusus Dekan
+  assert.equal(per[9].bisa_dihapus, false);
   assert.equal(per[5].dikelola, false);
   assert.equal(per[5].diri_sendiri, true);
   assert.equal(per[1].dikelola, false);

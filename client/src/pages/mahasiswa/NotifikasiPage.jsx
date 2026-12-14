@@ -3,7 +3,6 @@ import { Check, ChevronRight } from 'lucide-react'
 import { formatWaktu, toneDariLabel } from '../../utils/statusPengajuan.js'
 import { StatusMuat } from './BerandaMahasiswaPage.jsx'
 
-// Tab penyaring daftar: label tab -> syarat notifikasi yang ditampilkan.
 const TABS = {
   'Semua Notifikasi': () => true,
   'Belum Dibaca': (item) => !item.is_read,
@@ -15,11 +14,8 @@ const KOSONG = {
   'Sudah Dibaca': 'Belum ada notifikasi yang sudah dibaca.',
 }
 
-// Judul notifikasi dari server berbentuk "Pengajuan PGJ-2026-00001: <label status>".
 const labelDariJudul = (judul) => judul.split(': ').slice(1).join(': ') || 'Informasi'
 
-// Daftar pemberitahuan milik mahasiswa (GET /api/notifikasi). "Lihat Detail" menandai dibaca
-// lalu membuka halaman detail pengajuan terkait. Tab memisahkan notifikasi yang belum dan sudah dibaca.
 export function NotifikasiPage({ notifikasi, onBaca, onBacaSemua, onOpenSubmission }) {
   const [tabAktif, setTabAktif] = useState('Semua Notifikasi')
   const semua = notifikasi.data.notifikasi

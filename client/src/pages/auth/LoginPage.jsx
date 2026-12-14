@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom'
 import { ArrowRight, BellRing, Eye, EyeOff, FileText, Info, LockKeyhole, LogIn, QrCode, ShieldAlert, ShieldCheck, UserRound } from 'lucide-react'
 import { loginRequest } from '../../services/api.js'
 
-// Halaman Login untuk semua peran. sessionMessage berisi alasan bila sesi sebelumnya berakhir.
 export function LoginPage({ sessionMessage, onLogin }) {
   const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
@@ -28,7 +27,6 @@ export function LoginPage({ sessionMessage, onLogin }) {
     await masuk(() => loginRequest(identifier.trim(), password))
   }
 
-  // request = fungsi yang mengembalikan fetch login.
   const masuk = async (request) => {
     setNotice(null)
     setIsLoading(true)
@@ -51,9 +49,7 @@ export function LoginPage({ sessionMessage, onLogin }) {
 
   return (
     <main className="masuk">
-      {/* Panel kiri: identitas layanan. Di layar sempit menjadi spanduk di atas formulir. */}
       <section className="masuk-hero" aria-label="Tentang SILMA">
-        {/* Foto gedung FTI di bagian bawah panel, memudar ke atas (hiasan saja). */}
         <div className="masuk-foto" aria-hidden="true" />
         <div className="masuk-merek">
           <span className="masuk-logo"><img src="/silma-ikon.png" alt="" /></span>

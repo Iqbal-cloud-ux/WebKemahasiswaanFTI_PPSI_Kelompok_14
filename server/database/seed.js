@@ -1,11 +1,3 @@
-// Seed data awal untuk pengembangan dan pengujian: 8 jenis layanan, syaratnya, satu template per
-// layanan, penanda tangan uji, dan akun uji untuk 6 peran. Jalankan dari folder server: npm run seed
-//
-// - Semua data akun PALSU (nama, NIM/NIP, email). Jangan ganti dengan data asli mahasiswa.
-// - Kata sandi akun uji diambil dari SEED_PASSWORD di server/.env, tidak pernah ditulis di repo.
-// - Aman dijalankan berulang: data yang sudah ada tidak ditimpa (termasuk template yang sudah disunting
-//   staf dan kata sandi akun). Tidak ada baris yang dihapus.
-// - Sumber daftar layanan dan syarat: docs/persyaratan-layanan.md. Bila dokumen itu berubah, ubah juga di sini.
 require('dotenv').config();
 const bcrypt = require('bcryptjs');
 const db = require('../src/config/db');
@@ -15,8 +7,6 @@ const { masalahIdentitasAkun } = require('../src/utils/identitasAkun');
 
 const TIPE_FILE = 'pdf,jpg,png';
 
-// Kepala dan kaki surat bawaan dipakai bersama dengan server (src/utils/templateSurat.js).
-// Pembuka isi bawaan layanan tanpa contoh surat resmi; jabatan dari penanda tangan layanan (templateSurat.js KAKI_SURAT).
 const pembuka = (judul) => `${judul}\nNomor: {{no_surat}}\n\nYang bertanda tangan di bawah ini, {{ttd_jabatan}} Fakultas Teknologi Informasi Universitas Andalas, menerangkan bahwa:\n\nNama: {{nama}}\nNIM: {{nim}}\nProgram Studi: {{prodi}}\n\n`;
 
 const LAYANAN = [
@@ -27,7 +17,6 @@ const LAYANAN = [
     syarat: [
       ['KRS semester berjalan yang sudah ditandatangani Pembimbing Akademik', 1],
     ],
-    // Template: database/templateResmi.js
   },
   {
     kode: 'AKTIF-ORTU',
@@ -37,7 +26,6 @@ const LAYANAN = [
       ['KRS semester berjalan yang sudah ditandatangani Pembimbing Akademik', 1],
       ['SK terbaru orang tua (wajib bila orang tua berstatus PNS)', 0],
     ],
-    // Template: database/templateResmi.js
   },
   {
     kode: 'KET-LULUS',
@@ -47,23 +35,17 @@ const LAYANAN = [
       ['Surat pengantar departemen yang menyatakan sudah lulus sidang atau ujian komprehensif', 1],
       ['Bukti kliring fakultas sudah selesai', 1],
       ['Bukti terdaftar di wisuda.unand.ac.id', 1],
-      // Ditempel ke surat ([[foto]] di template); hanya gambar agar bisa dicetak di PDF.
       ['Pas foto 3x4', 1, 'jpg,png'],
     ],
-    // Template: database/templateResmi.js
   },
   {
     kode: 'TIDAK-BEASISWA',
     nama: 'Surat Keterangan Tidak Menerima Beasiswa',
     deskripsi: 'Pernyataan bahwa mahasiswa tidak sedang menerima beasiswa dari sumber lain.',
-    // Formulir pernyataan diunduh dari sistem (sudah terisi data), ditandatangani di atas meterai, lalu
-    // diunggah sebagai PDF. Nama syarat harus sama dengan FORMULIR_MAHASISWA di src/utils/templateSurat.js.
     syarat: [
       ['Surat pernyataan bermeterai yang sudah ditandatangani (hasil pindai)', 1, 'pdf'],
     ],
-    // Mahasiswa yang menandatangani; Wakil Dekan I hanya "Mengetahui" (migrasi 009, docs/alur-status.md).
     jenisTtd: 'mengetahui',
-    // Template: database/templateResmi.js
   },
   {
     kode: 'PENYESUAIAN-UKT',
@@ -94,12 +76,9 @@ const LAYANAN = [
     kode: 'UNDUR-DIRI',
     nama: 'Pengunduran Diri atau Pindah Mahasiswa',
     deskripsi: 'Permohonan pengunduran diri sebagai mahasiswa Fakultas Teknologi Informasi.',
-    // Lampiran surat dinas: formulir permohonan resmi FTI yang ditandatangani mahasiswa, Ketua Departemen
-    // (Mengetahui), dan Orang Tua/Wali, lalu dipindai (keputusan 6 Desember 2026, docs/persyaratan-layanan.md).
     syarat: [
       ['Surat permohonan pengunduran diri yang sudah ditandatangani (hasil pindai)', 1, 'pdf'],
     ],
-    // Template: database/templateResmi.js (surat pengantar fakultas kepada Wakil Rektor I)
   },
   {
     kode: 'KLIRING-WISUDA',
@@ -114,20 +93,14 @@ const LAYANAN = [
   },
 ];
 
-// Penanda tangan uji (PALSU, migrasi 004). Nama dan NIP bukan pejabat sungguhan; staf mengganti dengan
-// data pejabat yang berlaku lewat aplikasi. NIP berawalan 99 agar tidak sama dengan nomor asli.
-// Kunci objek = peran akun yang menyetujui surat atas jabatan itu (penanda_tangan.peran, migrasi 009).
 const PENANDA_TANGAN = {
   kakor: { nama: 'Pejabat Uji Kepala Kantor, S.Kom', nip: '990000000000000101', pangkat_golongan: 'Penata Tk. I / III/d', jabatan: 'Kepala Kantor Sekretariat' },
   kasi: { nama: 'Pejabat Uji Kepala Seksi, S.E., M.M.', nip: '990000000000000102', pangkat_golongan: 'Penata Tk. I / III/d', jabatan: 'Kepala Seksi Umum & Akademik' },
   wadek1: { nama: 'Pejabat Uji Wakil Dekan I, M.T.', nip: '990000000000000103', pangkat_golongan: null, jabatan: 'Wakil Dekan I' },
-  // Wakil Dekan II (migrasi 015) disiapkan untuk jaga-jaga; tidak ditunjuk untuk layanan mana pun.
   wadek2: { nama: 'Pejabat Uji Wakil Dekan II, M.T.', nip: '990000000000000105', pangkat_golongan: null, jabatan: 'Wakil Dekan II' },
   dekan: { nama: 'Pejabat Uji Dekan, M.T.', nip: '990000000000000104', pangkat_golongan: null, jabatan: 'Dekan' },
 };
 
-// Penanda tangan per layanan, mengikuti contoh surat resmi FTI: [kunci PENANDA_TANGAN, baris "atas nama"].
-// Layanan yang belum punya template resmi (Penyesuaian UKT, Pengembalian UKT, Kliring/Wisuda) belum ditunjuk.
 const PENUNJUKAN_TTD = {
   'AKTIF-PRIBADI': ['kakor', 'a.n. Wakil Dekan I'],
   'AKTIF-ORTU': ['kasi', 'a.n. Wakil Dekan I'],
@@ -136,19 +109,10 @@ const PENUNJUKAN_TTD = {
   'UNDUR-DIRI': ['wadek1', 'a.n. Dekan'],
 };
 
-// Akun uji (palsu), mengikuti aturan identitas akun (utils/identitasAkun.js, keputusan pengguna 8 Desember 2026):
-// NIM S1 FTI (digit 3-5 "115", digit 6 = prodi) dengan nomor urut 9xxx, email NIM_nama@student.unand.ac.id,
-// dan email staf/pejabat @it.unand.ac.id. NIP berawalan 99 agar tidak sama dengan nomor asli.
-// PERHATIAN: alamat ini berada di domain Unand sungguhan. Jangan pernah mengirim email sungguhan ke akun uji;
-// fitur email harus memakai kotak surat uji (misalnya Ethereal) selama pengembangan.
-// emailService.js melewati akun dengan email resmi berpola NIM_mahasiswauji@student... atau nama.uji@it...
-// pada mode smtp; akun uji baru wajib mengikuti pola itu.
-// Angkatan harus sama dengan dua digit pertama NIM.
 const AKUN = [
   { identifier: '2311529001', nama: 'Mahasiswa Uji Satu', email: '2311529001_mahasiswauji@student.unand.ac.id', role: 'mahasiswa', prodi: 'Sistem Informasi', jenjang: 'S1', angkatan: 2023, no_hp: '080000000001', is_active: 1 },
   { identifier: '2611519002', nama: 'Mahasiswa Uji Dua', email: '2611519002_mahasiswauji@student.unand.ac.id', role: 'mahasiswa', prodi: 'Teknik Komputer', jenjang: 'S1', angkatan: 2026, no_hp: '080000000002', is_active: 1 },
   { identifier: '2211539003', nama: 'Mahasiswa Uji Nonaktif', email: '2211539003_mahasiswauji@student.unand.ac.id', role: 'mahasiswa', prodi: 'Informatika', jenjang: 'S1', angkatan: 2022, no_hp: '080000000003', is_active: 0 },
-  // Angkatan 2018 sudah melewati 14 semester: login ditolak sampai staf memberi perpanjangan (migrasi 007).
   { identifier: '1811529004', nama: 'Mahasiswa Uji Lewat Masa Studi', email: '1811529004_mahasiswauji@student.unand.ac.id', role: 'mahasiswa', prodi: 'Sistem Informasi', jenjang: 'S1', angkatan: 2018, no_hp: '080000000004', is_active: 1 },
   { identifier: '990000000000000011', nama: 'Staf Akademik Uji', email: 'staf.uji@it.unand.ac.id', role: 'staf', is_active: 1 },
   { identifier: '990000000000000016', nama: 'Kepala Seksi Umum dan Akademik Uji', email: 'kasi.uji@it.unand.ac.id', role: 'kasi', is_active: 1 },
@@ -158,8 +122,6 @@ const AKUN = [
   { identifier: '990000000000000014', nama: 'Dekan Uji', email: 'dekan.uji@it.unand.ac.id', role: 'dekan', is_active: 1 },
 ];
 
-// Seed butuh kolom dari migrasi 002 sampai 005 dan 009, serta peran wadek2 dari migrasi 015; beri pesan jelas
-// bila belum dijalankan (INSERT IGNORE dengan nilai ENUM yang belum ada akan menyimpan peran kosong).
 const pastikanMigrasi = async (conn) => {
   const [[kolomPeran]] = await conn.query(
     `SELECT COLUMN_TYPE AS tipe FROM information_schema.COLUMNS
@@ -198,8 +160,6 @@ const pastikanMigrasi = async (conn) => {
   }
 };
 
-// aktif(kode) menentukan is_active layanan yang baru dibuat (seed: semua aktif; data awal produksi:
-// hanya layanan yang sudah punya penanda tangan dari contoh resmi). Layanan yang sudah ada tidak diubah.
 const seedLayanan = async (conn, { aktif = () => 1 } = {}) => {
   let layananBaru = 0;
   let syaratBaru = 0;
@@ -213,8 +173,6 @@ const seedLayanan = async (conn, { aktif = () => 1 } = {}) => {
     layananBaru += hasil.affectedRows;
     const [[{ id }]] = await conn.query('SELECT id FROM jenis_layanan WHERE kode_layanan = ?', [layanan.kode]);
 
-    // syarat_layanan tidak punya kunci unik; cek berdasarkan nama agar tidak dobel saat dijalankan ulang.
-    // [nama syarat, wajib, tipe file (opsional, bawaan TIPE_FILE)]
     for (const [namaSyarat, wajib, tipeFile = TIPE_FILE] of layanan.syarat) {
       const [hasilSyarat] = await conn.query(
         `INSERT INTO syarat_layanan (jenis_layanan_id, nama_syarat, tipe_file, is_required)
@@ -225,9 +183,6 @@ const seedLayanan = async (conn, { aktif = () => 1 } = {}) => {
       syaratBaru += hasilSyarat.affectedRows;
     }
 
-    // Satu template per layanan (kunci unik jenis_layanan_id); template yang sudah ada tidak ditimpa.
-    // Layanan yang punya contoh surat resmi memakai database/templateResmi.js. Untuk database yang sudah
-    // berjalan, perbarui lewat: npm run template:resmi
     const resmi = TEMPLATE_RESMI[layanan.kode];
     const [hasilTemplate] = await conn.query(
       'INSERT IGNORE INTO template_surat (jenis_layanan_id, header_surat, body_template, footer_surat, format_nomor) VALUES (?, ?, ?, ?, ?)',
@@ -239,8 +194,6 @@ const seedLayanan = async (conn, { aktif = () => 1 } = {}) => {
   console.log(`Jenis layanan baru: ${layananBaru}, syarat baru: ${syaratBaru}, template baru: ${templateBaru}`);
 };
 
-// Penanda tangan uji dan penunjukannya. Yang sudah ada tidak ditimpa: penanda tangan dicari lewat NIP,
-// dan layanan yang sudah punya penanda tangan (mungkin diatur staf) tidak diubah.
 const seedPenandaTangan = async (conn) => {
   let baru = 0;
   let ditunjuk = 0;
@@ -251,7 +204,6 @@ const seedPenandaTangan = async (conn) => {
       [pt.nama, pt.nip, pt.pangkat_golongan, pt.jabatan, kunci]
     );
     baru += hasil.affectedRows;
-    // Penanda tangan uji dari seed lama belum punya peran; isi hanya bila masih kosong.
     await conn.query('UPDATE penanda_tangan SET peran = ? WHERE nip = ? AND peran IS NULL', [kunci, pt.nip]);
     const [[{ id }]] = await conn.query('SELECT id FROM penanda_tangan WHERE nip = ?', [pt.nip]);
     idTtd[kunci] = id;
@@ -267,7 +219,6 @@ const seedPenandaTangan = async (conn) => {
 };
 
 const seedAkun = async (conn, kataSandi) => {
-  // Akun uji ikut aturan identitas akun yang sama dengan pintu lain.
   for (const akun of AKUN) {
     const [masalah] = masalahIdentitasAkun(akun);
     if (masalah) throw new Error(`Akun uji ${akun.email} melanggar aturan identitas: ${masalah.pesan}`);
@@ -275,8 +226,6 @@ const seedAkun = async (conn, kataSandi) => {
   const hash = await bcrypt.hash(kataSandi, 10);
   let akunBaru = 0;
   for (const akun of AKUN) {
-    // Akun dengan NIM/NIP atau email yang sama tidak ditimpa. Bila yang ada ternyata akun lain
-    // (misalnya akun uji lama buatan manual), beri tahu agar tidak dikira gagal login.
     const [[lama]] = await conn.query(
       'SELECT identifier, email, role FROM users WHERE identifier = ? OR email = ? LIMIT 1',
       [akun.identifier, akun.email]
@@ -324,7 +273,6 @@ const main = async () => {
   }
 };
 
-// Dipakai ulang oleh database/dataAwal.js (data awal produksi tanpa akun uji).
 module.exports = { LAYANAN, PENUNJUKAN_TTD, pastikanMigrasi, seedLayanan };
 
 if (require.main === module) {

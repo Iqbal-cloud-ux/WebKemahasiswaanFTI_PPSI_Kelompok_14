@@ -1,17 +1,9 @@
-// Formulir lampiran yang dibuat sistem untuk diisi, dicetak, dan ditandatangani di atas kertas, lalu dipindai dan
-// diunggah mahasiswa sebagai berkas persyaratan. Berbeda dengan FORMULIR_MAHASISWA (templateSurat.js), surat yang
-// terbit tetap surat dari template layanan; pindaian formulir digabung di belakangnya sebagai lampiran.
-// Saat ini: formulir permohonan Pengunduran Diri (keputusan 6 Desember 2026, docs/persyaratan-layanan.md),
-// mengikuti formulir resmi FTI "Form Permohonan Pengunduran Diri Mahasiswa" (kolom dan pilihan alasan sama persis).
-// Template ini sengaja di kode, bukan di template_surat, karena template_surat layanan dipakai untuk surat dinasnya.
 const { bersihkanNilai } = require('./templateSurat');
 
-// kode_layanan -> nama syarat tempat pindaian formulir diunggah (harus sama dengan syarat di seed).
 const FORMULIR_LAMPIRAN = {
   'UNDUR-DIRI': 'Surat permohonan pengunduran diri yang sudah ditandatangani (hasil pindai)',
 };
 
-// Teks petunjuk di formulir pengajuan mahasiswa.
 const PETUNJUK_FORMULIR = {
   'TIDAK-BEASISWA': {
     judul: 'Formulir surat pernyataan',
@@ -31,8 +23,6 @@ const PETUNJUK_FORMULIR = {
   },
 };
 
-// Template formulir (aturan penulisan sama dengan template surat; lihat services/pdfService.js).
-// Tanpa kop, seperti formulir resmi. Variabel: data mahasiswa, isian layanan (ISIAN_LAYANAN), dan nilai centang.
 const TEMPLATE_FORMULIR = {
   'UNDUR-DIRI': {
     header: '',
@@ -60,8 +50,6 @@ const TEMPLATE_FORMULIR = {
       '',
       'Demikian surat permohonan ini saya buat dengan sesungguhnya. Atas perhatian dan bantuan Bapak/Ibu, saya mengucapkan terima kasih.',
     ].join('\n'),
-    // Tata letak tanda tangan sama dengan formulir resmi: kolom kanan dimulai di tengah halaman; Pemohon di atas,
-    // lalu Ketua Departemen (kiri) dan Orangtua/Wali (kanan); tanda tangan basah di atas garis, keterangan di bawahnya.
     footer: [
       ' || Padang,',
       ' || Pemohon,',
@@ -77,7 +65,6 @@ const TEMPLATE_FORMULIR = {
   },
 };
 
-// Nilai tambahan untuk template formulir yang dihitung dari isian (misalnya tanda centang pilihan alasan).
 const PILIHAN_PINDAH = 'Pindah ke Universitas/Akademi lain';
 const nilaiTambahanFormulir = (kodeLayanan, dataIsian = {}) => {
   if (kodeLayanan !== 'UNDUR-DIRI') return {};

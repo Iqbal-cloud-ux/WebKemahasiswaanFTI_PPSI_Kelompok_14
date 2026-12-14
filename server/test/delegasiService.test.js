@@ -1,7 +1,6 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 
-// Database tiruan di memori: akun, delegasi, dan satu pengajuan.
 const JAM = 60 * 60 * 1000;
 const akun = {
   1: { id: 1, nama: 'Dekan Uji', role: 'dekan', is_active: 1 },
@@ -66,7 +65,6 @@ const {
 const { pastikanAksesPimpinan } = require('../src/services/aksesPimpinanService');
 
 const dua = (n) => String(n).padStart(2, '0');
-// Waktu lokal "YYYY-MM-DDTHH:MM" sekian jam dari sekarang (seperti isian datetime-local).
 const jam = (selisih) => {
   const w = new Date(Date.now() + selisih * JAM);
   return `${w.getFullYear()}-${dua(w.getMonth() + 1)}-${dua(w.getDate())}T${dua(w.getHours())}:${dua(w.getMinutes())}`;
@@ -74,7 +72,6 @@ const jam = (selisih) => {
 const aktor = (id) => ({ id, role: akun[id].role, nama: akun[id].nama });
 const isian = (penerima_id, lain = {}) => ({ penerima_id, alasan: 'Dinas luar ke Jakarta', mulai: jam(1), selesai: jam(24), ...lain });
 const ulang = () => { delegasi = []; log.length = 0; notifikasi.length = 0; pengajuan = { id: 50, status: 'pending_kakor' }; };
-// Delegasi yang sudah berjalan sejak sejam lalu.
 const aktifkan = (data) => {
   const baris = { id: delegasi.length + 100, induk_id: null, alasan: 'Cuti', dibuat_oleh: data.pemberi_id, dicabut_at: null, mulai: new Date(Date.now() - JAM), selesai: new Date(Date.now() + 48 * JAM), ...data };
   delegasi.push(baris);
@@ -83,10 +80,10 @@ const aktifkan = (data) => {
 
 test('pejabat boleh mendelegasikan ke jabatan di bawahnya, termasuk langsung ke Staf Akademik', async () => {
   ulang();
-  await buatDelegasi({ data: isian(5), aktor: aktor(4) }); // Kepala Kantor -> Kepala Seksi
-  await buatDelegasi({ data: isian(6), aktor: aktor(5) }); // Kepala Seksi -> Staf
-  await buatDelegasi({ data: isian(6), aktor: aktor(1) }); // Dekan -> Staf (langsung)
-  await buatDelegasi({ data: isian(4), aktor: aktor(2) }); // Wakil Dekan I -> Kepala Kantor
+  await buatDelegasi({ data: isian(5), aktor: aktor(4) });
+  await buatDelegasi({ data: isian(6), aktor: aktor(5) });
+  await buatDelegasi({ data: isian(6), aktor: aktor(1) });
+  await buatDelegasi({ data: isian(4), aktor: aktor(2) });
   assert.deepEqual(delegasi.map((d) => `${d.peran}:${d.penerima_id}`), ['kakor:5', 'kasi:6', 'dekan:6', 'wadek1:4']);
   assert.equal(delegasi[0].pemberi_id, 4);
   assert.equal(delegasi[0].dibuat_oleh, 4);
@@ -94,8 +91,8 @@ test('pejabat boleh mendelegasikan ke jabatan di bawahnya, termasuk langsung ke 
 
 test('tidak boleh ke jabatan setingkat, di atasnya, akun nonaktif, mahasiswa, atau diri sendiri', async () => {
   ulang();
-  await assert.rejects(buatDelegasi({ data: isian(2), aktor: aktor(4) }), { status: 400, message: /di bawah Kepala Kantor/ }); // ke atas
-  await assert.rejects(buatDelegasi({ data: isian(3), aktor: aktor(2) }), { status: 400, message: /setingkat/ }); // WD I -> WD II
+  await assert.rejects(buatDelegasi({ data: isian(2), aktor: aktor(4) }), { status: 400, message: /di bawah Kepala Kantor/ });
+  await assert.rejects(buatDelegasi({ data: isian(3), aktor: aktor(2) }), { status: 400, message: /setingkat/ });
   await assert.rejects(buatDelegasi({ data: isian(7), aktor: aktor(5) }), { status: 400, message: /aktif/ });
   await assert.rejects(buatDelegasi({ data: isian(8), aktor: aktor(5) }), { status: 400 });
   await assert.rejects(buatDelegasi({ data: isian(4), aktor: aktor(4) }), { status: 400, message: /pemberi delegasi itu sendiri/ });
@@ -120,8 +117,8 @@ test('pejabat tidak boleh mendelegasikan jabatan orang lain; staf tidak punya ja
 
 test('Dekan dan admin boleh membuat atas nama pejabat lain; admin tidak boleh untuk dirinya sendiri', async () => {
   ulang();
-  await buatDelegasi({ data: isian(5, { peran: 'kakor', pemberi_id: 4 }), aktor: aktor(1) }); // Dekan: kakor -> kasi
-  await buatDelegasi({ data: isian(6, { peran: 'kakor', pemberi_id: 4 }), aktor: aktor(5) }); // admin: kakor -> staf
+  await buatDelegasi({ data: isian(5, { peran: 'kakor', pemberi_id: 4 }), aktor: aktor(1) });
+  await buatDelegasi({ data: isian(6, { peran: 'kakor', pemberi_id: 4 }), aktor: aktor(5) });
   assert.deepEqual(delegasi.map((d) => [d.pemberi_id, d.penerima_id, d.dibuat_oleh]), [[4, 5, 1], [4, 6, 5]]);
   assert.match(log[0].description, /dibuat oleh Dekan Dekan Uji/);
 
@@ -143,8 +140,8 @@ test('penerima boleh meneruskan ke bawahannya di dalam masa delegasi asal', asyn
   assert.match(log[0].description, /^Meneruskan wewenang Kepala Kantor/);
 
   await assert.rejects(buatDelegasi({ data: isian(6, { induk_id: induk.id, selesai: jam(72) }), aktor: aktor(5) }), { status: 400, message: /di dalam masa delegasi asal/ });
-  await assert.rejects(buatDelegasi({ data: isian(6, { induk_id: induk.id }), aktor: aktor(3) }), { status: 403 }); // bukan penerima
-  await assert.rejects(buatDelegasi({ data: isian(4, { induk_id: induk.id }), aktor: aktor(5) }), { status: 400 }); // ke atas
+  await assert.rejects(buatDelegasi({ data: isian(6, { induk_id: induk.id }), aktor: aktor(3) }), { status: 403 });
+  await assert.rejects(buatDelegasi({ data: isian(4, { induk_id: induk.id }), aktor: aktor(5) }), { status: 400 });
   induk.dicabut_at = new Date();
   await assert.rejects(buatDelegasi({ data: isian(6, { induk_id: induk.id }), aktor: aktor(5) }), { status: 409 });
 });
@@ -152,15 +149,15 @@ test('penerima boleh meneruskan ke bawahannya di dalam masa delegasi asal', asyn
 test('aktor efektif: pengganti bertindak sebagai jabatan yang diwakili hanya selama delegasi berlaku', async () => {
   ulang();
   const kasi = aktor(5);
-  assert.deepEqual(await aktorEfektif(conn, 50, kasi), kasi); // belum ada delegasi
+  assert.deepEqual(await aktorEfektif(conn, 50, kasi), kasi);
 
   const d = aktifkan({ peran: 'kakor', pemberi_id: 4, penerima_id: 5 });
   const efektif = await aktorEfektif(conn, 50, kasi);
   assert.deepEqual(efektif, { ...kasi, role: 'kakor', peranAsli: 'kasi', delegasiId: d.id });
 
-  pengajuan.status = 'pending_kasi'; // surat untuk jabatannya sendiri: tidak berubah
+  pengajuan.status = 'pending_kasi';
   assert.deepEqual(await aktorEfektif(conn, 50, kasi), kasi);
-  pengajuan.status = 'pending_wadek1'; // jabatan yang tidak didelegasikan
+  pengajuan.status = 'pending_wadek1';
   assert.deepEqual(await aktorEfektif(conn, 50, kasi), kasi);
 
   pengajuan.status = 'pending_kakor';
@@ -183,7 +180,6 @@ test('delegasi lanjutan ikut berhenti bila delegasi asal dicabut; yang belum mul
 
 test('pengganti boleh membuka surat jabatan yang diwakili; tanpa delegasi tetap 403', async () => {
   ulang();
-  // Tiruan kueri akses: pengajuan pending_kakor, belum pernah diproses akun ini.
   const lama = query;
   const aksesQuery = async (sql, p) => (sql.includes('AS pernah') ? [[{ status: 'pending_kakor', pernah: 0 }]] : lama(sql, p));
   const executor = { query: aksesQuery };
@@ -204,18 +200,18 @@ test('cabut: pejabat asli, pembuat, Dekan, dan admin boleh; penerima dan pejabat
   await assert.rejects(cabutDelegasi({ id: d.id, aktor: aktor(1) }), { status: 409, message: /sudah dicabut/ });
 
   const d2 = aktifkan({ peran: 'wadek1', pemberi_id: 2, penerima_id: 4 });
-  await cabutDelegasi({ id: d2.id, aktor: aktor(1) }); // Dekan
+  await cabutDelegasi({ id: d2.id, aktor: aktor(1) });
 });
 
 test('admin bukan Dekan tidak boleh membuat atau mencabut delegasi wewenang Dekan (temuan uji keamanan 12 Desember 2026)', async () => {
   ulang();
   await assert.rejects(
-    buatDelegasi({ data: isian(6, { peran: 'dekan', pemberi_id: 1 }), aktor: aktor(5) }), // admin Kasi: Dekan -> staf
+    buatDelegasi({ data: isian(6, { peran: 'dekan', pemberi_id: 1 }), aktor: aktor(5) }),
     { status: 403, message: /Hanya Dekan yang dapat mendelegasikan wewenang Dekan/ }
   );
   assert.equal(delegasi.length, 0);
 
-  const d = aktifkan({ peran: 'dekan', pemberi_id: 1, penerima_id: 2 }); // dibuat Dekan sendiri
+  const d = aktifkan({ peran: 'dekan', pemberi_id: 1, penerima_id: 2 });
   await assert.rejects(cabutDelegasi({ id: d.id, aktor: aktor(5) }), { status: 403 });
   assert.ok(!d.dicabut_at);
   await cabutDelegasi({ id: d.id, aktor: aktor(1) });
@@ -236,7 +232,6 @@ test('daftar: status aktif, terjadwal, dicabut, dan tidak berlaku; hak teruskan 
   const anak = aktifkan({ peran: 'kakor', pemberi_id: 5, penerima_id: 6, induk_id: induk.id });
   const nanti = aktifkan({ peran: 'kasi', pemberi_id: 5, penerima_id: 6, mulai: new Date(Date.now() + 2 * JAM) });
   const rows = delegasi.map((d) => ({ ...d }));
-  // daftarDelegasi membaca lewat db.query dengan JOIN; tiruan sederhana mengembalikan semua baris.
   const db = require('../src/config/db');
   const asli = db.query;
   db.query = async (sql, p) => (sql.includes('JOIN users pb') ? [rows] : asli(sql, p));
@@ -254,22 +249,21 @@ test('daftar: status aktif, terjadwal, dicabut, dan tidak berlaku; hak teruskan 
     hasil = await daftarDelegasi(aktor(6));
     assert.equal(hasil.delegasi.find((d) => d.id === induk.id).status, 'dicabut');
     assert.equal(hasil.delegasi.find((d) => d.id === anak.id).status, 'tidak_berlaku');
-    assert.equal(hasil.delegasi.find((d) => d.id === anak.id).bisa_diteruskan, false); // staf tidak punya bawahan
+    assert.equal(hasil.delegasi.find((d) => d.id === anak.id).bisa_diteruskan, false);
   } finally {
     db.query = asli;
   }
 });
 
-// ---- Notifikasi lonceng (keputusan pengguna 12 Desember 2026) ----
 test('notifikasi: pengganti saat ditunjuk; pejabat asli hanya bila dibuatkan orang lain', async () => {
   ulang();
-  await buatDelegasi({ data: isian(5), aktor: aktor(4) }); // Kepala Kantor sendiri
+  await buatDelegasi({ data: isian(5), aktor: aktor(4) });
   assert.deepEqual(notifikasi.map((n) => n.user_id), [5]);
   assert.match(notifikasi[0].judul, /Anda ditunjuk sebagai Plh\. Kepala Kantor/);
   assert.match(notifikasi[0].pesan, /Alasan: Dinas luar ke Jakarta/);
 
   notifikasi.length = 0;
-  await buatDelegasi({ data: isian(5, { peran: 'kakor', pemberi_id: 4 }), aktor: aktor(1) }); // dibuatkan Dekan
+  await buatDelegasi({ data: isian(5, { peran: 'kakor', pemberi_id: 4 }), aktor: aktor(1) });
   assert.deepEqual(notifikasi.map((n) => n.user_id), [5, 4]);
   assert.match(notifikasi[1].judul, /Wewenang Kepala Kantor didelegasikan/);
   assert.match(notifikasi[1].pesan, /^Dekan Dekan Uji mendelegasikan/);
@@ -301,10 +295,10 @@ test('notifikasi: pejabat asli diberi tahu setiap kali pengganti memproses surat
   const plh = { id: 6, role: 'kakor', peranAsli: 'staf', nama: 'Staf Akademik Uji', delegasiId: anak.id };
   await beriTahuTindakanPengganti(conn, { aktor: plh, pengajuanId: 50, status: 'returned' });
   assert.equal(notifikasi.length, 1);
-  assert.equal(notifikasi[0].user_id, 4); // pejabat asli di awal rantai, bukan pemberi perantara
+  assert.equal(notifikasi[0].user_id, 4);
   assert.equal(notifikasi[0].pengajuan_id, 50);
   assert.equal(notifikasi[0].pesan, 'Staf Akademik Staf Akademik Uji sebagai Plh. Kepala Kantor mengembalikan surat pengajuan PGJ-2026-00050.');
 
-  await beriTahuTindakanPengganti(conn, { aktor: aktor(4), pengajuanId: 50, status: 'approved' }); // bukan pengganti
+  await beriTahuTindakanPengganti(conn, { aktor: aktor(4), pengajuanId: 50, status: 'approved' });
   assert.equal(notifikasi.length, 1);
 });

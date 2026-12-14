@@ -1,4 +1,3 @@
-// Manajemen Data dan Akun (#131), khusus Staf Akademik.
 const akunService = require('../services/akunService');
 const { sendSuccess, sendError } = require('../utils/responseHandler');
 const { tanganiGalat } = require('../utils/galat');
@@ -9,7 +8,6 @@ const idDariParam = (req) => {
 };
 const aktorDari = (req) => ({ id: req.user.id, role: req.user.role });
 
-// GET /api/akun
 const daftar = async (req, res) => {
   try {
     return sendSuccess(res, 'Daftar akun', await akunService.daftarAkun(aktorDari(req)));
@@ -18,7 +16,6 @@ const daftar = async (req, res) => {
   }
 };
 
-// PUT /api/akun/:id  { identifier, nama, email, no_hp, prodi, jenjang, angkatan }
 const ubah = async (req, res) => {
   try {
     const id = idDariParam(req);
@@ -31,7 +28,6 @@ const ubah = async (req, res) => {
   }
 };
 
-// POST /api/akun  { identifier, nama, email, no_hp, jenjang }: kata sandi sementara hanya dikirim di respons ini.
 const tambah = async (req, res) => {
   try {
     const hasil = await akunService.tambahMahasiswa({ data: req.body, aktor: aktorDari(req), ipAddress: req.ip });
@@ -42,7 +38,6 @@ const tambah = async (req, res) => {
   }
 };
 
-// PATCH /api/akun/:id/aktifkan
 const aktifkan = async (req, res) => {
   try {
     const id = idDariParam(req);
@@ -54,7 +49,6 @@ const aktifkan = async (req, res) => {
   }
 };
 
-// POST /api/akun/:id/reset-sandi: kata sandi sementara hanya dikirim di respons ini.
 const resetSandi = async (req, res) => {
   try {
     const id = idDariParam(req);
@@ -67,7 +61,6 @@ const resetSandi = async (req, res) => {
   }
 };
 
-// GET /api/akun/template-impor
 const unduhTemplate = async (req, res) => {
   try {
     const buffer = await akunService.buatTemplateAkunMahasiswa();
@@ -84,7 +77,6 @@ const unduhTemplate = async (req, res) => {
   }
 };
 
-// POST /api/akun/impor: kata sandi sementara hanya dikembalikan sekali di respons ini.
 const impor = async (req, res) => {
   try {
     const hasil = await akunService.imporAkunMahasiswa({
@@ -100,7 +92,6 @@ const impor = async (req, res) => {
   }
 };
 
-// POST /api/akun/impor/hasil: membuat Excel sementara tanpa menyimpan kredensial ke disk atau log.
 const unduhHasilImpor = async (req, res) => {
   try {
     const buffer = await akunService.buatFileHasilImpor({

@@ -9,7 +9,6 @@ const formatAngka = (nilai) => new Intl.NumberFormat('id-ID').format(nilai || 0)
 
 const NAMA_BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
 
-// '2026-09' -> 'Sep 26'
 const labelPeriode = (periode) => {
   const [tahun, bulan] = periode.split('-')
   return `${NAMA_BULAN[Number(bulan) - 1] || bulan} ${tahun.slice(-2)}`
@@ -17,7 +16,6 @@ const labelPeriode = (periode) => {
 
 const formatTanggal = (tanggal) => new Date(`${tanggal}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
 
-// Teks rentang tanggal filter untuk kartu dan keterangan grafik.
 const teksPeriode = (mulai, sampai) => {
   if (mulai && sampai) return `${formatTanggal(mulai)} – ${formatTanggal(sampai)}`
   if (mulai) return `Sejak ${formatTanggal(mulai)}`
@@ -57,7 +55,6 @@ export function RekapPage() {
   const diprosesPersen = total ? (diproses / total) * 100 : 0
   const ditolakPersen = total ? (ditolak / total) * 100 : 0
   const semuaLayanan = data?.per_jenis_layanan || []
-  // Diurutkan dari yang paling banyak diajukan agar batang teratas = layanan terbanyak.
   const serviceRows = semuaLayanan
     .filter((service) => !serviceFilter || String(service.id) === serviceFilter)
     .sort((a, b) => b.total - a.total || a.nama_layanan.localeCompare(b.nama_layanan))

@@ -8,7 +8,6 @@ const { masalahEmailMahasiswa, masalahEmailNotifikasi, masalahEmailPegawai, norm
 
 const { POLA_NO_HP, PESAN_NO_HP } = require('../utils/noHp');
 
-// Aturan kata sandi sama dengan yang ditampilkan di halaman Profil.
 const masalahKataSandi = (sandi) => {
   if (sandi.length < 8) return 'Kata sandi baru minimal 8 karakter';
   if (sandi.length > 72) return 'Kata sandi baru maksimal 72 karakter';
@@ -19,7 +18,6 @@ const masalahKataSandi = (sandi) => {
   return null;
 };
 
-// Data profil yang boleh dikirim ke client (tanpa password).
 const dataProfil = (user) => ({
   id: user.id,
   identifier: user.identifier,
@@ -34,7 +32,6 @@ const dataProfil = (user) => ({
   email_notifikasi: user.email_notifikasi ?? null,
 });
 
-// GET /api/profil
 const lihatProfil = async (req, res) => {
   try {
     const user = await User.findById(req.user.id);
@@ -45,16 +42,12 @@ const lihatProfil = async (req, res) => {
   }
 };
 
-// PATCH /api/profil  { email, no_hp }: hanya kontak yang boleh diubah sendiri.
-// Nama, NIM/NIP, prodi, jenjang, dan angkatan adalah data akademik (hanya baca).
 const ubahKontak = async (req, res) => {
   try {
     const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
     const noHp = typeof req.body.no_hp === 'string' ? req.body.no_hp.trim() : '';
     const akun = await User.findById(req.user.id);
     if (!akun) return sendError(res, 'Akun tidak ditemukan. Silakan masuk kembali', 401);
-    // Email resmi Unand (utils/identitasAkun.js). Email lama yang belum sesuai aturan tetap boleh disimpan
-    // tanpa diubah, agar akun lama masih bisa memperbarui nomor teleponnya.
     if (email !== String(akun.email || '').toLowerCase()) {
       const masalah = akun.role === 'mahasiswa' ? masalahEmailMahasiswa(email, akun.identifier) : masalahEmailPegawai(email);
       if (masalah) return sendError(res, masalah, 400);
@@ -66,8 +59,6 @@ const ubahKontak = async (req, res) => {
       return sendError(res, 'Email ini sudah dipakai akun lain', 409);
     }
 
-    // Email notifikasi mahasiswa boleh diganti tetapi tidak boleh dikosongkan: pemberitahuan hanya dikirim ke sana,
-    // tidak ke email resmi Unand (keputusan pengguna 8 Desember 2026).
     let emailNotifikasi;
     if (akun.role === 'mahasiswa' && req.body.email_notifikasi !== undefined) {
       emailNotifikasi = normalEmail(req.body.email_notifikasi);
@@ -82,10 +73,6 @@ const ubahKontak = async (req, res) => {
   }
 };
 
-// PATCH /api/profil/identitas  { nama, identifier }: khusus Dekan (dijaga checkRole di rute dan diperiksa lagi
-// di sini). Dipakai saat akun Dekan diwariskan ke pejabat baru, yang lalu mengganti kata sandinya sendiri.
-// Nama dan NIP di surat tetap diambil dari data penanda tangan yang dikelola Staf Akademik.
-// Token baru dikirim karena token memuat nama dan NIP; versi token tidak naik, jadi sesi lain tidak berakhir.
 const POLA_NIP = /^\d{8,30}$/;
 const ubahIdentitas = async (req, res) => {
   try {
@@ -112,7 +99,6 @@ const ubahIdentitas = async (req, res) => {
       if (error.code === 'ER_DUP_ENTRY') return sendError(res, 'NIP ini sudah dipakai akun lain', 409);
       throw error;
     }
-    // NIP tidak ditulis ke log (sama dengan perubahan data penanda tangan); cukup dicatat bahwa NIP berubah.
     const bagian = [];
     if (lama.nama !== nama) bagian.push(`nama "${lama.nama}" menjadi "${nama}"`);
     if (lama.identifier !== identifier) bagian.push('NIP diganti');
@@ -125,7 +111,6 @@ const ubahIdentitas = async (req, res) => {
   }
 };
 
-// PUT /api/profil/kata-sandi  { kata_sandi_lama, kata_sandi_baru }
 const ubahKataSandi = async (req, res) => {
   try {
     const lama = typeof req.body.kata_sandi_lama === 'string' ? req.body.kata_sandi_lama : '';
@@ -143,7 +128,6 @@ const ubahKataSandi = async (req, res) => {
       return sendError(res, 'Kata sandi lama salah', 400);
     }
 
-    // Mahasiswa yang mengganti kata sandi awal wajib mengisi email notifikasi (keputusan pengguna 8 Desember 2026).
     let emailNotifikasi;
     if (user.role === 'mahasiswa' && Number(user.wajib_ganti_sandi) === 1) {
       emailNotifikasi = normalEmail(req.body.email_notifikasi ?? user.email_notifikasi);
@@ -152,14 +136,12 @@ const ubahKataSandi = async (req, res) => {
     }
     await User.ubahPassword(user.id, await bcrypt.hash(baru, 10), emailNotifikasi);
     await catatAktivitas({ userId: user.id, action: 'ubah_kata_sandi', description: 'Kata sandi diubah', ipAddress: req.ip });
-    // Ganti kata sandi mencabut semua token lama (termasuk di perangkat lain); perangkat ini memakai token baru.
     return sendSuccess(res, 'Kata sandi berhasil diubah', { token: buatToken(await User.findById(user.id)) });
   } catch (error) {
     return tanganiGalat(res, error, 'Ubah Kata Sandi');
   }
 };
 
-// PUT /api/profil/foto  { foto_profil: "data:image/png;base64,..."}
 const UKURAN_FOTO_MAKS = 2 * 1024 * 1024;
 
 const ubahFotoProfil = async (req, res) => {

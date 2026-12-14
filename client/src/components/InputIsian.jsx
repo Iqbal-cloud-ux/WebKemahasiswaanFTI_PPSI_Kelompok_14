@@ -1,17 +1,12 @@
 import { CalendarDays } from 'lucide-react'
 import { hariIni, rapikanAngka } from '../utils/isian.js'
 
-// Satu kolom isian tambahan layanan (definisi dari server: nama, label, jenis, maks, petunjuk).
-// jenis 'tanggal' = kalender (terbuka saat kolom diklik, tidak bisa memilih tanggal setelah hari ini);
-// 'angka' dan 'desimal' = hanya angka yang bisa diketik; 'pilihan' = dropdown dari item.pilihan; selain itu teks biasa.
-// galat = pesan bila isian belum benar (utils/isian.js pesanIsian): kolom diberi warna merah dan pesan
-// ditampilkan di bawahnya.
 export function InputIsian({ item, id, value, onChange, galat = '' }) {
   const tandaGalat = galat ? { 'aria-invalid': true, 'aria-describedby': `${id}-galat` } : {}
   const pesan = galat ? <small id={`${id}-galat`} className="isian-galat" role="alert">{galat}</small> : null
 
   if (item.jenis === 'tanggal') {
-    const bukaKalender = (event) => { try { event.currentTarget.showPicker?.() } catch { /* peramban lama: pakai ikon bawaan */ } }
+    const bukaKalender = (event) => { try { event.currentTarget.showPicker?.() } catch { } }
     return (
       <>
         <span className="isian-tanggal">
@@ -33,7 +28,6 @@ export function InputIsian({ item, id, value, onChange, galat = '' }) {
       </>
     )
   }
-  // romawi ikut dirapikan saat diketik: huruf kecil jadi kapital, selain I, V, X, L dibuang.
   const angka = item.jenis === 'angka' || item.jenis === 'desimal' || item.jenis === 'romawi'
   return (
     <>

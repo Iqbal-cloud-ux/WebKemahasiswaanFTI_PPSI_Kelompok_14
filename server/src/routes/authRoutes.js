@@ -4,14 +4,11 @@ const { login, refresh, logout } = require('../controllers/authController');
 const { verifyToken, checkRole } = require('../middlewares/authMiddleware');
 const { batasiLogin } = require('../middlewares/loginLimiter');
 
-// Public Route (dibatasi: 5 kali gagal per 15 menit untuk NIM/email + IP yang sama)
 router.post('/login', batasiLogin, login);
 
-// Butuh token yang masih berlaku
 router.post('/refresh', verifyToken, refresh);
 router.post('/logout', verifyToken, logout);
 
-// Protected Route 1: Bisa diakses oleh SEMUA role yang punya Token JWT Valid
 router.get('/me', verifyToken, (req, res) => {
   res.json({
     success: true,
@@ -20,7 +17,6 @@ router.get('/me', verifyToken, (req, res) => {
   });
 });
 
-// Protected Route 2: Khusus Role STAF AKADEMIK saja
 router.get('/khusus-staf', verifyToken, checkRole('staf'), (req, res) => {
   res.json({
     success: true,

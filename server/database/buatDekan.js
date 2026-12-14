@@ -1,15 +1,6 @@
-// Membuat akun Dekan baru, atau mengatur ulang kata sandi Dekan yang lupa. Jalankan dari folder server:
-//   npm run buat-dekan -- --nip 197001012000031001 --nama "Prof. Contoh Dekan, Ph.D." --email dekan.contoh@it.unand.ac.id
-//
-// - NIP atau email milik akun Dekan yang sudah ada: kata sandi akun itu diatur ulang (Dekan lupa kata sandi).
-// - NIP dan email baru: akun Dekan baru dibuat (Dekan berganti orang).
-// Dalam dua keadaan itu akun Dekan lain dinonaktifkan dan sesinya dicabut, sehingga hanya ada satu Dekan aktif.
-// Kata sandi sementara dicetak SATU KALI di terminal ini dan wajib diganti saat masuk. Jangan menyalinnya
-// ke chat grup, dokumen, atau commit; serahkan langsung kepada Dekan.
 require('dotenv').config();
 const { parseArgs } = require('node:util');
 
-// Koneksi database baru dibuka setelah argumen lolos pemeriksaan.
 let db = null;
 
 const CARA_PAKAI = 'Cara pakai: npm run buat-dekan -- --nip <NIP> --nama "<Nama beserta gelar>" --email <email>';

@@ -1,13 +1,3 @@
-// Menjalankan struktur database dan migrasi secara berurutan (keputusan pengguna 12 Desember 2026).
-//
-//   npm run migrasi           database kosong: impor schema.sql lalu semua migrasi; database yang sudah ada:
-//                             hanya migrasi yang belum tercatat di tabel riwayat_migrasi.
-//   npm run migrasi -- cek    tampilkan migrasi yang belum dijalankan tanpa mengubah apa pun.
-//
-// Database (DB_NAME di server/.env) harus sudah dibuat. Migrasi yang sudah jalan dicatat di tabel riwayat_migrasi
-// (dibuat skrip ini). Database lama yang dimigrasi manual lewat phpMyAdmin belum punya catatan, jadi semua migrasi
-// dijalankan ulang sekali; itu aman karena setiap migrasi 001-016 sudah diuji bisa dijalankan dua kali.
-// Migrasi baru WAJIB tetap aman dijalankan ulang (IF NOT EXISTS, UPDATE yang berpenjaga) dan bernama NNN_nama.sql.
 require('dotenv').config({ quiet: true });
 const fs = require('fs');
 const path = require('path');
@@ -17,8 +7,6 @@ const FOLDER_MIGRASI = path.join(__dirname, 'migrations');
 const BERKAS_SKEMA = path.join(__dirname, 'schema.sql');
 const POLA_NAMA = /^\d{3}_[a-z0-9_]+\.sql$/;
 
-// Urutkan nama berkas migrasi dan pilih yang belum tercatat. Nama yang tidak mengikuti pola NNN_nama.sql atau
-// nomor yang dipakai dua kali ditolak, supaya urutan tidak pernah ambigu.
 const migrasiTertunda = (semuaBerkas, sudahJalan) => {
   const sql = semuaBerkas.filter((f) => f.endsWith('.sql'));
   const salah = sql.filter((f) => !POLA_NAMA.test(f));
@@ -75,8 +63,6 @@ const jalankan = async ({ cekSaja }) => {
       console.log('Semua migrasi sudah dijalankan.');
       return;
     }
-    // Perubahan struktur (ALTER/CREATE) di MySQL tidak bisa dibatalkan dengan transaksi, jadi setiap berkas dicatat
-    // segera setelah berhasil. Bila satu berkas gagal, proses berhenti; perbaiki lalu jalankan lagi.
     for (const berkas of tertunda) {
       process.stdout.write(`Menjalankan ${berkas} ... `);
       try {

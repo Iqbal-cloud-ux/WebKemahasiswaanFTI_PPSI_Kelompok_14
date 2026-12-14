@@ -1,7 +1,6 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 
-// Database tiruan. layananPejabat = layanan yang masih menunjuk pejabat; galatInsert = galat yang dilempar INSERT/UPDATE.
 const keadaan = { layananPejabat: [], galatTulis: null, ada: true };
 const kueri = [];
 const conn = {

@@ -29,7 +29,6 @@ const LANGKAH = [
 
 const BATAS_PDF = 20 * 1024 * 1024
 
-// Sidik jari SHA-256 berkas dihitung di perangkat pemeriksa; isi berkas tidak dikirim ke server.
 const hitungSidikJari = async (berkas) => {
   const hasil = await crypto.subtle.digest('SHA-256', await berkas.arrayBuffer())
   return Array.from(new Uint8Array(hasil), (bait) => bait.toString(16).padStart(2, '0')).join('')
@@ -60,8 +59,6 @@ export function VerifikasiSuratPage() {
   const inputPdf = useRef(null)
   const [cekBerkas, setCekBerkas] = useState({ status: '', nama: '', pesan: '' })
 
-  // Dibuka dari QR: periksa langsung, cukup sekali (StrictMode menjalankan efek dua kali saat
-  // pengembangan, dan setiap pemeriksaan dicatat server di public_verification).
   useEffect(() => {
     if (!kodeAwal || sudahDiperiksa.current) return
     sudahDiperiksa.current = true
@@ -95,7 +92,6 @@ export function VerifikasiSuratPage() {
     setPetunjuk('')
   }
 
-  // Dari kamera: QR surat yang sah langsung diperiksa dan kamera dimatikan.
   const qrDariKamera = (teks) => {
     const kode = bacaIsiQr(teks)
     if (!kode) {
@@ -148,7 +144,6 @@ export function VerifikasiSuratPage() {
     jalankanPeriksa(kode)
   }
 
-  // KNF-03.a: setelah QR terverifikasi, cocokkan berkas PDF yang diterima dengan arsip resmi.
   const pilihPdf = async (event) => {
     const berkas = event.target.files?.[0]
     event.target.value = ''

@@ -3,7 +3,6 @@ const test = require('node:test');
 const { masalahNimFti, prodiDariNim, bacaNim } = require('../src/utils/nim');
 const { masalahEmailMahasiswa, masalahEmailPegawai, masalahIdentitasAkun } = require('../src/utils/identitasAkun');
 
-// Semua contoh di sini fiktif (nomor urut 9xxx).
 const TANGGAL = new Date('2026-12-08T00:00:00+07:00');
 
 test('NIM S1 FTI yang sah', () => {
@@ -18,11 +17,11 @@ test('NIM S1 FTI yang sah', () => {
 
 test('NIM yang bukan S1 FTI ditolak dengan pesan ramah', () => {
   const bukanFti = [
-    '2321529001', // digit ke-3 bukan 1 (bukan S1)
-    '2311429001', // fakultas 14
-    '2311549001', // digit ke-6 = 4
-    '2311509001', // digit ke-6 = 0
-    '2311599001', // digit ke-6 = 9
+    '2321529001',
+    '2311429001',
+    '2311549001',
+    '2311509001',
+    '2311599001',
   ];
   for (const nim of bukanFti) {
     assert.match(masalahNimFti(nim, TANGGAL), /bukan NIM mahasiswa S1 FTI Unand/, nim);
@@ -45,9 +44,9 @@ test('email mahasiswa harus NIM_nama@student.unand.ac.id dengan NIM yang sama', 
   assert.equal(masalahEmailMahasiswa('2311529001_Contoh.Nama-1@Student.Unand.ac.id', '2311529001'), null);
   assert.match(masalahEmailMahasiswa('2311529002_contoh@student.unand.ac.id', '2311529001'), /sama dengan NIM akun/);
   for (const email of [
-    'contoh@student.unand.ac.id', // tanpa NIM
-    '2311529001contoh@student.unand.ac.id', // tanpa garis bawah
-    '2311529001_contoh@unand.ac.id', // domain salah
+    'contoh@student.unand.ac.id',
+    '2311529001contoh@student.unand.ac.id',
+    '2311529001_contoh@unand.ac.id',
     '2311529001_contoh@student.unand.ac.id.contoh.com',
     '2311529001_contoh@evilstudent.unand.ac.id',
     '2311529001_contoh@gmail.com',

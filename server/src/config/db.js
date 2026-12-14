@@ -11,7 +11,6 @@ const pool = mysql.createPool({
   queueLimit: 0
 });
 
-// Uji koneksi awal
 pool.getConnection()
   .then((connection) => {
     console.log('Database MySQL FTI Kemahasiswaan Berhasil Terhubung!');

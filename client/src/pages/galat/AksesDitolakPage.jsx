@@ -2,7 +2,6 @@ import { useNavigate } from 'react-router-dom'
 import { KartuPesanPenuh } from '../../components/KartuPesan.jsx'
 import { ROLE_LABELS, homeRouteFor, normalizeRole } from '../../utils/roles.js'
 
-// 403: pengguna sudah login tetapi membuka halaman milik peran lain (#58).
 export function AksesDitolakPage({ user }) {
   const navigate = useNavigate()
   const label = ROLE_LABELS[normalizeRole(user.role)]

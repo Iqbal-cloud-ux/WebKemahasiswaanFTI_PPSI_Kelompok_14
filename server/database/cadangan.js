@@ -1,21 +1,3 @@
-// Cadangan dan pemulihan data SILMA (database + folder uploads/). Alat untuk uji KNF-02 (#113).
-//
-//   npm run cadangan                      buat cadangan baru
-//   npm run cadangan:daftar               daftar cadangan yang ada
-//   npm run pulihkan -- <nama-cadangan>   lihat apa yang akan dipulihkan (belum mengubah apa pun)
-//   npm run pulihkan -- <nama-cadangan> --ya   pulihkan sungguhan
-//
-// Satu cadangan = satu folder di server/cadangan/ (atau CADANGAN_DIR di .env) berisi:
-//   data.sql        struktur dan isi semua tabel (bisa juga diimpor lewat phpMyAdmin)
-//   manifest.json   waktu, jumlah baris per tabel, daftar berkas uploads beserta SHA-256-nya, dan SHA-256 data.sql
-// Berkas server/uploads (surat terbit dan berkas persyaratan) disalin bertahap (12 Desember 2026) ke gudang bersama
-// cadangan/berkas/<2 huruf awal hash>/<sha256>: berkas yang isinya sudah ada di gudang tidak disalin lagi, sehingga
-// tujuh cadangan harian tidak lagi berarti tujuh salinan penuh uploads. Berkas gudang yang tidak dirujuk cadangan
-// mana pun dihapus setelah cadangan harian lama dihapus. Cadangan lama (sebelum 12 Desember 2026) masih memakai
-// folder uploads/ di dalam folder cadangannya dan tetap bisa dipulihkan.
-// Cadangan memuat data pribadi mahasiswa dan hash kata sandi: jangan di-commit atau dibagikan. Folder
-// server/cadangan/ sudah diabaikan Git. Skrip ini tidak menghapus cadangan manual; cadangan harian dirotasi
-// src/services/cadanganHarianService.js.
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
@@ -27,9 +9,7 @@ const FOLDER_SERVER = path.join(__dirname, '..');
 const FOLDER_UPLOADS = path.join(FOLDER_SERVER, 'uploads');
 const FOLDER_CADANGAN = path.resolve(FOLDER_SERVER, process.env.CADANGAN_DIR || 'cadangan');
 const NAMA_GUDANG = 'berkas';
-// Berkas gudang yang lebih baru dari ini tidak dibersihkan, agar cadangan lain yang sedang berjalan aman.
 const JEDA_AMAN_BERSIH = 60 * 60 * 1000;
-// Batas ukuran satu perintah INSERT, di bawah max_allowed_packet bawaan MySQL/MariaDB (1 MB).
 const MAKS_BYTE_PERINTAH = 800 * 1024;
 
 const koneksi = () => mysql.createConnection({
@@ -37,7 +17,7 @@ const koneksi = () => mysql.createConnection({
   user: process.env.DB_USER || 'root',
   password: process.env.DB_PASS || '',
   database: process.env.DB_NAME || 'fti_kemahasiswaan_db',
-  dateStrings: true, // tanggal disalin apa adanya, tanpa pergeseran zona waktu
+  dateStrings: true,
   charset: 'utf8mb4',
 });
 
@@ -52,7 +32,6 @@ const sha256Berkas = (berkas) => new Promise((selesai, gagal) => {
   fs.createReadStream(berkas).on('data', (b) => hash.update(b)).on('end', () => selesai(hash.digest('hex'))).on('error', gagal);
 });
 
-// Daftar berkas di folder (rekursif), tanpa .gitkeep.
 const daftarBerkas = (folder, dasar = folder) => {
   if (!fs.existsSync(folder)) return [];
   return fs.readdirSync(folder, { withFileTypes: true }).flatMap((isi) => {
@@ -66,8 +45,6 @@ const POLA_HASH = /^[0-9a-f]{64}$/;
 const lokasiGudang = (folderCadangan, hash) => path.join(folderCadangan, NAMA_GUDANG, hash.slice(0, 2), hash);
 const kunciUnix = (relatif) => relatif.split(path.sep).join('/');
 
-// Cadangan terbaru yang memakai gudang, untuk memakai ulang hash berkas yang ukuran dan waktu ubahnya sama
-// (agar tidak membaca ulang seluruh uploads setiap hari).
 const daftarBerkasSebelumnya = (folderCadangan) => {
   if (!fs.existsSync(folderCadangan)) return {};
   const nama = fs.readdirSync(folderCadangan).filter((n) => n.startsWith('cadangan-')).sort().reverse();
@@ -75,13 +52,11 @@ const daftarBerkasSebelumnya = (folderCadangan) => {
     try {
       const m = JSON.parse(fs.readFileSync(path.join(folderCadangan, n, 'manifest.json'), 'utf8'));
       if (m.berkas_uploads) return m.berkas_uploads;
-    } catch { /* cadangan tidak lengkap: lewati */ }
+    } catch { }
   }
   return {};
 };
 
-// Menyalin isi folderUploads ke gudang (hanya berkas yang belum ada). Hasil: { berkas, baru, ukuranBaru } dengan
-// berkas = { 'letters/a.pdf': { sha256, ukuran, diubah } }.
 const cadangkanUploads = async (folderUploads, folderCadangan) => {
   const sebelumnya = daftarBerkasSebelumnya(folderCadangan);
   const berkas = {};
@@ -104,18 +79,16 @@ const cadangkanUploads = async (folderUploads, folderCadangan) => {
       ukuranBaru += info.size;
     }
     const kini = new Date();
-    fs.utimesSync(tujuan, kini, kini); // tanda "baru dipakai" agar tidak ikut dibersihkan cadangan lain
+    fs.utimesSync(tujuan, kini, kini);
     berkas[kunci] = { sha256, ukuran: info.size, diubah: Math.trunc(info.mtimeMs) };
   }
   return { berkas, baru, ukuranBaru };
 };
 
-// Sumber tiap berkas uploads sebuah cadangan: gudang (format baru) atau folder uploads/ cadangan itu (format lama).
 const sumberBerkasCadangan = (folderCadangan, folder, manifest) => (manifest.berkas_uploads
   ? Object.entries(manifest.berkas_uploads).map(([relatif, b]) => ({ relatif, sumber: lokasiGudang(folderCadangan, b.sha256), sha256: b.sha256 }))
   : daftarBerkas(path.join(folder, 'uploads')).map((relatif) => ({ relatif, sumber: path.join(folder, 'uploads', relatif), sha256: null })));
 
-// Pemeriksaan sebelum pemulihan mengubah apa pun: semua berkas ada dan isinya cocok dengan hash di manifest.
 const periksaBerkasCadangan = async (daftar) => {
   const masalah = [];
   for (const { relatif, sumber, sha256 } of daftar) {
@@ -125,8 +98,6 @@ const periksaBerkasCadangan = async (daftar) => {
   return masalah;
 };
 
-// Hapus berkas gudang yang tidak dirujuk cadangan mana pun. Berkas yang baru dipakai (kurang dari JEDA_AMAN_BERSIH)
-// dibiarkan. Hasil: { jumlah, ukuran } berkas yang dihapus.
 const bersihkanGudang = (folderCadangan = FOLDER_CADANGAN, { sekarang = Date.now() } = {}) => {
   const gudang = path.join(folderCadangan, NAMA_GUDANG);
   if (!fs.existsSync(gudang)) return { jumlah: 0, ukuran: 0 };
@@ -134,13 +105,11 @@ const bersihkanGudang = (folderCadangan = FOLDER_CADANGAN, { sekarang = Date.now
   for (const n of fs.readdirSync(folderCadangan).filter((x) => x.startsWith('cadangan-'))) {
     const berkasManifest = path.join(folderCadangan, n, 'manifest.json');
     if (!fs.existsSync(berkasManifest)) {
-      // Cadangan yang sedang dibuat belum punya manifest: tunda pembersihan. Folder lama tanpa manifest (cadangan
-      // yang dulu gagal) tidak merujuk berkas apa pun.
       if (sekarang - fs.statSync(path.join(folderCadangan, n)).mtimeMs < JEDA_AMAN_BERSIH) return { jumlah: 0, ukuran: 0 };
       continue;
     }
     let m;
-    try { m = JSON.parse(fs.readFileSync(berkasManifest, 'utf8')); } catch { return { jumlah: 0, ukuran: 0 }; } // ragu: jangan hapus
+    try { m = JSON.parse(fs.readFileSync(berkasManifest, 'utf8')); } catch { return { jumlah: 0, ukuran: 0 }; }
     Object.values(m.berkas_uploads || {}).forEach((b) => dirujuk.add(b.sha256));
   }
   let jumlah = 0;
@@ -170,15 +139,12 @@ const hitungBaris = async (conn, tabel) => {
   return hasil;
 };
 
-// Setiap perintah SQL ditulis dalam satu baris (nilai teks sudah di-escape, jadi tidak memuat baris baru),
-// sehingga pemulihan bisa menjalankannya satu per satu.
 const buatCadangan = async ({ label = '' } = {}) => {
   const nama = `cadangan-${stempelWaktu()}${label ? `-${label}` : ''}`;
   const folder = path.join(FOLDER_CADANGAN, nama);
   fs.mkdirSync(folder, { recursive: true });
   const conn = await koneksi();
   try {
-    // Satu potret data yang konsisten walau server sedang dipakai (cadangan harian berjalan saat server hidup).
     await conn.query('SET SESSION TRANSACTION ISOLATION LEVEL REPEATABLE READ');
     await conn.query('START TRANSACTION WITH CONSISTENT SNAPSHOT');
     const tabel = await daftarTabel(conn);
@@ -282,7 +248,6 @@ const pulihkan = async (namaCadangan, { ya }) => {
     }
     console.log(`Folder uploads dipulihkan (${daftarBerkasPulih.length} berkas).`);
 
-    // Pemeriksaan: jumlah baris dan berkas harus sama dengan saat cadangan dibuat.
     const sekarang = await hitungBaris(conn, Object.keys(manifest.jumlah_baris));
     const selisih = Object.entries(manifest.jumlah_baris).filter(([tabel, n]) => sekarang[tabel] !== n);
     const berkasSekarang = daftarBerkas(FOLDER_UPLOADS).length;
@@ -337,8 +302,6 @@ if (require.main === module) {
   });
 }
 
-// Cadangan harian otomatis (label "harian"): hanya cadangan berlabel ini yang dihapus bila melebihi batas simpan.
-// Cadangan manual dan "sebelum-pulih" tidak pernah dihapus otomatis.
 const POLA_HARIAN = /^cadangan-\d{8}-\d{6}-harian$/;
 const daftarCadanganHarian = () => (fs.existsSync(FOLDER_CADANGAN)
   ? fs.readdirSync(FOLDER_CADANGAN).filter((nama) => POLA_HARIAN.test(nama)).sort()
@@ -349,7 +312,6 @@ const hapusCadanganHarianLama = (simpan) => {
   for (const nama of dihapus) fs.rmSync(path.join(FOLDER_CADANGAN, nama), { recursive: true, force: true });
   return dihapus;
 };
-// Waktu cadangan harian terakhir (dari nama folder), atau null.
 const waktuCadanganHarianTerakhir = () => {
   const terakhir = daftarCadanganHarian().at(-1);
   if (!terakhir) return null;

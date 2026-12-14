@@ -1,4 +1,3 @@
-// Temuan uji T3 (9 Desember 2026): nomor telepon/WhatsApp hanya angka, 10 sampai 15 digit.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { POLA_NO_HP } = require('../src/utils/noHp');

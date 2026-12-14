@@ -11,18 +11,14 @@ import { fokusKolom, periksaIsian, pesanIsian, tampilIsian } from '../../utils/i
 
 const LANGKAH = ['Pilih Layanan', 'Isi Formulir & Unggah Dokumen', 'Tinjau & Kirim']
 
-// Formulir pengajuan 3 langkah: Pilih Layanan, Isi Formulir & Unggah Dokumen, Tinjau & Kirim.
-// layanan = { status, data, pesan } dari MahasiswaPortal; initialLayananId terisi bila mahasiswa
-// menekan "Ajukan" pada katalog layanan di Beranda. Memilih layanan (di Beranda atau di langkah 1)
-// langsung membuka langkah 2, tanpa tombol Lanjut.
 export function PengajuanPage({ user, layanan, initialLayananId = null, onCancel, onSubmitted, onOpenHistory }) {
   const [selectedId, setSelectedId] = useState(initialLayananId)
   const [stepDipilih, setStep] = useState(initialLayananId ? 2 : 1)
   const [keperluan, setKeperluan] = useState('')
-  const [isian, setIsian] = useState({}) // isian tambahan layanan (misalnya data orang tua): nama -> nilai
+  const [isian, setIsian] = useState({})
   const [noHp, setNoHp] = useState(user.no_hp || '')
-  const [files, setFiles] = useState({}) // id syarat -> File
-  const [fileErrors, setFileErrors] = useState({}) // id syarat -> pesan
+  const [files, setFiles] = useState({})
+  const [fileErrors, setFileErrors] = useState({})
   const [dragOver, setDragOver] = useState(null)
   const [confirmation, setConfirmation] = useState(false)
   const [sending, setSending] = useState(false)
@@ -30,22 +26,18 @@ export function PengajuanPage({ user, layanan, initialLayananId = null, onCancel
   const [mengunduh, setMengunduh] = useState(false)
   const [error, setError] = useState('')
   const [result, setResult] = useState(null)
-  const [tandaiKurang, setTandaiKurang] = useState(false) // kotak dokumen wajib yang kosong diberi warna merah
-  const [galatIsian, setGalatIsian] = useState({}) // nama isian -> pesan di bawah kolom
+  const [tandaiKurang, setTandaiKurang] = useState(false)
+  const [galatIsian, setGalatIsian] = useState({})
   const [galatKeperluan, setGalatKeperluan] = useState('')
 
   const selected = layanan.data.find((item) => item.id === selectedId)
   const selectedAllowed = selected && selected.kelayakan?.boleh !== false
-  // Layanan dari Beranda yang tidak ditemukan atau tidak boleh diajukan: tampilkan langkah 1 beserta alasannya.
   const step = stepDipilih > 1 && layanan.status !== 'memuat' && !selectedAllowed ? 1 : stepDipilih
   const syarat = selected?.syarat || []
   const missingRequired = syarat.filter((item) => item.is_required && !files[item.id])
-  // Layanan dengan keperluan tetap (misalnya Aktif Kuliah Orang Tua) tidak menampilkan kolom Keperluan.
   const keperluanTetap = selected?.keperluan_tetap || null
   const daftarIsian = selected?.isian || []
 
-  // Memeriksa Keperluan (bila diminta) dan isian tambahan. Kolom yang belum benar diberi pesan di bawahnya,
-  // lalu layar digulir ke kolom pertama. Mengembalikan true bila semuanya sudah benar.
   const periksaFormulir = (denganKeperluan) => {
     const pesanKeperluan = denganKeperluan && !keperluanTetap && !keperluan.trim() ? 'Keperluan surat wajib diisi.' : ''
     const hasil = periksaIsian(daftarIsian, isian)
@@ -59,7 +51,6 @@ export function PengajuanPage({ user, layanan, initialLayananId = null, onCancel
     return false
   }
 
-  // Saat kolom yang sudah bermasalah diubah, pesannya diperbarui atau dihapus bila isinya sudah benar.
   const ubahIsian = (item) => (nilai) => {
     setIsian((current) => ({ ...current, [item.nama]: nilai }))
     if (!galatIsian[item.nama]) return
@@ -108,10 +99,8 @@ export function PengajuanPage({ user, layanan, initialLayananId = null, onCancel
     setStep(2)
   }
 
-  // Langkah 2 tidak menonaktifkan tombol Lanjut, agar mahasiswa mendapat pesan apa yang masih kurang.
   const canContinue = Boolean(selectedAllowed)
   const goNext = () => {
-    // Kolom yang belum benar diberi pesan di bawahnya; dokumen yang kurang tetap disebutkan namanya.
     if (step === 2 && !periksaFormulir(true)) return
     if (step === 2 && missingRequired.length > 0) {
       setTandaiKurang(true)
@@ -122,8 +111,6 @@ export function PengajuanPage({ user, layanan, initialLayananId = null, onCancel
     setStep((current) => Math.min(current + 1, 3))
   }
 
-  // Layanan dengan formulir unduhan (Tidak Menerima Beasiswa, Pengunduran Diri): formulir dibuat server dari data
-  // profil dan isian di atas, lalu dicetak, ditandatangani (dan diberi meterai bila diminta), dipindai, dan diunggah.
   const unduhFormulir = async () => {
     if (!periksaFormulir(false)) return
     setMengunduh(true)

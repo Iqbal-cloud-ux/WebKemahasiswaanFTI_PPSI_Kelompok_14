@@ -2,8 +2,6 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 const bcrypt = require('bcryptjs');
 
-// Kata sandi awal akun hasil impor (= NIM, migrasi 013): berlaku terbatas, lalu wajib diganti
-// bersama email notifikasi. Rahasia di bawah hanya untuk tes, bukan rahasia sungguhan.
 process.env.JWT_SECRET = 'rahasia-tes-sandi-awal-minimal-32-karakter-ok';
 
 const userPath = require.resolve('../src/models/userModel');

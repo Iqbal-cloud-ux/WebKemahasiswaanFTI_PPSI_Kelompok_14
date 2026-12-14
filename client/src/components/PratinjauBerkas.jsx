@@ -2,12 +2,6 @@ import { useEffect, useState } from 'react'
 import { AlertCircle, X } from 'lucide-react'
 import { ambilBerkasRequest } from '../services/api.js'
 
-// Pratinjau berkas di dalam halaman (#74, #82). Berkas diambil lewat request yang membawa token,
-// lalu ditampilkan dari blob lokal; tidak ada URL file yang bisa dibuka tanpa login.
-// Pemakaian:
-// - berkas persyaratan: <PratinjauBerkas berkas={{ id, nama_syarat, original_name }} onClose={...} />
-// - PDF lain (misalnya draf surat): <PratinjauBerkas judul="..." subjudul="..." muat={fungsiRequestStabil} onClose={...} />
-//   muat harus stabil (useCallback) karena perubahan muat memicu pengambilan ulang.
 export function PratinjauBerkas({ berkas, muat, judul, subjudul, onClose }) {
   const [state, setState] = useState({ status: 'memuat', url: '', tipe: '', pesan: '' })
   const berkasId = berkas?.id

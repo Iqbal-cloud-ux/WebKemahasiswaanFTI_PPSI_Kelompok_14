@@ -18,8 +18,6 @@ const bentukRingkas = (row) => ({
 });
 
 const Pengajuan = {
-  // Nomor urut terakhir pada tahun itu. Dipanggil di dalam transaksi; FOR UPDATE mengunci
-  // rentang nomor agar dua pengajuan bersamaan tidak mendapat nomor yang sama.
   nomorTerakhir: async (conn, awalan) => {
     const [[row]] = await conn.query(
       'SELECT no_referensi FROM pengajuan WHERE no_referensi LIKE ? ORDER BY no_referensi DESC LIMIT 1 FOR UPDATE',
@@ -37,7 +35,6 @@ const Pengajuan = {
     return hasil.insertId;
   },
 
-  // berkas: [{ syaratId, filePath, originalName }]
   tambahBerkas: async (conn, pengajuanId, berkas) => {
     if (berkas.length === 0) return;
     await conn.query(
@@ -55,7 +52,6 @@ const Pengajuan = {
     return rows.map(bentukRingkas);
   },
 
-  // Semua pengajuan untuk staf, beserta nama dan NIM mahasiswa. Penyaringan dilakukan di halaman.
   daftarSemua: async (executor = db) => {
     const [rows] = await executor.query(
       `SELECT ${KOLOM_RINGKAS}, u.nama AS mahasiswa_nama, u.identifier AS mahasiswa_nim
@@ -95,7 +91,6 @@ const Pengajuan = {
     };
   },
 
-  // Satu berkas beserta pemilik pengajuannya, untuk pemeriksaan hak akses sebelum dibuka.
   cariBerkas: async (berkasId, executor = db) => {
     const [[row]] = await executor.query(
       `SELECT b.id, b.pengajuan_id, b.file_path, b.original_name, s.nama_syarat, p.mahasiswa_id, p.no_referensi
@@ -115,7 +110,6 @@ const Pengajuan = {
     );
   },
 
-  // Daftar berkas tanpa file_path: lokasi di disk tidak perlu diketahui client.
   daftarBerkas: async (pengajuanId, executor = db) => {
     const [rows] = await executor.query(
       `SELECT b.id, b.syarat_layanan_id, s.nama_syarat, s.tipe_file, b.original_name, b.status_verifikasi, b.catatan_verifikasi, b.created_at

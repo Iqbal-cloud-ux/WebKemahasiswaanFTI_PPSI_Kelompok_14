@@ -2,10 +2,8 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 const jwt = require('jsonwebtoken');
 
-// Rahasia khusus tes (bukan rahasia sungguhan); token hanya dibuat dan dibaca di dalam tes ini.
 process.env.JWT_SECRET = 'rahasia-tes-identitas-dekan-minimal-32-karakter';
 
-// Model pengguna dan log tiruan: tidak ada database sungguhan.
 const userPath = require.resolve('../src/models/userModel');
 const logPath = require.resolve('../src/models/logModel');
 const akun = new Map();
@@ -97,7 +95,6 @@ test('data yang sama tidak dicatat sebagai perubahan', async () => {
   assert.equal(log.length, 0);
 });
 
-// Ubah kontak di Profil memakai aturan email resmi yang sama dengan pintu pembuatan akun.
 const ubahKontakSebagai = async (id, body) => {
   const res = {
     statusCode: 200,

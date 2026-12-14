@@ -1,8 +1,6 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 
-// Database tiruan: transaksi memakai satu koneksi yang mencatat kueri. surat = baris surat_resmi yang
-// dikembalikan untuk draf; pengajuan berstatus diverifikasi.
 let surat = null;
 const kueri = [];
 const conn = {
@@ -40,7 +38,6 @@ test('draf diteruskan ke pejabat pertama dalam rantai penandatangan', async () =
   surat = draf(salinan({ peran: 'kakor' }));
   assert.equal((await teruskanDraf(5, STAF)).status, 'pending_kakor');
 
-  // Penandatangan Wakil Dekan I atau Dekan: diparaf Kepala Kantor lebih dulu.
   for (const peran of ['wadek1', 'dekan']) {
     kueri.length = 0;
     surat = draf(salinan({ peran }));
@@ -58,7 +55,6 @@ test('draf tanpa penanda tangan atau tanpa peran tidak bisa diteruskan', async (
   surat = draf(salinan({ peran: null }));
   await assert.rejects(teruskanDraf(5, STAF), { status: 409, message: /belum punya peran persetujuan/ });
 
-  // Draf lama (disimpan sebelum migrasi 009) tidak punya kolom peran di salinannya.
   surat = draf(salinan({}));
   await assert.rejects(teruskanDraf(5, STAF), { status: 409, message: /simpan ulang draf/ });
   assert.equal(statusBaru(), undefined);
@@ -76,13 +72,11 @@ test('tombol Teruskan menyebut pejabat pertama dalam rantai surat', () => {
   assert.equal(lulus.ke, 'kakor');
   assert.equal(lulus.tindakan, 'paraf');
   assert.equal(lulus.penandatangan, 'Dekan');
-  // Draf belum disimpan atau draf lama tanpa peran: memakai penanda tangan layanan saat ini.
   assert.equal(penerusanDraf(null, { peran: 'kakor', jenis_ttd: 'menandatangani' }).ke, 'kakor');
   assert.equal(penerusanDraf(salinan({}), { peran: 'kasi' }).ke, 'kasi');
   assert.equal(penerusanDraf(null, null).ke, null);
 });
 
-// Temuan uji T2 (9 Desember 2026): pengajuan diverifikasi bisa dikembalikan ke mahasiswa dari halaman draf.
 test('minta perbaikan dari draf: status perlu_perbaikan, berkas terpilih Tidak Sesuai, draf dihapus', async () => {
   surat = draf(salinan({ peran: 'dekan' }));
   const hasil = await mintaPerbaikan(5, { catatan: 'Pas foto rusak, unggah ulang', berkas: [21] }, STAF);

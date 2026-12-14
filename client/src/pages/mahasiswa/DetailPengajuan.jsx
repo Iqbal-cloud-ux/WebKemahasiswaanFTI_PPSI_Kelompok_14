@@ -11,9 +11,6 @@ const STATUS_BERKAS = {
   tidak_sesuai: { label: 'Tidak sesuai', tone: 'red' },
 }
 
-// Detail satu pengajuan di halaman Riwayat (#85): linimasa status, berkas beserta hasil pemeriksaan,
-// catatan staf, dan tombol Perbaiki (status Perlu Perbaikan) atau Unduh (status Selesai).
-// submission = baris Riwayat (pengajuanId, id = nomor referensi, title, status, tone).
 export function DetailPengajuan({ submission, onPerbaiki }) {
   const [detail, setDetail] = useState({ status: 'memuat', data: null, pesan: '' })
   const [pratinjau, setPratinjau] = useState(null)

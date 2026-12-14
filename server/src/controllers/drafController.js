@@ -22,7 +22,6 @@ const kirimPdf = (res, buffer, namaFile) => {
   return res.end(buffer);
 };
 
-// GET /api/draf (staf): pengajuan terverifikasi beserta status drafnya.
 const daftar = async (req, res) => {
   try {
     return sendSuccess(res, 'Daftar draf surat', await drafService.daftarDraf());
@@ -31,7 +30,6 @@ const daftar = async (req, res) => {
   }
 };
 
-// GET /api/draf/:pengajuanId (staf): isi draf untuk editor.
 const detail = async (req, res) => {
   try {
     const id = idDari(req);
@@ -42,7 +40,6 @@ const detail = async (req, res) => {
   }
 };
 
-// PUT /api/draf/:pengajuanId  { isi_draf } (staf): simpan draf dan buat PDF draf.
 const simpan = async (req, res) => {
   try {
     const id = idDari(req);
@@ -53,7 +50,6 @@ const simpan = async (req, res) => {
   }
 };
 
-// POST /api/draf/:pengajuanId/pratinjau  { isi_draf } (staf): PDF dari isi yang belum disimpan.
 const pratinjau = async (req, res) => {
   try {
     const id = idDari(req);
@@ -64,7 +60,6 @@ const pratinjau = async (req, res) => {
   }
 };
 
-// POST /api/draf/:pengajuanId/teruskan (staf): kirim ke Kepala Kantor.
 const teruskan = async (req, res) => {
   try {
     const id = idDari(req);
@@ -75,7 +70,6 @@ const teruskan = async (req, res) => {
   }
 };
 
-// POST /api/draf/:pengajuanId/minta-perbaikan  { catatan, berkas: [id berkas] } (staf): kembalikan ke mahasiswa.
 const mintaPerbaikan = async (req, res) => {
   try {
     const id = idDari(req);
@@ -87,7 +81,6 @@ const mintaPerbaikan = async (req, res) => {
   }
 };
 
-// GET /api/draf/:pengajuanId/pdf (staf dan pimpinan): PDF draf tersimpan. Pembukaan dicatat di log.
 const pdf = async (req, res) => {
   try {
     const id = idDari(req);

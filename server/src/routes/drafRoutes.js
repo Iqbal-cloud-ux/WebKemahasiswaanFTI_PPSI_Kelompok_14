@@ -3,7 +3,6 @@ const router = express.Router();
 const { daftar, detail, simpan, pratinjau, teruskan, mintaPerbaikan, pdf } = require('../controllers/drafController');
 const { verifyToken, checkRole } = require('../middlewares/authMiddleware');
 
-// Penyusunan draf: khusus Staf Akademik (#81, #82). PDF draf juga dibuka pimpinan saat memeriksa (#88).
 router.get('/', verifyToken, checkRole('staf'), daftar);
 router.get('/:pengajuanId', verifyToken, checkRole('staf'), detail);
 router.put('/:pengajuanId', verifyToken, checkRole('staf'), simpan);

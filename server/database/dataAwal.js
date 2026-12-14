@@ -1,16 +1,3 @@
-// Data awal untuk server produksi (keputusan pengguna 12 Desember 2026).
-//
-//   npm run data-awal:ekspor   (di komputer pengembangan) menyalin akun pejabat dan Staf Akademik yang aktif,
-//                              penanda tangan, dan penunjukan penanda tangan per layanan ke
-//                              server/data-awal/pejabat.json.
-//   npm run data-awal          (di server) membuat 8 jenis layanan beserta syarat dan template resmi
-//                              (5 aktif, 3 nonaktif), lalu memasang isi pejabat.json bila ada.
-//
-// Tidak ada akun mahasiswa; akun mahasiswa diisi Staf Akademik lewat Manajemen Akun (impor Excel).
-// pejabat.json memuat nama, NIP, email, dan hash kata sandi asli, jadi foldernya diabaikan Git
-// (repositori publik). Pindahkan berkas itu ke server secara manual seperti .env, lalu hapus setelah dipasang.
-// Hash kata sandi disalin apa adanya, jadi username dan kata sandi di server sama dengan di komputer pengembangan.
-// Foto profil tidak ikut (berkasnya ada di uploads/); pejabat bisa mengunggah ulang lewat Profil.
 require('dotenv').config({ quiet: true });
 const fs = require('fs');
 const path = require('path');
@@ -24,12 +11,8 @@ const POLA_HASH = /^\$2[aby]\$\d{2}\$[./A-Za-z0-9]{53}$/;
 const KOLOM_AKUN = ['identifier', 'nama', 'email', 'email_notifikasi', 'password', 'wajib_ganti_sandi',
   'sandi_awal_kedaluwarsa', 'role', 'no_hp', 'is_active'];
 
-// Layanan yang aktif saat rilis: yang sudah punya contoh surat resmi dan penanda tangan (keputusan pengguna
-// 12 Desember 2026). Penyesuaian UKT, Pengembalian UKT, dan Kliring/Wisuda dibuat nonaktif; FTI mengaktifkannya
-// sendiri lewat Staf Akademik.
 const layananAktif = (kode) => Object.hasOwn(PENUNJUKAN_TTD, kode);
 
-// Periksa isi pejabat.json sebelum dipasang. Mengembalikan daftar masalah (kosong = aman).
 const masalahDataPejabat = (data) => {
   const masalah = [];
   if (!data || !Array.isArray(data.akun) || !Array.isArray(data.penanda_tangan) || !Array.isArray(data.penunjukan)) {
@@ -51,8 +34,6 @@ const masalahDataPejabat = (data) => {
   return masalah;
 };
 
-// Pasang isi pejabat.json. Yang sudah ada tidak ditimpa: akun dicari lewat NIP/username atau email,
-// penanda tangan lewat NIP, dan layanan yang sudah punya penanda tangan tidak diubah.
 const pasangPejabat = async (conn, data) => {
   let akunBaru = 0;
   let ttdBaru = 0;
@@ -91,7 +72,6 @@ const ekspor = async (db, berkas) => {
   const [akun] = await db.query(
     `SELECT ${KOLOM_AKUN.join(', ')} FROM users WHERE role <> 'mahasiswa' AND is_active = 1 ORDER BY id`
   );
-  // Jangan membawa akun yang masih memakai kata sandi akun uji (SEED_PASSWORD) ke server produksi.
   const sandiSeed = process.env.SEED_PASSWORD || '';
   if (sandiSeed) {
     for (const a of akun) {
@@ -100,7 +80,6 @@ const ekspor = async (db, berkas) => {
       }
     }
   }
-  // NIP berawalan 99 = penanda tangan palsu dari seed; tidak ikut.
   const [penandaTangan] = await db.query(
     `SELECT nama, nip, pangkat_golongan, jabatan, peran, is_active FROM penanda_tangan
      WHERE is_active = 1 AND nip IS NOT NULL AND nip NOT LIKE '99%' ORDER BY id`

@@ -1,8 +1,3 @@
-// Penerimaan berkas persyaratan (AGENTS.md aturan 1): hanya PDF, JPG, PNG; maksimal 5 MB per berkas.
-// - Nama file di disk dibuat acak; nama asli hanya disimpan di database (original_name).
-// - Folder uploads tidak disajikan sebagai file statis; berkas dibuka lewat endpoint yang memeriksa hak akses.
-// - Selain ekstensi dan tipe MIME, isi awal berkas (magic bytes) juga diperiksa agar berkas
-//   yang sekadar diganti ekstensinya ditolak.
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
@@ -14,7 +9,6 @@ const FOLDER_PERSYARATAN = path.join(__dirname, '../../uploads/requirements');
 const UKURAN_MAKS = 5 * 1024 * 1024;
 const JUMLAH_MAKS = 20;
 
-// ekstensi -> { mime yang diterima, ekstensi simpan, pemeriksa isi awal berkas }
 const JENIS_BERKAS = {
   '.pdf': { mime: ['application/pdf'], simpan: '.pdf', cocok: (b) => b.subarray(0, 5).toString('latin1') === '%PDF-' },
   '.png': { mime: ['image/png'], simpan: '.png', cocok: (b) => b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) },
@@ -34,7 +28,7 @@ const upload = multer({
     filename: (req, file, cb) => cb(null, `${crypto.randomUUID()}${jenisDari(file.originalname).simpan}`),
   }),
   limits: { fileSize: UKURAN_MAKS, files: JUMLAH_MAKS },
-  defParamCharset: 'utf8', // nama file berhuruf non-ASCII tetap terbaca benar
+  defParamCharset: 'utf8',
   fileFilter: (req, file, cb) => {
     const jenis = jenisDari(file.originalname);
     if (!jenis || !jenis.mime.includes(file.mimetype)) {
@@ -46,7 +40,6 @@ const upload = multer({
   },
 });
 
-// Menghapus berkas yang sudah tersimpan, misalnya bila validasi atau penyimpanan ke database gagal.
 const hapusBerkas = async (files = []) => {
   await Promise.all(files.map((file) => fs.promises.unlink(file.path).catch(() => {})));
 };
@@ -62,8 +55,6 @@ const bacaAwalBerkas = async (filePath) => {
   }
 };
 
-// Gambar (JPG/PNG) dibuka dengan pembaca gambar PDFKit, yang sama dengan pembuat surat. Gambar yang kepala
-// berkasnya benar tetapi isinya rusak ditolak saat unggah, sebelum sampai ke draf surat (temuan uji T1).
 const gambarBisaDibaca = async (filePath) => {
   try {
     new PDFDocument({ autoFirstPage: false }).openImage(await fs.promises.readFile(filePath));
@@ -80,8 +71,6 @@ const pesanGalatMulter = (error) => {
   return 'Berkas gagal diunggah. Periksa berkas Anda lalu coba lagi.';
 };
 
-// Middleware untuk rute yang menerima berkas persyaratan (multipart/form-data).
-// Setelah lolos, req.files berisi berkas yang sudah tersimpan; nama field-nya ditentukan rute.
 const terimaBerkasPersyaratan = (req, res, next) => {
   upload.any()(req, res, async (error) => {
     if (error) {
@@ -113,7 +102,6 @@ const terimaBerkasPersyaratan = (req, res, next) => {
   });
 };
 
-// Path yang disimpan di database relatif terhadap folder uploads, misalnya "requirements/abc.pdf".
 const pathRelatif = (file) => `requirements/${path.basename(file.path)}`;
 
 module.exports = { terimaBerkasPersyaratan, hapusBerkas, pathRelatif, gambarBisaDibaca, UKURAN_MAKS, FOLDER_PERSYARATAN };

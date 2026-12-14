@@ -1,10 +1,3 @@
--- Skema database Sistem Informasi Layanan Kemahasiswaan FTI Unand
--- Diekspor dari database pengembangan (MariaDB 10.4 / XAMPP) pada 2026-11-23.
--- Hanya STRUKTUR tabel, tanpa data. Jangan menambahkan data asli mahasiswa ke file ini.
---
--- Cara pakai (database kosong): buat database sesuai DB_NAME di server/.env, lalu impor
--- file ini lewat phpMyAdmin (tab Import), kemudian jalankan file di folder migrations/ berurutan.
-
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 

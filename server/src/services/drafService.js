@@ -1,6 +1,3 @@
-// Penyusunan draf surat oleh Staf Akademik (#81, #82): isi template diisi data pengajuan,
-// staf boleh menyunting, menyimpan (sekaligus membuat PDF draf), lalu meneruskan ke Kepala Kantor.
-// Draf disimpan di surat_resmi (status_draf, isi_draf, file_draf_path), lihat docs/alur-status.md.
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
@@ -26,11 +23,7 @@ const db = require('../config/db');
 const FOLDER_UPLOADS = path.resolve(__dirname, '../../uploads');
 const FOLDER_SURAT = path.join(FOLDER_UPLOADS, 'letters');
 const ISI_MAKS = 20000;
-// Status pengajuan yang draf-nya tampil di halaman Draf Surat.
 const STATUS_DRAF = ['diverifikasi', ...TAHAP_PIMPINAN];
-// Pengganti variabel yang baru diisi saat surat terbit.
-// Bila format nomor sudah diatur, nomor tampil dengan [urut], misalnya B/[urut]/UN.16.15/KM.00.00/2026.
-// Tanpa format nomor, surat terbit tanpa nomor (dicetak "-"); penanda ini mengingatkan staf dan pejabat.
 const penandaDraf = (template) => ({
   no_surat: template.format_nomor ? bentukNomor(template.format_nomor, '[urut]') : '[tanpa nomor: format nomor layanan belum diatur]',
   tanggal: '[tanggal terbit]',
@@ -38,8 +31,6 @@ const penandaDraf = (template) => ({
 
 fs.mkdirSync(FOLDER_SURAT, { recursive: true });
 
-// Nilai variabel template: data mahasiswa, isian tambahan layanan (pengajuan.data_isian), penanda
-// [ISI OLEH STAF: ...] untuk variabel yang diisi staf, dan penanda tangan. Semua nilai dibersihkan.
 const nilaiPengajuan = (pengajuan, penandaTangan = null, tanggal = new Date()) => {
   const { semester, tahunAkademik } = semesterAkademik(tanggal);
   return {
@@ -57,7 +48,6 @@ const nilaiPengajuan = (pengajuan, penandaTangan = null, tanggal = new Date()) =
   };
 };
 
-// Catatan pengembalian terbaru dari pimpinan (persetujuan.status = 'returned'), bila ada.
 const KOLOM_PENGEMBALIAN = `
   (SELECT ps.catatan FROM persetujuan ps WHERE ps.pengajuan_id = p.id AND ps.status = 'returned'
    ORDER BY ps.created_at DESC, ps.id DESC LIMIT 1) AS catatan_pengembalian,
@@ -111,9 +101,6 @@ const ambilBahan = async (pengajuanId, executor = db) => {
   return { pengajuan, template, penandaTangan };
 };
 
-// Layanan berformulir (FORMULIR_MAHASISWA, misalnya Tidak Menerima Beasiswa): surat yang disetujui adalah pindaian
-// pernyataan bermeterai yang diunggah mahasiswa dan sudah diperiksa staf. PDF draf = pindaian itu; isi draf hanya
-// catatan dan tidak bisa disunting.
 const formulirMahasiswa = (pengajuan) => FORMULIR_MAHASISWA[pengajuan.layanan.kode_layanan] || null;
 const catatanFormulir = (namaSyarat) => `Surat ini berupa pernyataan bermeterai yang ditandatangani mahasiswa dan diunggah pada syarat "${namaSyarat}". PDF draf adalah hasil pindaian tersebut, sehingga isinya tidak disunting di sini.`;
 
@@ -132,7 +119,6 @@ const ambilPindaian = async (pengajuanId, namaSyarat, executor = db) => {
   });
 };
 
-// Detail draf untuk editor: isi tersimpan, atau isi template yang sudah diisi data pengajuan.
 const ambilDraf = async (pengajuanId) => {
   const { pengajuan, template, penandaTangan } = await ambilBahan(pengajuanId);
   if (!STATUS_DRAF.includes(pengajuan.status)) {
@@ -150,21 +136,16 @@ const ambilDraf = async (pengajuanId) => {
     isi_draf: formulirMahasiswa(pengajuan)
       ? catatanFormulir(formulirMahasiswa(pengajuan))
       : surat?.isi_draf ?? isiVariabel(template.body_template, nilaiPengajuan(pengajuan, penandaTangan)),
-    // true = layanan berformulir: isi draf tidak bisa disunting; PDF draf adalah pindaian mahasiswa.
     formulir_mahasiswa: Boolean(formulirMahasiswa(pengajuan)),
     template: { header_surat: template.header_surat, footer_surat: template.footer_surat },
     ada_pdf: Boolean(surat?.file_draf_path),
     draf_updated_at: surat?.updated_at || null,
     pengembalian: surat?.status_draf === 'dikembalikan' && kembali ? kembali : null,
     penerusan: penerusanDraf(surat?.penanda_tangan, penandaTangan),
-    // Daftar berkas, agar staf bisa menandai berkas yang harus diganti saat Minta Perbaikan.
     berkas: await Pengajuan.daftarBerkas(pengajuanId),
   };
 };
 
-// Pejabat tujuan tombol Teruskan: pejabat pertama dalam rantai surat. Memakai salinan penanda tangan di draf
-// (yang dipakai teruskanDraf); bila salinan belum ada atau belum punya peran (draf lama), memakai penanda tangan
-// layanan saat ini, yang akan ikut tersalin saat draf disimpan. ke = null bila belum bisa diteruskan.
 const penerusanDraf = (salinanTersimpan, penandaTanganLayanan) => {
   const salinan = bacaSalinanPenandaTangan(salinanTersimpan);
   const sumber = salinan?.peran ? salinan : penandaTanganLayanan;
@@ -189,8 +170,6 @@ const validasiIsi = (isi) => {
   return teks;
 };
 
-// Pas foto untuk template yang memakai [[foto]] (misalnya Surat Keterangan Lulus): berkas pengajuan pertama
-// yang syaratnya hanya menerima gambar (tipe_file tanpa pdf, misalnya 'jpg,png'). null bila tidak ada.
 const ambilFoto = async (pengajuanId, template, executor = db) => {
   if (!`${template.body_template}\n${template.footer_surat}`.includes('[[foto]]')) return null;
   const [[berkas]] = await executor.query(
@@ -204,8 +183,6 @@ const ambilFoto = async (pengajuanId, template, executor = db) => {
   return fs.promises.readFile(lokasi).catch(() => null);
 };
 
-// Layanan dengan formulir lampiran (FORMULIR_LAMPIRAN, misalnya Pengunduran Diri): pindaian formulir yang diunggah
-// mahasiswa digabung di belakang surat, di draf maupun di surat terbit (keputusan 6 Desember 2026).
 const tambahLampiran = async (pdfSurat, pengajuanId, kodeLayanan, executor = db) => {
   const syaratLampiran = FORMULIR_LAMPIRAN[kodeLayanan];
   if (!syaratLampiran) return pdfSurat;
@@ -223,20 +200,16 @@ const pdfDraf = async ({ pengajuan, template, penandaTangan, isi }) => (formulir
     judul: `Draf ${pengajuan.layanan.nama_layanan} ${pengajuan.no_referensi}`,
   }), pengajuan.id, pengajuan.layanan.kode_layanan));
 
-// Pratinjau PDF dari isi yang belum disimpan (tidak menyimpan apa pun).
 const pratinjauDraf = async (pengajuanId, isi) => {
   const bahan = await ambilBahan(pengajuanId);
   const teks = formulirMahasiswa(bahan.pengajuan) ? '' : validasiIsi(isi);
   return pdfDraf({ ...bahan, isi: teks });
 };
 
-// Menyimpan draf dan PDF-nya. Hanya saat pengajuan berstatus diverifikasi (belum diteruskan).
 const simpanDraf = async (pengajuanId, isi, aktor) => {
   const { pengajuan, template, penandaTangan } = await ambilBahan(pengajuanId);
-  // Layanan berformulir: isi draf selalu catatan tetap, apa pun yang dikirim.
   const teks = formulirMahasiswa(pengajuan) ? catatanFormulir(formulirMahasiswa(pengajuan)) : validasiIsi(isi);
   const pdf = await pdfDraf({ pengajuan, template, penandaTangan, isi: teks });
-  // Salinan penanda tangan: dipakai lagi saat surat terbit agar surat tidak berubah bila pejabat berganti.
   const salinanTtd = penandaTangan ? JSON.stringify(penandaTangan) : null;
   const namaFile = `letters/draf-${pengajuanId}-${crypto.randomUUID()}.pdf`;
   await fs.promises.writeFile(path.join(FOLDER_UPLOADS, namaFile), pdf);
@@ -266,8 +239,6 @@ const simpanDraf = async (pengajuanId, isi, aktor) => {
   return { pengajuan_id: pengajuanId, status_draf: 'dibuat' };
 };
 
-// Rantai persetujuan draf dari salinan penanda tangan yang tersimpan bersama draf (bukan data layanan terbaru),
-// agar penggantian penanda tangan oleh staf tidak memindahkan draf yang sudah disimpan ke pejabat lain.
 const rantaiDraf = (nilaiSalinan) => {
   const salinan = bacaSalinanPenandaTangan(nilaiSalinan);
   if (!salinan) {
@@ -279,14 +250,11 @@ const rantaiDraf = (nilaiSalinan) => {
   return rantaiPersetujuan(salinan.peran);
 };
 
-// Meneruskan draf ke pejabat pertama dalam rantai persetujuan surat (docs/alur-status.md):
-// diverifikasi -> pending_<pejabat pertama>, status_draf -> diteruskan.
 const teruskanDraf = (pengajuanId, aktor) => denganTransaksi(async (conn) => {
   const surat = await ambilSurat(conn, pengajuanId, true);
   if (!surat?.isi_draf || !surat.file_draf_path) {
     throw new GalatAplikasi('Simpan draf terlebih dahulu sebelum meneruskan', 400);
   }
-  // Bagian yang wajib diisi staf ([ISI OLEH STAF: ...], VARIABEL_STAF) harus sudah diganti sebelum diteruskan.
   const belumDiisi = [...surat.isi_draf.matchAll(/\[ISI OLEH STAF:\s*([^\]]*)\]/g)].map((m) => m[1].trim());
   if (belumDiisi.length > 0 || surat.isi_draf.includes(PENANDA_ISI_STAF)) {
     throw new GalatAplikasi(`Lengkapi dulu bagian draf yang ditandai [ISI OLEH STAF]: ${belumDiisi.join(', ') || 'lihat isi draf'}. Simpan, lalu teruskan`, 400);
@@ -299,10 +267,6 @@ const teruskanDraf = (pengajuanId, aktor) => denganTransaksi(async (conn) => {
   return { pengajuan_id: pengajuanId, no_referensi: hasil.no_referensi, status: hasil.status, status_draf: 'diteruskan' };
 });
 
-// Minta Perbaikan dari halaman draf (temuan uji T2): pengajuan diverifikasi yang belum diteruskan dikembalikan ke
-// mahasiswa (diverifikasi -> perlu_perbaikan, catatan wajib). Berkas yang dipilih staf ditandai Tidak Sesuai agar
-// mahasiswa wajib menggantinya, dan draf yang sudah disimpan dihapus karena isinya bisa berubah setelah perbaikan.
-// Setelah mahasiswa mengajukan ulang, berkas diperiksa lagi dan draf disusun dari awal.
 const CATATAN_MAKS = 1000;
 const mintaPerbaikan = async (pengajuanId, { catatan, berkas }, aktor) => {
   const teksCatatan = typeof catatan === 'string' ? catatan.trim() : '';
@@ -312,7 +276,6 @@ const mintaPerbaikan = async (pengajuanId, { catatan, berkas }, aktor) => {
 
   let fileDraf = null;
   const hasil = await denganTransaksi(async (conn) => {
-    // ubahStatus mengunci baris pengajuan, memastikan status masih diverifikasi (belum diteruskan) dan catatan terisi.
     const ubah = await ubahStatus(conn, {
       pengajuanId, statusBaru: 'perlu_perbaikan', aktor: { id: aktor.id, role: 'staf' }, catatan: teksCatatan, ipAddress: aktor.ip,
     });
@@ -332,7 +295,6 @@ const mintaPerbaikan = async (pengajuanId, { catatan, berkas }, aktor) => {
   return hasil;
 };
 
-// Lokasi PDF draf tersimpan, untuk diunduh staf atau pimpinan.
 const lokasiPdfDraf = async (pengajuanId) => {
   const surat = await ambilSurat(db, pengajuanId);
   if (!surat?.file_draf_path) throw new GalatAplikasi('Draf surat belum dibuat', 404);
@@ -345,15 +307,9 @@ const lokasiPdfDraf = async (pengajuanId) => {
   return { lokasi, namaFile: `draf-${p.no_referensi}.pdf` };
 };
 
-// Formulir untuk layanan FORMULIR_MAHASISWA (misalnya Surat Pernyataan Tidak Menerima Beasiswa): PDF dari template
-// layanan yang sudah terisi data profil mahasiswa dan isian yang ia ketik di formulir pengajuan. Tidak disimpan;
-// mahasiswa mencetak, menempel meterai, menandatangani, memindai, lalu mengunggahnya sebagai berkas persyaratan.
-// noHp: nomor yang sedang diketik di formulir pengajuan (bila sah), agar sama dengan yang nanti disimpan.
 const buatFormulirMahasiswa = async (layananId, mahasiswaId, dataIsian, noHp) => {
   const layanan = await Layanan.cariAktif(layananId);
   if (!layanan) throw new GalatAplikasi('Layanan tidak ditemukan atau sedang tidak dibuka', 404);
-  // Formulir lampiran (FORMULIR_LAMPIRAN, misalnya permohonan Pengunduran Diri) memakai templatenya sendiri
-  // (utils/formulirLampiran.js); formulir surat (FORMULIR_MAHASISWA) memakai template surat layanan.
   const formulirLampiran = TEMPLATE_FORMULIR[layanan.kode_layanan];
   if (!FORMULIR_MAHASISWA[layanan.kode_layanan] && !formulirLampiran) throw new GalatAplikasi('Layanan ini tidak memakai formulir unduhan', 400);
   const templateLayanan = formulirLampiran ? null : await Layanan.ambilTemplate(layanan.id);
@@ -397,8 +353,6 @@ const bacaSalinanPenandaTangan = (nilai) => {
   return salinan;
 };
 
-// Membuat PDF sumber untuk penerbitan. Formulir mahasiswa tetap memakai pindaian asli;
-// surat lain dirender ulang tanpa tanda air DRAF dengan data terbit dan snapshot penanda tangan.
 const siapkanPdfPenerbitan = async ({ pengajuanId, noSurat, tanggal, executor = db }) => {
   const pengajuan = await Pengajuan.cariDetail(pengajuanId, executor);
   if (!pengajuan) throw new GalatAplikasi('Pengajuan tidak ditemukan', 404);
@@ -433,7 +387,6 @@ const siapkanPdfPenerbitan = async ({ pengajuanId, noSurat, tanggal, executor = 
     foto: await ambilFoto(pengajuanId, template, executor),
     judul: `Surat ${pengajuan.layanan.nama_layanan} ${pengajuan.no_referensi}`,
   };
-  // Hash dihitung dari surat beserta lampirannya (sebelum QR), sehingga lampiran ikut terlindungi kode verifikasi.
   const kode = pengajuan.layanan.kode_layanan;
   return {
     pdfSumber: await tambahLampiran(await buatPdfSurat(opsiPdf), pengajuanId, kode, executor),

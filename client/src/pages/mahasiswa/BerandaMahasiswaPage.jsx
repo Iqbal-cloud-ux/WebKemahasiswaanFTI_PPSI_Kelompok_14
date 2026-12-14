@@ -3,8 +3,6 @@ import { sedangDiproses } from '../../utils/statusPengajuan.js'
 
 const JUMLAH_TERBARU = 5
 
-// Beranda mahasiswa: ringkasan pengajuan, peringatan perbaikan, pengajuan terbaru, dan katalog layanan.
-// pengajuan dan layanan berbentuk { status: 'memuat' | 'siap' | 'galat', data, pesan } dari MahasiswaPortal.
 export function BerandaMahasiswaPage({ user, pengajuan, layanan, onApply, onOpenSubmission, onPerbaiki }) {
   const submissions = pengajuan.data
   const perluPerbaikan = submissions.filter((item) => item.statusKode === 'perlu_perbaikan')
@@ -45,7 +43,6 @@ export function BerandaMahasiswaPage({ user, pengajuan, layanan, onApply, onOpen
   )
 }
 
-// Pesan saat data masih dimuat, gagal dimuat, atau kosong.
 export function StatusMuat({ state, kosong }) {
   if (state.status === 'memuat') return <p className="muted-copy" role="status">Memuat data...</p>
   if (state.status === 'galat') return <div className="flow-error" role="alert"><AlertCircle size={15} />{state.pesan}</div>
@@ -53,7 +50,6 @@ export function StatusMuat({ state, kosong }) {
   return null
 }
 
-// tone = warna kartu (biru, oranye, hijau, ungu; lihat .stat-card.<tone> di mahasiswa.css).
 function StatCard({ label, keterangan, value, icon, tone }) {
   return <article className={`stat-card ${tone}`}><div className="stat-kepala"><span>{label}</span><i className="stat-icon">{icon}</i></div><strong>{value}</strong><p>{keterangan}</p></article>
 }
