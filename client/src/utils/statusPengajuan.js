@@ -1,5 +1,3 @@
-// Label dan warna status pengajuan untuk mahasiswa (docs/alur-status.md).
-// Nilai kunci = pengajuan.status di database; tone = kelas warna .status-pill.
 export const STATUS_MAHASISWA = {
   diajukan: { label: 'Diajukan', tone: 'blue' },
   perlu_perbaikan: { label: 'Perlu Perbaikan', tone: 'orange' },
@@ -15,12 +13,8 @@ export const STATUS_MAHASISWA = {
 
 export const statusMahasiswa = (status) => STATUS_MAHASISWA[status] || { label: status, tone: 'blue' }
 
-// Warna pill dari label (judul notifikasi berbentuk "Pengajuan PGJ-...: <label>").
 export const toneDariLabel = (label) => Object.values(STATUS_MAHASISWA).find((item) => item.label === label)?.tone || 'blue'
 
-// Label untuk staf dan pimpinan: pejabat yang sedang memegang draf. Paraf atau tanda tangan tergantung
-// penandatangan surat (docs/alur-status.md), jadi label tidak menyebut jenis tindakan.
-// kelas = akhiran kelas CSS status-<kelas> di staf.css.
 export const STATUS_STAF = {
   diajukan: { label: 'Diajukan', kelas: 'diajukan' },
   perlu_perbaikan: { label: 'Perlu Perbaikan', kelas: 'perlu-perbaikan' },
@@ -36,21 +30,17 @@ export const STATUS_STAF = {
 
 export const statusStaf = (status) => STATUS_STAF[status] || { label: status, kelas: 'diajukan' }
 
-// Rantai persetujuan surat (server: utils/rantaiPersetujuan.js). Nilai = peran database.
 export const NAMA_PEJABAT = { kasi: 'Kepala Seksi Umum & Akademik', kakor: 'Kepala Kantor', wadek1: 'Wakil Dekan I', wadek2: 'Wakil Dekan II', dekan: 'Dekan' }
 export const STATUS_TUNGGU = { kasi: 'pending_kasi', kakor: 'pending_kakor', wadek1: 'pending_wadek1', wadek2: 'pending_wadek2', dekan: 'pending_dekan' }
 
-// Nama pelaku satu baris persetujuan; tindakan pengganti (delegasi wewenang, migrasi 016) diberi "Plh.".
 export const namaPelaku = (p) => (p?.delegasi_id ? `${p.pimpinan_nama} (Plh. ${NAMA_PEJABAT[p.role_pimpinan] || p.role_pimpinan})` : p?.pimpinan_nama)
 
-// Tindakan pejabat pada satu surat: 'paraf', 'tanda_tangan', atau 'mengetahui'.
 export const TINDAKAN = {
   paraf: { label: 'Paraf', tombol: 'Setujui dan Paraf' },
   tanda_tangan: { label: 'Tanda Tangan', tombol: 'Setujui dan Terbitkan' },
   mengetahui: { label: 'Mengetahui', tombol: 'Mengetahui dan Terbitkan' },
 }
 
-// Jumlah hari sejak tanggal tertentu (untuk "lama menunggu").
 export const hariSejak = (nilai) => {
   const tanggal = new Date(nilai)
   if (Number.isNaN(tanggal.getTime())) return 0
@@ -64,7 +54,6 @@ export const formatWaktu = (nilai) => {
     : tanggal.toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 }
 
-// Status yang masih berjalan (belum selesai, belum ditolak, dan tidak menunggu perbaikan mahasiswa).
 export const sedangDiproses = (status) => !['perlu_perbaikan', 'disetujui', 'ditolak'].includes(status)
 
 export const formatTanggal = (nilai) => {
@@ -74,7 +63,6 @@ export const formatTanggal = (nilai) => {
     : tanggal.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
 }
 
-// Tanggal lokal dalam bentuk YYYY-MM-DD, untuk filter rentang tanggal.
 export const tanggalIso = (nilai) => {
   const tanggal = new Date(nilai)
   if (Number.isNaN(tanggal.getTime())) return ''
@@ -82,7 +70,6 @@ export const tanggalIso = (nilai) => {
   return `${tanggal.getFullYear()}-${dua(tanggal.getMonth() + 1)}-${dua(tanggal.getDate())}`
 }
 
-// Bentuk data server (GET /api/pengajuan) menjadi baris tabel.
 export const keBarisStaf = (item) => ({
   id: item.id,
   no: item.no_referensi,

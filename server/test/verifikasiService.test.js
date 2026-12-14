@@ -81,7 +81,6 @@ test('menolak payload dengan hash yang bukan SHA-256 heksadesimal', async () => 
   assert.equal(db.calls.length, 0);
 });
 
-// KNF-03.a: pemeriksaan berkas PDF lewat sidik jari SHA-256.
 const crypto = require('node:crypto');
 const PDF_ARSIP = Buffer.from('%PDF-1.4 isi surat uji');
 const HASH_PDF = crypto.createHash('sha256').update(PDF_ARSIP).digest('hex');

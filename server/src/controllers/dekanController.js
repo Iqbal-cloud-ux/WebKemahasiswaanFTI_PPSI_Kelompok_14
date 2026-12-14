@@ -52,8 +52,6 @@ const keputusan = (jalankan, pesan, konteks) => async (req, res) => {
   }
 };
 
-// POST /:pengajuanId/pratinjau-qr  { posisi? }: PDF draf dengan QR contoh di posisi itu (tidak menyimpan apa pun).
-// Header X-Jumlah-Halaman dan X-Posisi-Qr (JSON posisi yang dipakai, termasuk bawaan) untuk editor posisi.
 const pratinjauQr = async (req, res) => {
   try {
     const id = idDari(req);

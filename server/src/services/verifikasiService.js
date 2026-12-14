@@ -5,9 +5,6 @@ const HASH_SHA256 = /^[a-f0-9]{64}$/i;
 
 const hashSama = (a, b) => crypto.timingSafeEqual(Buffer.from(a.toLowerCase(), 'hex'), Buffer.from(b.toLowerCase(), 'hex'));
 
-// KNF-03.a: bandingkan sidik jari SHA-256 berkas PDF milik pemeriksa (dihitung di browser, berkasnya
-// tidak dikirim) dengan PDF final di arsip. PDF final diunduh byte demi byte sama dengan berkas arsip,
-// jadi satu perubahan saja pada berkas membuat hasilnya 'berbeda'.
 const bandingkanBerkas = async (filePath, hashBerkas, bacaBerkas) => {
   if (!filePath) return 'tidak_tersedia';
   try {

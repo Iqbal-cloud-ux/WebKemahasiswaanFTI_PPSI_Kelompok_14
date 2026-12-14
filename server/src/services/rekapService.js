@@ -46,7 +46,6 @@ const validasiFilter = ({ mulai, sampai, jenisLayananId, status, prodi } = {}) =
     statusFilter = status;
   }
 
-  // Program studi pemohon (A3 UC-11: laporan per program studi), dari users.prodi.
   let prodiFilter = null;
   if (prodi !== undefined && prodi !== null && prodi !== '') {
     if (typeof prodi !== 'string' || !PROGRAM_STUDI.includes(prodi)) {
@@ -160,9 +159,6 @@ const ambilRekap = async (input, aktor) => {
   };
 };
 
-// Teks yang diawali = + - @ (atau tab/baris baru) dibaca Excel sebagai rumus (CSV injection), misalnya
-// nama layanan yang diisi staf. Teks seperti itu diberi awalan petik satu agar tampil apa adanya.
-// Angka tidak diubah.
 const POLA_RUMUS = /^[=+\-@\t\r]/;
 const csvEscape = (value) => {
   const teks = String(value ?? '');
@@ -170,7 +166,6 @@ const csvEscape = (value) => {
   return `"${aman.replace(/"/g, '""')}"`;
 };
 
-// Isi laporan yang sama untuk CSV dan Excel: data agregat saja, tanpa data pribadi mahasiswa.
 const susunLaporan = async (input, aktor) => {
   const data = await ambilRekap(input, aktor);
   const namaLayanan = data.per_jenis_layanan.find((item) => item.id === data.filter.jenisLayananId)?.nama_layanan
@@ -217,7 +212,6 @@ const eksporCsv = async (input, aktor, ipAddress) => {
   return { buffer: Buffer.from(csv, 'utf8'), namaFile: `rekapitulasi_${periode}.csv` };
 };
 
-// Excel asli (.xlsx) untuk TC-19. Teks disimpan sebagai sel teks biasa, jadi tidak pernah dijalankan sebagai rumus.
 const eksporExcel = async (input, aktor, ipAddress) => {
   const { rows, periode } = await susunLaporan(input, aktor);
   const workbook = new ExcelJS.Workbook();
@@ -228,7 +222,6 @@ const eksporExcel = async (input, aktor, ipAddress) => {
   rows.forEach((row, indeks) => {
     const baris = sheet.addRow(row.map((nilai) => (typeof nilai === 'number' ? nilai : String(nilai ?? ''))));
     if (indeks === 0) baris.font = { bold: true, size: 14 };
-    // Kepala tabel: baris setelah baris kosong yang semua selnya teks dan lebih dari satu kolom.
     const kepalaTabel = indeks > 0 && rows[indeks - 1].length === 0 && row.length > 1 && row.every((nilai) => typeof nilai === 'string');
     if (kepalaTabel) {
       baris.font = { bold: true };

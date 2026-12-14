@@ -17,7 +17,6 @@ export function ArsipSuratPage() {
   const [archiveState] = useDataServer(daftarArsipSuratRequest)
   const [search, setSearch] = useState('')
   const [serviceFilter, setServiceFilter] = useState('')
-  // Rentang tanggal terbit awal bisa dikirim kartu Selesai Bulan Ini di Beranda (state navigasi).
   const filterAwal = useLocation().state?.filter || {}
   const [startDate, setStartDate] = useState(filterAwal.dari || '')
   const [endDate, setEndDate] = useState(filterAwal.sampai || '')
@@ -41,7 +40,6 @@ export function ArsipSuratPage() {
     publishedDate: formatTanggal(archive.tgl_terbit),
   }))
   const services = [...new Set(archives.map((archive) => archive.service))].sort()
-  // Ringkasan arsip (dari seluruh surat terbit, bukan hasil filter): bulan dan tahun berjalan, jenis terbanyak.
   const kini = new Date()
   const awalBulan = `${kini.getFullYear()}-${String(kini.getMonth() + 1).padStart(2, '0')}`
   const terbitBulanIni = archives.filter((archive) => archive.dateValue?.startsWith(awalBulan)).length

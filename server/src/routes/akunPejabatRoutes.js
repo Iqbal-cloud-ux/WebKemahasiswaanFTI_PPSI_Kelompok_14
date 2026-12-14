@@ -1,6 +1,3 @@
-// Manajemen akun Staf Akademik dan pejabat (masukan UAT 11 Desember 2026). Dekan dan peran admin di
-// config/aksesAkunPejabat.js boleh masuk; peran lain ditolak 403 di sini. Pembatasan per tindakan (Ubah dan
-// Hapus khusus Dekan, akun Dekan dan akun sendiri tidak bisa dikelola) diperiksa di services/akunPejabatService.js.
 const express = require('express');
 const router = express.Router();
 const akunPejabat = require('../controllers/akunPejabatController');

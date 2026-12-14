@@ -6,7 +6,6 @@ import { formatWaktu, hariSejak, keBarisStaf, tanggalIso } from '../../utils/sta
 const JUMLAH_ANTREAN = 5
 const BATAS_TUNGGU_HARI = 2
 
-// "baru saja", "12 menit lalu", "3 jam lalu"; lebih dari sehari memakai tanggal dan jam.
 const waktuRelatif = (nilai) => {
   const menit = Math.floor((Date.now() - new Date(nilai).getTime()) / 60000)
   if (Number.isNaN(menit)) return '-'
@@ -23,16 +22,11 @@ const bulanIni = (nilai) => {
   return tanggal.getFullYear() === sekarang.getFullYear() && tanggal.getMonth() === sekarang.getMonth()
 }
 
-// Beranda staf. Judul dan breadcrumb-nya dirender oleh StafPortal.
-// pengajuan = { status, data, pesan } dari StafPortal (GET /api/pengajuan).
-// Aktivitas Terbaru = perpindahan status pengajuan terakhir dari server (GET /api/pengajuan/aktivitas).
-// onOpenPage(label) = pindah ke menu staf (StafPortal openPage); kartu ringkasan membuka halaman terkait.
 export function BerandaStafPage({ pengajuan, onReview, onOpenPage }) {
   const [aktivitas] = useDataServer(aktivitasStafRequest)
   const rows = pengajuan.data.map((item) => ({ ...keBarisStaf(item), updatedAt: item.updated_at }))
   const siap = pengajuan.status === 'siap'
   const hitung = (cek) => (siap ? rows.filter(cek).length : '-')
-  // Antrean: pengajuan berstatus Diajukan, yang paling lama menunggu lebih dulu.
   const antrean = rows
     .filter((row) => row.statusKode === 'diajukan')
     .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt))
@@ -41,13 +35,10 @@ export function BerandaStafPage({ pengajuan, onReview, onOpenPage }) {
   const totalBulanIni = perLayanan.reduce((jumlah, [, nilai]) => jumlah + nilai, 0)
   const lewatBatas = antrean.filter((row) => hariSejak(row.createdAt) > BATAS_TUNGGU_HARI).length
 
-  // Kartu ringkasan: menu tujuan saat diklik, beserta filter awal halaman tujuan agar isinya sama dengan
-  // angka di kartu. Kartu yang perlu ditindaklanjuti staf (Perlu Diverifikasi) disorot.
   const tanggalHariIni = tanggalIso(new Date())
   const awalBulan = `${tanggalHariIni.slice(0, 7)}-01`
   const KARTU = [
     { judul: 'Perlu Diverifikasi', Ikon: ClipboardCheck, nilai: hitung((row) => row.statusKode === 'diajukan'), ket: 'Menunggu pemeriksaan', kecil: siap ? (lewatBatas ? `${lewatBatas} menunggu lebih dari ${BATAS_TUNGGU_HARI} hari` : 'Tidak ada yang terlambat') : '-', ke: 'Daftar Pengajuan', filter: { tab: 'Perlu Diverifikasi' }, sorot: true, perhatian: lewatBatas > 0 },
-    // Draf Surat hanya berisi pengajuan berstatus diverifikasi, jadi tidak perlu filter.
     { judul: 'Sudah Diverifikasi', Ikon: FilePen, nilai: hitung((row) => row.statusKode === 'diverifikasi'), ket: 'Siap disusun drafnya', kecil: 'Buka Draf Surat', ke: 'Draf Surat' },
     { judul: 'Perlu Perbaikan', Ikon: RotateCcw, nilai: hitung((row) => row.statusKode === 'perlu_perbaikan'), ket: 'Menunggu mahasiswa', kecil: 'Dokumen perlu dilengkapi', ke: 'Daftar Pengajuan', filter: { tab: 'Perlu Perbaikan' } },
     { judul: 'Pengajuan Baru', Ikon: Inbox, nilai: hitung((row) => new Date(row.createdAt).toDateString() === hariIni()), ket: 'Masuk hari ini', kecil: 'Semua status', ke: 'Daftar Pengajuan', filter: { tab: 'Semua', dari: tanggalHariIni, sampai: tanggalHariIni } },
@@ -102,7 +93,6 @@ export function BerandaStafPage({ pengajuan, onReview, onOpenPage }) {
         <section className="staff-panel staff-activity-panel">
           <h2>Aktivitas Terbaru</h2>
           {aktivitas.status === 'galat' && <div className="staff-notice error" role="alert"><AlertCircle size={16} /><span>{aktivitas.pesan}</span></div>}
-          {/* Aktivitas yang perlu diperhatikan (perbaikan, penolakan, draf dikembalikan) diberi ikon dan warna berbeda. */}
           <div className="staff-activity-list">{aktivitas.data.map((item) => (
             <article className="staff-activity-item" key={item.id}>
               <span className={`staff-activity-check${item.perhatian ? ' perhatian' : ''}`}>{item.perhatian ? <Undo2 size={13} /> : <Check size={14} />}</span>

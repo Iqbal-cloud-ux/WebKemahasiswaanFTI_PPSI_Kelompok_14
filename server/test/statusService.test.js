@@ -1,14 +1,12 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 
-// Koneksi database tiruan agar tes tidak membuka koneksi MySQL sungguhan (dimuat lewat models/logModel).
 const dbPath = require.resolve('../src/config/db');
 require.cache[dbPath] = { id: dbPath, filename: dbPath, loaded: true, exports: { query: async () => [[]] } };
 
 const { rantaiPersetujuan, RANTAI_LAMA } = require('../src/utils/rantaiPersetujuan');
 const { ubahStatus, bolehPindah, TAHAP_PIMPINAN } = require('../src/services/statusService');
 
-// Koneksi transaksi tiruan: SELECT ... FOR UPDATE mengembalikan pengajuan dengan status yang diatur tes.
 const buatConn = (status) => {
   const kueri = [];
   return {
@@ -71,7 +69,6 @@ test('penandatangan menyetujui, menolak, atau mengembalikan; rantai berhenti di 
 test('hanya peran yang sedang memegang draf yang boleh bertindak', async () => {
   await assert.rejects(pindah('pending_kasi', 'disetujui', 'kakor', RANTAI.kasi), { status: 403 });
   await assert.rejects(pindah('pending_wadek1', 'disetujui', 'dekan', RANTAI.wadek1), { status: 403 });
-  // Status tunggu pejabat yang tidak ada dalam rantai surat ini tidak bisa diproses.
   await assert.rejects(pindah('pending_dekan', 'disetujui', 'dekan', RANTAI.wadek1), { status: 409 });
 });
 
@@ -118,7 +115,6 @@ test('status tunggu Kepala Seksi dan Wakil Dekan II termasuk tahap pimpinan', ()
   assert.equal(TAHAP_PIMPINAN.length, 5);
 });
 
-// Wakil Dekan II (migrasi 015): setara Wakil Dekan I, diparaf Kepala Kantor lalu menandatangani.
 test('surat Wakil Dekan II diparaf Kepala Kantor lalu ditandatangani Wakil Dekan II', async () => {
   assert.deepEqual(RANTAI.wadek2, ['kakor', 'wadek2']);
   assert.equal((await pindah('diverifikasi', 'pending_kakor', 'staf', RANTAI.wadek2)).status, 'pending_kakor');

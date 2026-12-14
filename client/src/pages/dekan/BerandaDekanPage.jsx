@@ -17,7 +17,6 @@ const bulanIni = (nilai) => {
   return tanggal.getFullYear() === sekarang.getFullYear() && tanggal.getMonth() === sekarang.getMonth()
 }
 
-// Beranda Dekan (docs/alur-layar.md): statistik permohonan, metode pengesahan, dan surat yang menunggu keputusan.
 export function BerandaDekanPage({ onTinjau, onBukaAntrean, onBukaRiwayat }) {
   const [antrean] = useDataServer(antreanDekanRequest)
   const [riwayat] = useDataServer(riwayatDekanRequest, { statistik: {}, riwayat: [] })

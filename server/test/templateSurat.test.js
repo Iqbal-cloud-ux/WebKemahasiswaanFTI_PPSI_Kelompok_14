@@ -5,7 +5,6 @@ const {
   validasiDataIsian, ISIAN_LAYANAN, KAKI_SURAT, isiBawaan, isiVariabel, nilaiPenandaTangan, memakaiPenandaTangan,
 } = require('../src/utils/templateSurat');
 
-// Isian formulir permohonan selain alasan (data palsu).
 const FORMULIR = {
   alamat_lengkap: 'Jl. Uji', ipk_terakhir: '3.10', jumlah_sks: '84', semester_berhenti: 'Ganjil',
   tahun_akademik_berhenti: '2026/2027', nama_ortu: 'Orang Tua Uji',
@@ -47,12 +46,10 @@ test('template bawaan memakai jabatan penanda tangan layanan, bukan "Dekan" tert
 
   const nilai = nilaiPenandaTangan({ nama: 'Pejabat Uji', nip: '990000000000000101', jabatan: 'Kepala Kantor Sekretariat', atas_nama: '' });
   const kaki = isiVariabel(KAKI_SURAT, nilai).split('\n');
-  // Baris "a.n." yang kosong dihapus; jabatan, ruang QR, nama, dan NIP mengikuti penanda tangan.
   assert.deepEqual(kaki.slice(0, 5), ['Padang, {{tanggal}}', 'Kepala Kantor Sekretariat', '[[ttd]]', '**Pejabat Uji**', 'NIP 990000000000000101']);
   assert.match(isiVariabel(isi, nilai), /Yang bertanda tangan di bawah ini, Kepala Kantor Sekretariat Fakultas Teknologi Informasi/);
 });
 
-// Periode wisuda Surat Keterangan Lulus diisi mahasiswa dengan angka Romawi (keputusan pengguna 12 Desember 2026).
 const SKL = {
   tempat_lahir: 'Padang', tanggal_lahir: '2000-04-24', alamat: 'Jl. Contoh No. 1', gelar_lulus: 'Sarjana Komputer (S.Kom.)',
   tanggal_lulus: '2026-08-14', sks: '147', ipk: '3.45', predikat: 'Sangat Memuaskan',

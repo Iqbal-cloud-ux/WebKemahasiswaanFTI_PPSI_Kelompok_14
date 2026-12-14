@@ -9,34 +9,27 @@ import { NAMA_PEJABAT, STATUS_TUNGGU, TINDAKAN, formatTanggal, formatWaktu, nama
 import { teksSemester } from '../../utils/semester.js'
 import { tandaiSalah } from '../../utils/validasiForm.js'
 
-// Rantai bawaan bila server tidak mengirim rantai surat (alur lama: paraf Kepala Kantor, paraf Wakil Dekan I, Dekan).
 const RANTAI_LAMA = ['kakor', 'wadek1', 'dekan']
 const KEPUTUSAN = { approved: 'Disetujui', returned: 'Dikembalikan', rejected: 'Ditolak' }
 const PERMINTAAN = { kembalikan: kembalikanParafRequest, tolak: tolakParafRequest }
 
-// Tindakan satu peran pada surat dengan rantai tertentu (sama dengan server: utils/rantaiPersetujuan.js).
 const tindakanPeran = (rantai, peran, jenisTtd) => {
   if (rantai[rantai.length - 1] !== peran) return 'paraf'
   return jenisTtd === 'mengetahui' ? 'mengetahui' : 'tanda_tangan'
 }
 
-// Detail Pemeriksaan Surat (#89): PDF draf langsung di kiri; di kanan kotak tindakan, ringkasan pengajuan, dan
-// rantai persetujuan surat. Pemaraf: Setujui dan Paraf atau Kembalikan. Penandatangan: Setujui (atau Mengetahui)
-// sehingga surat terbit, Kembalikan, atau Tolak (docs/alur-status.md). Tata letaknya sama dengan Tinjau Surat Dekan.
-// peranDb = users.role yang login (kasi, kakor, wadek1, wadek2, atau staf). Bila surat menunggu jabatan yang sedang
-// didelegasikan kepada akun ini, server mengirim sebagai = { peran, label } dan halaman bertindak sebagai Plh. jabatan itu.
 export function DetailPemeriksaanPage({ peranLabel: labelAkun, peranDb: peranAkun, onKembali }) {
   const { id } = useParams()
   const [detail, setDetail] = useState({ status: 'memuat', data: null, pesan: '' })
   const [catatan, setCatatan] = useState('')
-  const [konfirmasi, setKonfirmasi] = useState(null) // 'setujui' | 'kembalikan' | 'tolak'
+  const [konfirmasi, setKonfirmasi] = useState(null)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
   const [pratinjau, setPratinjau] = useState(null)
   const tutupPratinjau = useCallback(() => setPratinjau(null), [])
   const muatPdf = useCallback(() => pdfDrafRequest(id), [id])
   const muatPratinjauQr = useCallback((posisi) => pratinjauQrParafRequest(id, posisi), [id])
-  const [posisiQr, setPosisiQr] = useState(null) // posisi QR pilihan penandatangan; null = posisi bawaan
+  const [posisiQr, setPosisiQr] = useState(null)
 
   useEffect(() => {
     let aktif = true

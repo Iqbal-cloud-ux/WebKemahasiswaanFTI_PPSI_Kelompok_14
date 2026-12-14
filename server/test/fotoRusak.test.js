@@ -1,4 +1,3 @@
-// Temuan uji T1 (9 Desember 2026): pas foto rusak tidak boleh membuat simpan draf gagal dengan galat 500 umum.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
@@ -10,7 +9,6 @@ const { buatPdfSurat } = require('../src/services/pdfService');
 const { gambarBisaDibaca } = require('../src/middlewares/unggahBerkas');
 const { GalatAplikasi } = require('../src/utils/galat');
 
-// Kepala JPG benar, tetapi isinya bukan gambar.
 const JPG_RUSAK = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.from('bukan isi gambar')]);
 
 const simpanSementara = (nama, isi) => {

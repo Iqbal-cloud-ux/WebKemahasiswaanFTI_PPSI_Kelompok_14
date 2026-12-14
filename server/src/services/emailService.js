@@ -1,11 +1,3 @@
-// Email notifikasi pengajuan (keputusan pengguna, 8 Desember 2026; tabel kiriman_email, migrasi 014).
-// - Hanya untuk status Selesai (disetujui), Perlu Perbaikan, dan Ditolak.
-// - Hanya ke users.email_notifikasi (email pribadi mahasiswa), tidak pernah ke email resmi Unand.
-// - Isi minimal: nama layanan, nomor referensi, status baru, dan tautan masuk. Catatan staf tidak ikut dikirim.
-// - Antrean: statusService menulis satu baris "menunggu" dalam transaksi perubahan status; setelah transaksi
-//   tersimpan, prosesAntrean() mengirimnya. Gagal kirim tidak membatalkan perubahan status; dicoba lagi tiap
-//   menit (jeda 5 menit) sampai MAKS_PERCOBAAN kali.
-// Pengaturan di server/.env (EMAIL_MODE, SMTP_*, EMAIL_PENGIRIM). Kata sandi SMTP hanya di .env.
 const nodemailer = require('nodemailer');
 const db = require('../config/db');
 const { normalEmail, masalahEmailNotifikasi } = require('../utils/identitasAkun');
@@ -20,17 +12,12 @@ const JEDA_ULANG_MENIT = 5;
 const UKURAN_KELOMPOK = 20;
 const ALAMAT_APLIKASI_BAWAAN = 'http://localhost:5173';
 
-// Domain contoh/uji (RFC 2606 dan data seed) tidak pernah dikirimi email sungguhan.
 const DOMAIN_UJI = /(^|\.)(example\.(com|org|net)|test|example|invalid|localhost)$/;
 const alamatUji = (alamat) => DOMAIN_UJI.test(alamat.split('@')[1] || '');
 
-// Akun uji dari seed (database/seed.js) dikenali dari email resminya: NIM_mahasiswauji@student.unand.ac.id dan
-// nama.uji@it.unand.ac.id. Email notifikasinya bisa saja alamat sungguhan milik penguji, tetapi akun uji tidak
-// pernah dikirimi email sungguhan (AGENTS.md); uji email memakai EMAIL_MODE=ethereal.
 const EMAIL_AKUN_UJI = /^(\d{10}_mahasiswauji@student|[a-z0-9.]+\.uji@it)\.unand\.ac\.id$/;
 const akunSeedUji = (emailResmi) => EMAIL_AKUN_UJI.test(normalEmail(emailResmi) || '');
 
-// '' atau 'mati' = tidak mengirim; 'ethereal' = kotak surat uji (tidak sampai ke penerima); 'smtp' = sungguhan.
 const modeEmail = () => {
   const mode = (process.env.EMAIL_MODE || '').trim().toLowerCase();
   return ['ethereal', 'smtp'].includes(mode) ? mode : 'mati';
@@ -49,7 +36,6 @@ const alamatAplikasi = () => {
 
 const escapeHtml = (teks) => String(teks ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-// Isi email dari satu baris antrean. Tidak memuat nama, NIM, catatan, atau berkas mahasiswa.
 const susunEmail = ({ status_pengajuan: status, nama_layanan: layanan, no_referensi: referensi }) => {
   const info = STATUS_EMAIL[status];
   const tautan = `${alamatAplikasi()}/`;
@@ -103,8 +89,6 @@ const ambilTransporter = () => {
   return transporterSiap;
 };
 
-// Dipanggil statusService di dalam transaksi perubahan status. Tidak melempar galat bila tabel belum ada,
-// agar perubahan status tidak ikut gagal karena fitur email.
 let peringatanTabel = false;
 const antrekanEmail = async (conn, { pengajuanId, userId, statusBaru }) => {
   if (!STATUS_EMAIL[statusBaru] || !emailAktif()) return;
@@ -122,7 +106,6 @@ const antrekanEmail = async (conn, { pengajuanId, userId, statusBaru }) => {
   if (Array.isArray(conn.setelahCommit)) conn.setelahCommit.push(() => prosesAntrean());
 };
 
-// Kiriman yang dilewati juga diumumkan di terminal, agar penguji tahu mengapa tidak ada email.
 const tandai = (id, { status, alamat = null, keterangan = null, tambahPercobaan = true }) => {
   if (status === 'dilewati') console.log(`Email notifikasi kiriman #${id} dilewati: ${keterangan}.`);
   return simpanTanda(id, { status, alamat, keterangan, tambahPercobaan });
@@ -156,7 +139,6 @@ const prosesSekali = async () => {
       await tandai(item.id, { status: 'dilewati', keterangan: 'Mahasiswa belum mengisi email notifikasi', tambahPercobaan: false });
       continue;
     }
-    // Mode smtp saja: Ethereal tidak mengirim ke penerima sungguhan, jadi alamat uji boleh dipakai di sana.
     if (modeEmail() === 'smtp' && alamatUji(alamat)) {
       await tandai(item.id, { status: 'dilewati', alamat, keterangan: 'Alamat contoh/uji, tidak dikirim', tambahPercobaan: false });
       continue;
@@ -173,7 +155,6 @@ const prosesSekali = async () => {
       await tandai(item.id, { status: 'terkirim', alamat, keterangan: pratinjau || null });
     } catch (error) {
       const habis = Number(item.percobaan) + 1 >= MAKS_PERCOBAAN;
-      // Pesan galat Nodemailer tidak memuat kata sandi SMTP; tetap dipotong agar ringkas.
       const keterangan = `${error.code ? `${error.code}: ` : ''}${error.message || 'Gagal mengirim'}`;
       console.error(`Email notifikasi kiriman #${item.id} gagal (percobaan ${Number(item.percobaan) + 1}/${MAKS_PERCOBAAN}): ${keterangan}`);
       await tandai(item.id, { status: habis ? 'gagal' : 'menunggu', alamat, keterangan });
@@ -181,7 +162,6 @@ const prosesSekali = async () => {
   }
 };
 
-// Satu proses pada satu waktu; panggilan saat proses berjalan diulang sekali setelahnya.
 let berjalan = null;
 let ulangi = false;
 const prosesAntrean = () => {
@@ -203,7 +183,6 @@ const prosesAntrean = () => {
   return berjalan;
 };
 
-// Dipanggil index.js: kirim sisa antrean saat server mulai, lalu periksa ulang setiap menit.
 const mulaiPekerjaEmail = () => {
   if (!emailAktif()) {
     console.log('Email notifikasi mati (EMAIL_MODE kosong). Isi EMAIL_MODE=ethereal atau smtp di server/.env untuk menyalakan.');

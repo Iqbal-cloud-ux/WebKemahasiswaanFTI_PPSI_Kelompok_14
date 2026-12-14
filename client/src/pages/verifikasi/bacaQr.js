@@ -1,18 +1,11 @@
-// Pembacaan isi QR surat untuk halaman /verifikasi.
-// Pustaka jsQR dimuat saat dibutuhkan saja (kamera dibuka atau gambar dipilih), jadi tidak
-// memberatkan halaman lain. jsQR dipakai karena pembaca bawaan browser (BarcodeDetector) belum
-// tersedia di Chrome Windows dan Safari iPhone.
-
 const muatJsQr = () => import('jsqr').then((modul) => modul.default)
 
-// Ambil { nomor, hash } dari parameter alamat (?nomor=...&hash=...); null bila tidak lengkap.
 export const kodeDariParameter = (parameter) => {
   const nomor = parameter.get('nomor')
   const hash = parameter.get('hash')
   return nomor && hash ? { nomor, hash } : null
 }
 
-// Isi QR bisa berupa tautan verifikasi (surat baru) atau teks JSON (surat lama).
 export const bacaIsiQr = (teks) => {
   const isi = String(teks || '').trim()
   if (!isi) return null
@@ -31,7 +24,6 @@ export const bacaIsiQr = (teks) => {
   }
 }
 
-// Baca satu bingkai dari sumber gambar (video atau gambar) lewat kanvas; teks QR atau null.
 const pindaiSumber = (jsQR, sumber, lebar, tinggi, batas, opsi) => {
   const skala = Math.min(1, batas / Math.max(lebar, tinggi))
   const kanvas = document.createElement('canvas')
@@ -43,7 +35,6 @@ const pindaiSumber = (jsQR, sumber, lebar, tinggi, batas, opsi) => {
   return jsQR(gambar.data, gambar.width, gambar.height, opsi)?.data ?? null
 }
 
-// Pembaca bingkai kamera: dipanggil berulang selama kamera menyala.
 export const buatPembacaVideo = async () => {
   const jsQR = await muatJsQr()
   return (video) => (video.readyState >= 2 && video.videoWidth
@@ -53,8 +44,6 @@ export const buatPembacaVideo = async () => {
 
 export const BATAS_GAMBAR = 10 * 1024 * 1024
 
-// Baca QR dari foto atau tangkapan layar. Dicoba dua ukuran: QR kecil pada foto besar
-// sering baru terbaca pada resolusi lebih tinggi.
 export const bacaQrDariGambar = async (berkas) => {
   const jsQR = await muatJsQr()
   const bitmap = await createImageBitmap(berkas)
@@ -67,7 +56,6 @@ export const bacaQrDariGambar = async (berkas) => {
   }
 }
 
-// Pesan yang jelas untuk kegagalan membuka kamera.
 export const pesanGalatKamera = (error) => {
   if (!window.isSecureContext) return 'Kamera hanya bisa dipakai bila halaman dibuka lewat HTTPS. Gunakan pilihan Gambar QR atau Tautan.'
   switch (error?.name) {

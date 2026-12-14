@@ -3,7 +3,6 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 
-// Keadaan database tiruan untuk satu pengajuan (id 5).
 const keadaan = { status: 'pending_kakor', surat: null, paraf: [], tte: null };
 const kueri = [];
 const conn = {
@@ -18,7 +17,6 @@ const conn = {
     if (sql.includes('LEFT JOIN surat_resmi s') && sql.includes('WHERE p.status IN (?)')) return [keadaan.antrean || []];
     if (sql.includes('FROM surat_resmi')) return [[keadaan.surat].filter(Boolean)];
     if (sql.includes('FROM config_tte WHERE user_id = ?')) return [[keadaan.tte].filter(Boolean)];
-    // Pemeriksaan akses pejabat (services/aksesPimpinanService.js).
     if (sql.includes('AS pernah')) return [[{ status: keadaan.status, pernah: keadaan.paraf.includes(parameter[0]) ? 1 : 0 }]];
     if (sql.includes('FROM persetujuan')) return [keadaan.paraf.map((role_pimpinan) => ({ role_pimpinan }))];
     if (sql.includes('FROM delegasi_wewenang WHERE id = ?')) return [[{ id: parameter[0], pemberi_id: 4, induk_id: null }]];
@@ -35,7 +33,6 @@ const pasangTiruan = (relatif, isi) => {
   require.cache[lokasi] = { id: lokasi, filename: lokasi, loaded: true, exports: isi };
 };
 pasangTiruan('../src/config/db', { query: conn.query, getConnection: async () => conn });
-// Pembuatan PDF dan nomor surat diuji di tempat lain; di sini cukup tiruannya.
 pasangTiruan('../src/services/drafService', {
   siapkanPdfPenerbitan: async () => {
     const { PDFDocument } = require('pdf-lib');
@@ -53,7 +50,6 @@ const dekanService = require('../src/services/dekanService');
 const FOLDER_SURAT = path.resolve(__dirname, '../uploads/letters');
 const fileAwal = new Set(fs.existsSync(FOLDER_SURAT) ? fs.readdirSync(FOLDER_SURAT) : []);
 test.after(() => {
-  // Hapus PDF dan QR yang dibuat tes penerbitan.
   for (const nama of fs.readdirSync(FOLDER_SURAT)) {
     if (!fileAwal.has(nama) && /^(terbit|qr)-/.test(nama)) fs.unlinkSync(path.join(FOLDER_SURAT, nama));
   }
@@ -206,7 +202,6 @@ test('hanya penandatangan surat yang boleh melihat pratinjau posisi QR', async (
   await assert.rejects(parafService.pratinjauQr({ pengajuanId: 5, aktor: aktor('kakor') }), { status: 403 });
 });
 
-// ---- Delegasi wewenang (migrasi 016): pengganti bertindak sebagai jabatan yang diwakili ----
 const PLH_KAKOR = { id: 88, role: 'kakor', peranAsli: 'kasi', nama: 'Kepala Seksi Uji', delegasiId: 9 };
 
 test('Plh. Kepala Kantor memaraf: alur sama, persetujuan mencatat akun pengganti dan ID delegasi, log menyebut Plh.', async () => {
@@ -216,11 +211,11 @@ test('Plh. Kepala Kantor memaraf: alur sama, persetujuan mencatat akun pengganti
   const insert = kueri.find((k) => k.sql.includes('INSERT INTO persetujuan'));
   assert.deepEqual(insert.parameter, [5, 88, 'kakor', 'approved', null, 9]);
   const riwayat = kueri.find((k) => k.sql.includes('INSERT INTO riwayat_status'));
-  assert.ok(riwayat.parameter.includes(88)); // pelaku riwayat status = akun pengganti
+  assert.ok(riwayat.parameter.includes(88));
   const log = kueri.find((k) => k.sql.includes('INSERT INTO log_aktivitas') && k.parameter[1] === 'paraf');
   assert.match(log.parameter[2], /^Kepala Seksi Umum & Akademik Kepala Seksi Uji sebagai Plh\. Kepala Kantor memaraf draf/);
   const notif = kueri.filter((k) => k.sql.includes('INSERT INTO notifikasi') && k.parameter[0] === 4);
-  assert.equal(notif.length, 1); // pejabat asli diberi tahu
+  assert.equal(notif.length, 1);
   assert.equal(notif[0].parameter[1], 5);
   assert.match(notif[0].parameter[3], /sebagai Plh\. Kepala Kantor menyetujui surat pengajuan PGJ-2026-00005/);
 });

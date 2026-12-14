@@ -1,6 +1,3 @@
-// Aktivitas Terbaru di Beranda Staf: perpindahan status pengajuan terakhir (tabel riwayat_status),
-// disusun menjadi kalimat yang mudah dibaca. Sengaja tidak memakai log_aktivitas, karena isinya
-// juga login, alamat IP, dan pembukaan berkas yang tidak perlu tampil di beranda.
 const db = require('../config/db');
 const { GalatAplikasi } = require('../utils/galat');
 const { TAHAP_PIMPINAN } = require('./statusService');
@@ -14,7 +11,6 @@ const pastikanStaf = (aktor) => {
   if (aktor?.role !== 'staf') throw new GalatAplikasi('Hanya Staf Akademik yang dapat melihat aktivitas terbaru', 403);
 };
 
-// Judul aktivitas dari satu baris riwayat_status.
 const judulAktivitas = ({ status_sebelumnya: dari, status_baru: ke, no_referensi: no }) => {
   if (ke === 'diajukan') return dari === 'perlu_perbaikan' ? `Perbaikan ${no} dikirim ulang` : `Pengajuan ${no} diterima`;
   if (ke === 'perlu_perbaikan') return `Pengajuan ${no} diminta perbaikan`;
@@ -29,7 +25,6 @@ const judulAktivitas = ({ status_sebelumnya: dari, status_baru: ke, no_referensi
   return `Status ${no} berubah`;
 };
 
-// Ditandai di beranda: diminta perbaikan, ditolak, atau draf dikembalikan pejabat.
 const perluPerhatian = ({ status_sebelumnya: dari, status_baru: ke }) => ke === 'perlu_perbaikan' || ke === 'ditolak'
   || (ke === 'diverifikasi' && TAHAP_PIMPINAN.includes(dari));
 

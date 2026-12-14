@@ -12,17 +12,14 @@ import { tandaiSalah } from '../../utils/validasiForm.js'
 import { PdfSematan } from '../../components/PdfSematan.jsx'
 
 const ROMAWI = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII']
-// Contoh nomor dari format, sama dengan aturan server (server/src/utils/nomorSurat.js).
 const contohNomor = (format, urut) => {
   const sekarang = new Date()
   return String(format).replace(/\{(urut|tahun|bulan)\}/g, (_, nama) => (
     nama === 'urut' ? String(urut) : nama === 'tahun' ? String(sekarang.getFullYear()) : ROMAWI[sekarang.getMonth()]
   ))
 }
-// Template yang memakai {{no_surat}} wajib punya format nomor (server memeriksa ulang).
 const POLA_NO_SURAT = /\{\{\s*no_surat\s*\}\}/
 const pakaiNoSurat = (t) => [t.header_surat, t.body_template, t.footer_surat].some((teks) => POLA_NO_SURAT.test(teks || ''))
-// Data template yang dikirim ke server untuk disimpan atau dipratinjau.
 const dataTemplate = (t) => ({
   header_surat: t.header_surat,
   body_template: t.body_template,
@@ -34,12 +31,8 @@ const dataTemplate = (t) => ({
     jenis_ttd: t.jenis_ttd,
   },
 })
-// Arti variabel isian dan variabel staf sudah dijelaskan judul kelompoknya; awalan ini dibuang di panel.
 const artiSingkat = (arti = '') => arti.replace(/^(Isian mahasiswa|Diisi staf di isi draf):\s*/, '')
 const NAMA_KOLOM = { header_surat: 'Kepala surat', body_template: 'Isi surat', footer_surat: 'Kaki surat' }
-// Tanda format tata letak PDF (aturan lengkap di server/src/services/pdfService.js dan docs/data.md,
-// "Aturan penulisan template"). sisip = [teks sebelum, teks sesudah] kursor/teks terpilih;
-// awalBaris = disisipkan di awal baris tempat kursor berada.
 const TANDA_FORMAT = [
   {
     judul: 'Semua bagian (per baris)',
@@ -88,9 +81,6 @@ const TANDA_FORMAT = [
   },
 ]
 
-// Rantai persetujuan dari peran penandatangan (sama dengan server: utils/rantaiPersetujuan.js):
-// pejabat dalam rantai Kepala Kantor -> Wakil Dekan I -> Dekan di bawah penandatangan memaraf lebih dulu.
-// Wakil Dekan II (migrasi 015) setara Wakil Dekan I: diparaf Kepala Kantor (PEMARAF_KHUSUS).
 const RANTAI_PARAF = ['kakor', 'wadek1', 'dekan']
 const PEMARAF_KHUSUS = { wadek2: ['kakor'] }
 const NAMA_PERAN = { kasi: 'Kepala Seksi Umum & Akademik', kakor: 'Kepala Kantor', wadek1: 'Wakil Dekan I', wadek2: 'Wakil Dekan II', dekan: 'Dekan' }
@@ -102,8 +92,6 @@ const teksRantai = (peran, jenisTtd) => {
   return pemaraf.length ? `Alur: diparaf ${pemaraf.join(', lalu ')}, lalu ${akhir}.` : `Alur: langsung ${akhir}, tanpa paraf.`
 }
 
-// Kelola jenis layanan, syarat dokumen, dan template surat (#80). Satu layanan punya satu template.
-// Data dari GET /api/layanan/kelola; perubahan langsung berlaku untuk formulir pengajuan mahasiswa.
 export function LayananTemplatePage() {
   const [kelola, muat] = useDataServer(kelolaLayananRequest, { layanan: [], variabel: {}, penanda_nomor: {}, nomor_urut: null })
   const [activeTab, setActiveTab] = useState('services')
@@ -117,12 +105,9 @@ export function LayananTemplatePage() {
   usePesanOtomatis(notice, () => setNotice(null), notice?.type === 'success')
   const [saving, setSaving] = useState(false)
   const fokusTemplate = useRef({ field: 'body_template', el: null })
-  // Kolom template yang terakhir difokuskan (untuk teks "disisipkan ke" di panel variabel).
   const [kolomAktif, setKolomAktif] = useState('body_template')
-  // Panel samping editor template: tab Variabel atau Pratinjau (PDF), dan pencarian variabel.
   const [tabSamping, setTabSamping] = useState('variabel')
   const [cariVariabel, setCariVariabel] = useState('')
-  // pratinjau = { muat, data }: muat stabil untuk PdfSematan, data = isi template saat pratinjau dibuat.
   const [pratinjau, setPratinjau] = useState(null)
 
   const layanan = kelola.data.layanan
@@ -130,13 +115,10 @@ export function LayananTemplatePage() {
   const penandaNomor = kelola.data.penanda_nomor || {}
   const daftarPejabat = kelola.data.penanda_tangan || []
   const nomorUrut = kelola.data.nomor_urut
-  // Nomor urut per layanan (migrasi 011): isian "nomor urut terakhir" ada di editor template layanan itu.
   const [nomorTerakhir, setNomorTerakhir] = useState('')
   const urutBerikutnya = (templateEditor?.nomor_terakhir || 0) + 1
-  // Layanan yang baru dibuat: tawarkan mengatur template sekarang atau nanti (layanan baru masih nonaktif).
   const [layananBaru, setLayananBaru] = useState(null)
   const itemLayananBaru = layananBaru && layanan.find((item) => item.id === layananBaru.id)
-  // Kelompok variabel untuk panel editor; isian khusus hanya milik layanan yang sedang disunting.
   const grupVariabel = useMemo(() => {
     if (!templateEditor) return []
     const grup = [
@@ -165,8 +147,6 @@ export function LayananTemplatePage() {
   const filtered = layanan.filter((item) => `${item.nama_layanan} ${item.kode_layanan}`.toLowerCase().includes(search.trim().toLowerCase()))
   const activeCount = layanan.filter((item) => item.is_active).length
 
-  // Menjalankan request, menampilkan pesan, lalu memuat ulang daftar. Mengembalikan pesan galat atau null.
-  // setelah(data) menerima data dari server, misalnya id layanan yang baru dibuat.
   const jalankan = async (request, pesanSukses, setelah) => {
     setSaving(true)
     setFormError('')
@@ -200,7 +180,6 @@ export function LayananTemplatePage() {
       deskripsi: serviceEditor.deskripsi.trim(),
       syarat: serviceEditor.syarat.map(({ id, nama_syarat, is_required }) => ({ id, nama_syarat: nama_syarat.trim(), is_required })),
     }
-    // Kolom wajib yang kosong ditandai merah; kursor diletakkan di kolom kosong pertama.
     const kosong = [
       !data.nama_layanan && 'staff-service-name',
       !data.kode_layanan && 'staff-service-code',
@@ -222,7 +201,6 @@ export function LayananTemplatePage() {
     )
   }
 
-  // Layanan baru: buka editor template sekarang (dari dialog "Atur sekarang atau nanti").
   const aturTemplateLayananBaru = () => {
     if (!itemLayananBaru) return
     setLayananBaru(null)
@@ -251,7 +229,6 @@ export function LayananTemplatePage() {
       isian_variabel: item.isian_variabel || [],
       nama_layanan: item.nama_layanan,
       is_active: item.is_active,
-      // false = layanan baru yang template-nya masih bawaan; layanan baru bisa diaktifkan setelah disimpan.
       template_diatur: item.template?.is_diatur !== false,
       nomor_terakhir: item.nomor_terakhir || 0,
       header_surat: item.template?.header_surat || '',
@@ -265,10 +242,8 @@ export function LayananTemplatePage() {
     })
   }
 
-  // Menyisipkan {penanda} di akhir format nomor surat.
   const sisipkanPenandaNomor = (nama) => setTemplateEditor((current) => ({ ...current, format_nomor: `${current.format_nomor}{${nama}}` }))
 
-  // Nomor urut terakhir layanan yang sedang disunting (tombol terpisah dari Simpan Template).
   const saveNomorUrut = async () => {
     const nilai = nomorTerakhir.trim()
     if (!/^\d{1,6}$/.test(nilai)) { setFormError(''); return tandaiSalah(document.getElementById('staff-nomor-urut')) }
@@ -282,9 +257,6 @@ export function LayananTemplatePage() {
     )
   }
 
-  // Menyisipkan teks di posisi kursor pada kolom template yang terakhir difokuskan. Teks yang sedang dipilih
-  // dibungkus (awal + pilihan + akhir), misalnya **tebal**; awalBaris = sisipkan di awal baris kursor.
-  // Kursor lalu dikembalikan ke kolom itu: di antara awal dan akhir bila tidak ada teks terpilih.
   const sisipkanTeks = (awal, akhir = '', awalBaris = false) => {
     const { field, el } = fokusTemplate.current
     const teks = templateEditor[field] || ''
@@ -305,7 +277,6 @@ export function LayananTemplatePage() {
     }
   }
 
-  // Membuat (ulang) PDF pratinjau dari isi editor saat ini.
   const perbaruiPratinjau = () => {
     const data = dataTemplate(templateEditor)
     const id = templateEditor.id
@@ -315,8 +286,6 @@ export function LayananTemplatePage() {
 
   const saveTemplate = async (event) => {
     event.preventDefault()
-    // Semua bagian wajib diisi sebelum disimpan (keputusan 7 Desember 2026), kecuali format nomor (ada surat
-    // tanpa nomor) dan tulisan "a.n." (kosong bila pejabat menandatangani langsung). Server memeriksa ulang.
     const kosong = [
       ['staff-template-penanda_tangan', !templateEditor.penanda_tangan_id, 'penanda tangan surat'],
       ['staff-template-header_surat', !templateEditor.header_surat.trim(), 'kepala surat'],
@@ -398,7 +367,6 @@ export function LayananTemplatePage() {
               <thead><tr><th>Layanan / Kode</th><th>Dokumen Persyaratan</th><th>Pengajuan</th><th>Status Layanan</th><th>Aksi</th></tr></thead>
               <tbody>
                 {filtered.map((item) => {
-                  // Layanan baru dengan template bawaan belum bisa diaktifkan (migrasi 012).
                   const templateBelumDiatur = !item.template || item.template.is_diatur === false
                   const terkunci = !item.is_active && templateBelumDiatur
                   return (
@@ -563,7 +531,6 @@ export function LayananTemplatePage() {
                         ? 'Template memakai {{no_surat}}: isi format nomor surat, atau hapus {{no_surat}} bila surat ini memang tanpa nomor.'
                         : 'Kosong: surat layanan ini terbit tanpa nomor, dan kode QR memakai nomor pengajuan. Isi format nomor bila surat ini perlu bernomor.'}
                   </p>
-                  {/* Nomor urut per layanan (migrasi 011); disimpan terpisah dari template. */}
                   <div className="staff-nomor-urut">
                     <div>
                       <strong>Nomor urut surat {templateEditor.nama_layanan} {nomorUrut ? `tahun ${nomorUrut.tahun}` : ''}</strong>
@@ -582,7 +549,6 @@ export function LayananTemplatePage() {
               {templateField('body_template', 'Isi surat (wajib; baris pertama berhuruf kapital = judul)', 10)}
               {templateField('footer_surat', 'Kaki surat (wajib; sebelum baris kosong = blok tanda tangan, sesudahnya = keterangan kecil)', 5)}
               </div>
-              {/* Panel samping yang tetap terlihat saat formulir digulir: daftar variabel dan pratinjau PDF. */}
               <aside className="staff-template-samping" aria-label="Variabel, tanda format, dan pratinjau template">
                 <div className="staff-template-tab" role="tablist">
                   <button type="button" role="tab" aria-selected={tabSamping === 'variabel'} className={tabSamping === 'variabel' ? 'active' : ''} onClick={() => setTabSamping('variabel')}>Variabel</button>

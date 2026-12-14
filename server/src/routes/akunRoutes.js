@@ -4,7 +4,6 @@ const { daftar, tambah, ubah, aktifkan, resetSandi, unduhTemplate, impor, unduhH
 const { verifyToken, checkRole } = require('../middlewares/authMiddleware');
 const { terimaTemplateAkun } = require('../middlewares/unggahTemplateAkun');
 
-// Manajemen Data dan Akun (#131): khusus Staf Akademik.
 const staf = [verifyToken, checkRole('staf')];
 
 router.get('/template-impor', ...staf, unduhTemplate);

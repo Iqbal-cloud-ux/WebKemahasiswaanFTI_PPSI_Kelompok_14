@@ -1,7 +1,6 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 
-// Database tiruan untuk modul yang di-require oleh service (koneksi tidak dipakai langsung).
 const dbPath = require.resolve('../src/config/db');
 const logPath = require.resolve('../src/models/logModel');
 const log = [];
@@ -15,7 +14,6 @@ require.cache[logPath] = {
 const bcrypt = require('bcryptjs');
 const { siapkanAkunDekan } = require('../src/services/dekanBaruService');
 
-// conn tiruan: jawab(sql, parameter) menentukan hasil, setiap kueri dicatat.
 const buatConn = (jawab) => {
   const kueri = [];
   return {

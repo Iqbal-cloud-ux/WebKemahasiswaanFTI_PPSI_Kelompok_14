@@ -4,7 +4,6 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-// Folder cadangan sementara khusus tes; tidak menyentuh database atau server/cadangan.
 const folderUji = fs.mkdtempSync(path.join(os.tmpdir(), 'silma-cadangan-uji-'));
 process.env.CADANGAN_DIR = folderUji;
 const {
@@ -46,7 +45,6 @@ test('hanya cadangan harian yang dihapus bila melebihi batas; manual dan sebelum
   assert.deepEqual(waktuCadanganHarianTerakhir(), new Date(2026, 11, 4, 2, 0, 0));
 });
 
-// ---- Cadangan uploads bertahap (12 Desember 2026): gudang berkas bersama, tanpa salinan penuh tiap hari ----
 const folderBaru = (awalan) => fs.mkdtempSync(path.join(os.tmpdir(), awalan));
 const tulisBerkas = (dasar, relatif, isi) => {
   fs.mkdirSync(path.dirname(path.join(dasar, relatif)), { recursive: true });
@@ -67,7 +65,7 @@ test('cadangan kedua hanya menyalin berkas baru; berkas sama isi disimpan sekali
   t.after(() => { fs.rmSync(uploads, { recursive: true, force: true }); fs.rmSync(cadangan, { recursive: true, force: true }); });
   tulisBerkas(uploads, 'letters/surat-1.pdf', '%PDF surat satu');
   tulisBerkas(uploads, 'requirements/ktm.jpg', 'gambar ktm');
-  tulisBerkas(uploads, 'requirements/ktm-salinan.jpg', 'gambar ktm'); // isi sama
+  tulisBerkas(uploads, 'requirements/ktm-salinan.jpg', 'gambar ktm');
   fs.writeFileSync(path.join(uploads, 'letters', '.gitkeep'), '');
 
   const pertama = await cadangkanUploads(uploads, cadangan);
@@ -80,7 +78,7 @@ test('cadangan kedua hanya menyalin berkas baru; berkas sama isi disimpan sekali
   tulisBerkas(uploads, 'letters/surat-2.pdf', '%PDF surat dua');
   const kedua = await cadangkanUploads(uploads, cadangan);
   assert.equal(Object.keys(kedua.berkas).length, 4);
-  assert.equal(kedua.baru, 1); // hanya surat-2
+  assert.equal(kedua.baru, 1);
   assert.equal(kedua.ukuranBaru, Buffer.byteLength('%PDF surat dua'));
   assert.equal(isiGudang(cadangan), 3);
 });
@@ -101,7 +99,6 @@ test('pemulihan memeriksa berkas gudang lebih dulu: hilang atau rusak dibatalkan
   fs.rmSync(daftar.find((d) => d.relatif === 'letters/b.pdf').sumber);
   assert.deepEqual((await periksaBerkasCadangan(daftar)).sort(), ['letters/a.pdf (isi tidak cocok)', 'letters/b.pdf (hilang dari cadangan)']);
 
-  // Format lama: folder uploads/ di dalam folder cadangan.
   const lama = path.join(cadangan, 'cadangan-20261209-010000');
   tulisBerkas(path.join(lama, 'uploads'), path.join('requirements', 'x.pdf'), 'lama');
   const daftarLama = sumberBerkasCadangan(cadangan, lama, { jumlah_berkas_uploads: 1 });
@@ -123,10 +120,10 @@ test('pembersihan gudang menghapus berkas yang tidak dirujuk cadangan mana pun, 
   simpanManifest(cadangan, 'cadangan-20261202-020000-harian', kedua.berkas);
 
   const duaJamLagi = Date.now() + 2 * 60 * 60 * 1000;
-  assert.deepEqual(bersihkanGudang(cadangan, { sekarang: duaJamLagi }), { jumlah: 0, ukuran: 0 }); // masih dirujuk cadangan 1
+  assert.deepEqual(bersihkanGudang(cadangan, { sekarang: duaJamLagi }), { jumlah: 0, ukuran: 0 });
 
   fs.rmSync(path.join(cadangan, 'cadangan-20261201-020000-harian'), { recursive: true });
-  assert.deepEqual(bersihkanGudang(cadangan), { jumlah: 0, ukuran: 0 }); // baru dipakai: belum dihapus
+  assert.deepEqual(bersihkanGudang(cadangan), { jumlah: 0, ukuran: 0 });
   assert.deepEqual(bersihkanGudang(cadangan, { sekarang: duaJamLagi }), { jumlah: 1, ukuran: Buffer.byteLength('surat lama') });
   assert.equal(isiGudang(cadangan), 1);
   const tetap = sumberBerkasCadangan(cadangan, '', { berkas_uploads: kedua.berkas });

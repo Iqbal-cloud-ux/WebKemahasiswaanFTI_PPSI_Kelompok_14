@@ -1,4 +1,3 @@
-/* Kerangka portal: sidebar kiri dan bar atas, dipakai layouts/StaffLayout.jsx dan layouts/StudentLayout.jsx. */
 .staff-dashboard-page { min-height: 100vh; display: block; color: #172033; background: #f7f9fb; }
 .staff-brand-mark { width: 36px; height: 36px; display: grid; flex: 0 0 36px; place-items: center; border: 1px solid #ccebd8; border-radius: 8px; color: #126d3a; background: #edfff4; }
 .staff-sidebar { position: fixed; z-index: 20; inset: 0 auto 0 0; width: 240px; display: flex; flex-direction: column; padding: 18px 16px 0; border-right: 1px solid #e3eaed; background: #fff; }
@@ -17,8 +16,6 @@
 .staff-sidebar-overlay { display: none; }
 .staff-workspace { min-height: 100vh; display: flex; flex-direction: column; margin-left: 240px; }
 .staff-topbar { position: sticky; z-index: 10; top: 0; min-height: 60px; display: flex; align-items: center; gap: 14px; padding: 0 26px; border-bottom: 1px solid #e3eaed; background: #fff; }
-/* Pesan hasil aksi (berhasil atau gagal) menempel tepat di bawah bar atas, sehingga tetap terlihat walaupun
-   pengguna sedang berada di bagian bawah halaman. Pesan info dan pesan di dalam jendela pop-up tidak ikut menempel. */
 .staff-dashboard-content .staff-notice[role]:not(.info), .staff-dashboard-content .profile-feedback { position: sticky; z-index: 9; top: 72px; box-shadow: 0 6px 18px rgb(23 32 51 / 10%); animation: pesan-muncul .25s ease-out; }
 .staff-dashboard-content :is(.staff-editor-overlay, .staff-access-card) .staff-notice { position: static; box-shadow: none; }
 @keyframes pesan-muncul { from { opacity: 0; translate: 0 -6px; } to { opacity: 1; translate: 0 0; } }
@@ -66,7 +63,6 @@ img.staff-avatar { display: block; object-fit: cover; }
 .student-nav-badge { min-width: 18px; height: 18px; display: grid; place-items: center; margin-left: auto; padding: 0 5px; border-radius: 9px; color: #fff; background: #116d38; font-size: 9px; font-weight: 700; }
 .student-bell.active { color: #126d3a; }
 
-/* Pratinjau berkas persyaratan (components/PratinjauBerkas.jsx), dipakai portal mahasiswa dan staf. */
 .pratinjau-overlay { position: fixed; z-index: 40; inset: 0; display: grid; place-items: center; padding: 16px; background: rgb(15 23 42 / 55%); }
 .pratinjau-kotak { width: min(960px, 100%); height: min(90vh, 900px); display: flex; flex-direction: column; overflow: hidden; border-radius: 8px; background: #fff; box-shadow: 0 18px 50px rgb(15 23 42 / 25%); }
 .pratinjau-kotak header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid #e3e9ed; }
@@ -85,12 +81,10 @@ img.staff-avatar { display: block; object-fit: cover; }
   .pratinjau-kotak { height: 100vh; border-radius: 0; }
 }
 
-/* Logo SILMA di sidebar (7 Desember 2026). */
 .staff-brand-logo { width: 38px; height: 38px; flex: 0 0 38px; object-fit: contain; }
 .staff-sidebar-brand strong small { display: block; margin-top: 2px; color: #64727e; font-size: 9px; font-weight: 500; letter-spacing: 0; }
 .staff-sidebar-brand strong { font-size: 16px; letter-spacing: .4px; line-height: 1.15; }
 
-/* Dialog konfirmasi bersama (components/DialogKonfirmasi.jsx), pengganti window.confirm */
 .dialog-konfirmasi-latar { position: fixed; z-index: 60; inset: 0; display: grid; place-items: center; padding: 20px; background: rgb(15 23 42 / 52%); animation: dialog-konfirmasi-pudar 0.15s ease-out; }
 .dialog-konfirmasi { width: min(100%, 440px); display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px 16px; padding: 22px; border: 1px solid #e3eaed; border-top: 4px solid #d29a12; border-radius: 12px; background: #fff; box-shadow: 0 24px 60px rgb(15 23 42 / 26%); animation: dialog-konfirmasi-muncul 0.18s ease-out; }
 .dialog-konfirmasi.bahaya { border-top-color: #c2383d; }
@@ -121,16 +115,11 @@ img.staff-avatar { display: block; object-fit: cover; }
   .dialog-konfirmasi-latar, .dialog-konfirmasi { animation: none; }
 }
 
-/* Lonceng tugas Staf Akademik: tiap baris membuka halaman terkait. */
 .staff-notification-item { display: block; width: 100%; margin-top: 7px; padding: 8px 10px; border: 1px solid #e3eaee; border-radius: 6px; background: #f7fafb; color: #1f2d3a; font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
 .staff-notification-item:hover, .staff-notification-item:focus-visible { border-color: #9cc3d6; background: #eef6fa; }
 
-/* Angka antrean di menu sidebar pejabat (hooks/useJumlahAntrean.js). */
 .staff-side-badge { margin-left: auto; min-width: 20px; padding: 1px 6px; border-radius: 99px; background: #d94d4d; color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
 
-/* Sembunyikan sidebar di layar lebar (hooks/useSidebarTersembunyi.js, 9 Desember 2026). Tombol di sidebar
-   menyembunyikannya; tombol di bar atas menampilkannya lagi. Di layar 800 px ke bawah kedua tombol tidak tampil,
-   karena sidebar sudah dibuka-tutup lewat tombol menu. */
 .staff-sidebar-sembunyi, .staff-sidebar-tampilkan { display: none; }
 @media (min-width: 801px) {
   .staff-sidebar { transition: transform .2s ease, visibility .2s; }
@@ -146,7 +135,6 @@ img.staff-avatar { display: block; object-fit: cover; }
   .staff-sidebar, .staff-workspace { transition: none; }
 }
 
-/* Notifikasi lonceng staf dan pejabat (components/DaftarNotifikasi.jsx), misalnya delegasi wewenang. */
 .staff-notification-popover { width: min(320px, calc(100vw - 24px)); max-height: min(480px, 75vh); overflow-y: auto; }
 .staff-notification-popover .staff-notification-judul { margin-top: 12px; }
 .staff-notification-item b, .staff-notification-item small, .staff-notification-item em { display: block; }

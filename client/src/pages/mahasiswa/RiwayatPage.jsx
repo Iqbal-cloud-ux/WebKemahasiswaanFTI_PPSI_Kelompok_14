@@ -4,10 +4,6 @@ import { StatusMuat } from './BerandaMahasiswaPage.jsx'
 
 const PAGE_SIZE = 5
 
-// Riwayat pengajuan milik mahasiswa yang sedang login, dengan pencarian dan filter.
-// pengajuan = { status, data, pesan } dari MahasiswaPortal; layanan = daftar layanan untuk filter jenis surat.
-// Klik baris (atau tombol Lihat Detail) membuka halaman detail pengajuan (DetailRiwayatPage.jsx);
-// selectedSubmissionId = baris yang terakhir dibuka, diberi warna saat kembali ke daftar.
 export function RiwayatPage({ pengajuan, layanan, selectedSubmissionId, onOpenDetail }) {
   const submissions = pengajuan.data
   const [historySearch, setHistorySearch] = useState('')

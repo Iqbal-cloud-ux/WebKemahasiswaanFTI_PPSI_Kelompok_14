@@ -4,11 +4,6 @@ import { useSidebarTersembunyi } from '../hooks/useSidebarTersembunyi.js'
 import { useNotifikasi } from '../hooks/useNotifikasi.js'
 import { DaftarNotifikasi } from '../components/DaftarNotifikasi.jsx'
 
-// Kerangka halaman pimpinan (Kepala Seksi Umum & Akademik, Kepala Kantor, Wakil Dekan I): sidebar kiri + bar atas.
-// Memakai gaya yang sama dengan portal staf (layouts/portal.css, pages/staf/staf.css).
-// navigasi = [{ kunci, label, icon }], activePage = kunci menu yang aktif.
-// jumlah = { [kunci]: angka } untuk angka di menu (misalnya surat di antrean); 0 atau null tidak ditampilkan.
-// onBukaNotifikasi(notifikasi) = membuka halaman tujuan notifikasi lonceng (surat atau Delegasi Wewenang).
 export function PimpinanLayout({ nama, peranLabel, photoUrl, navigasi, activePage, sidebarOpen, setSidebarOpen, onOpenPage, onLogout, jumlah = {}, onBukaNotifikasi, children }) {
   const [profileOpen, setProfileOpen] = useState(false)
   const [notifikasiOpen, setNotifikasiOpen] = useState(false)

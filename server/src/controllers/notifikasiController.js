@@ -2,7 +2,6 @@ const Notifikasi = require('../models/notifikasiModel');
 const { sendSuccess, sendError } = require('../utils/responseHandler');
 const { tanganiGalat } = require('../utils/galat');
 
-// GET /api/notifikasi: notifikasi milik pengguna yang login (terbaru dulu) dan jumlah yang belum dibaca.
 const daftarNotifikasi = async (req, res) => {
   try {
     const [data, belumDibaca] = await Promise.all([
@@ -15,7 +14,6 @@ const daftarNotifikasi = async (req, res) => {
   }
 };
 
-// PATCH /api/notifikasi/:id/baca
 const bacaNotifikasi = async (req, res) => {
   try {
     const id = Number(req.params.id);
@@ -29,7 +27,6 @@ const bacaNotifikasi = async (req, res) => {
   }
 };
 
-// PATCH /api/notifikasi/baca-semua
 const bacaSemuaNotifikasi = async (req, res) => {
   try {
     await Notifikasi.tandaiSemuaDibaca(req.user.id);

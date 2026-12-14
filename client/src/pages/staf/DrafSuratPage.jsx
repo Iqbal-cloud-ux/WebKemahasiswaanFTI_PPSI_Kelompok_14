@@ -11,7 +11,6 @@ import { formatTanggal, statusStaf } from '../../utils/statusPengajuan.js'
 import { usePesanOtomatis } from '../../hooks/usePesanOtomatis.js'
 
 const PAGE_SIZE = 10
-// surat_resmi.status_draf -> label dan akhiran kelas CSS (docs/alur-status.md).
 const STATUS_DRAF = {
   belum_dibuat: { label: 'Belum Dibuat', kelas: 'belum-dibuat' },
   dibuat: { label: 'Draf Dibuat', kelas: 'draf-dibuat' },
@@ -19,12 +18,9 @@ const STATUS_DRAF = {
   diteruskan: { label: 'Diteruskan ke Pimpinan', kelas: 'diteruskan' },
 }
 const NAMA_PIMPINAN = { kasi: 'Kepala Seksi Umum & Akademik', kakor: 'Kepala Kantor', wadek1: 'Wakil Dekan I', wadek2: 'Wakil Dekan II', dekan: 'Dekan' }
-// Tindakan pejabat pertama dalam rantai surat (dari server: penerusan.tindakan).
 const TINDAKAN_TERUSKAN = { paraf: 'paraf', tanda_tangan: 'tanda tangan', mengetahui: 'persetujuan (Mengetahui)' }
 const TABS = ['Semua Draf', ...Object.keys(STATUS_DRAF)]
-// Bagian yang wajib diisi staf sebelum diteruskan (penanda dari server: utils/templateSurat.js PENANDA_ISI_STAF).
 const POLA_ISI_STAF = /\[ISI OLEH STAF:\s*([^\]]*)\]/g
-// Ringkasan aturan penulisan isi surat (lengkapnya di docs/data.md, "Aturan penulisan template").
 const PANDUAN_FORMAT = [
   ['Label :: nilai', 'baris "Label : nilai"; titik duanya disejajarkan dengan baris di atas dan bawahnya'],
   ['spasi di awal baris', 'baris menjorok ke kanan (4 spasi kira-kira 1 cm)'],
@@ -38,8 +34,6 @@ const PANDUAN_FORMAT = [
   ['{{no_surat}}, {{tanggal}}', 'biarkan apa adanya; diisi otomatis saat penandatangan menyetujui'],
 ]
 
-// PDF untuk kolom pratinjau: PDF draf tersimpan bila isi editor sama dengan yang tersimpan (atau draf tidak
-// bisa diubah lagi); selain itu pratinjau dari isi editor saat ini (belum disimpan).
 const buatPratinjau = (pengajuanId, data, isi, tersimpan) => {
   const bisaUbah = data.pengajuan.status === 'diverifikasi'
   if (data.ada_pdf && (!bisaUbah || isi === tersimpan)) return { muat: () => pdfDrafRequest(pengajuanId), sesuaiIsi: isi }
@@ -47,8 +41,6 @@ const buatPratinjau = (pengajuanId, data, isi, tersimpan) => {
   return null
 }
 
-// Draf surat dari pengajuan terverifikasi (#82): buat atau sunting draf dari template, pratinjau PDF,
-// simpan, lalu teruskan ke pejabat pertama dalam rantai surat (penerusan dari server). Data dari GET /api/draf.
 export function DrafSuratPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const draftAwalId = searchParams.get('buat')
@@ -69,16 +61,13 @@ export function DrafSuratPage() {
         status_draf: 'belum_dibuat',
       },
     }
-    : null) // { status, data, isi, tersimpan, pesan }
+    : null)
   const [busy, setBusy] = useState('')
   const [editorError, setEditorError] = useState('')
   const [notice, setNotice] = useState('')
   usePesanOtomatis(notice, () => setNotice(''))
-  // Pratinjau PDF di kolom kanan editor: { muat, sesuaiIsi } (muat = fungsi fetch PDF untuk PdfSematan;
-  // sesuaiIsi = isi editor saat pratinjau dibuat, untuk memberi tahu bila pratinjau sudah tertinggal).
   const [pratinjau, setPratinjau] = useState(null)
   const [konfirmasiTeruskan, setKonfirmasiTeruskan] = useState(false)
-  // Dialog Minta Perbaikan: { catatan, berkas: [id berkas yang harus diganti], galat } atau null.
   const [perbaikan, setPerbaikan] = useState(null)
   const autoOpenedId = useRef(null)
 
@@ -152,11 +141,9 @@ export function DrafSuratPage() {
 
   const bisaDiubah = editor?.status === 'siap' && editor.data.pengajuan.status === 'diverifikasi'
   const belumDisimpan = editor?.status === 'siap' && editor.isi !== editor.tersimpan
-  // Bagian [ISI OLEH STAF: ...] yang masih ada di isi; server menolak penerusan selama masih ada.
   const wajibIsi = editor?.status === 'siap' ? [...editor.isi.matchAll(POLA_ISI_STAF)].map((m) => m[1].trim() || 'Isian staf') : []
   const isiLengkap = editor?.status === 'siap' && Boolean(editor.isi.trim()) && wajibIsi.length === 0
   const sudahDisimpan = editor?.status === 'siap' && !belumDisimpan && editor.tersimpan !== null
-  // Alasan tombol Teruskan belum bisa ditekan, ditampilkan di samping tombol (kosong = siap diteruskan).
   const alasanTeruskan = editor?.status !== 'siap' ? ''
     : !editor.data.penerusan?.ke ? 'Penanda tangan layanan ini belum diatur.'
       : !isiLengkap ? (wajibIsi.length ? 'Lengkapi dulu bagian yang wajib diisi staf.' : 'Isi surat masih kosong.')
@@ -200,7 +187,6 @@ export function DrafSuratPage() {
     }
   }
 
-  // Kembalikan ke mahasiswa (diverifikasi -> perlu_perbaikan): draf tersimpan ikut dihapus di server.
   const kirimPerbaikan = async () => {
     if (!perbaikan.catatan.trim()) return setPerbaikan((current) => ({ ...current, galat: 'Tulis catatan untuk mahasiswa: apa yang harus diperbaiki.' }))
     setBusy('perbaikan')

@@ -1,8 +1,3 @@
-// Portal pimpinan (#88, #89): Kepala Seksi Umum & Akademik, Kepala Kantor, dan Wakil Dekan I.
-// Setiap surat punya rantai persetujuan sendiri (keputusan 6 Desember 2026, docs/alur-status.md):
-// - pemaraf: Setujui dan Paraf (draf pindah ke pejabat berikutnya dalam rantai) atau Kembalikan;
-// - penandatangan: Setujui atau Mengetahui (surat terbit, lewat penerbitanService), Kembalikan, atau Tolak.
-// Setiap tindakan dicatat satu baris di tabel persetujuan. Halaman Dekan memakai penerbitanService yang sama.
 const db = require('../config/db');
 const Pengajuan = require('../models/pengajuanModel');
 const { LogAktivitas } = require('../models/logModel');
@@ -14,14 +9,9 @@ const { STATUS_TUNGGU, PERAN_DARI_STATUS, NAMA_PERAN, rantaiDariSalinan, tindaka
 const { FORMULIR_MAHASISWA } = require('../utils/templateSurat');
 const { delegasiAktif, aktorEfektif, labelPelaku } = require('./delegasiService');
 
-// Peran yang memakai portal pimpinan (Dekan punya halaman sendiri).
 const PERAN_PORTAL = ['kasi', 'kakor', 'wadek1', 'wadek2'];
 const { teksCatatan, catatPersetujuan } = penerbitan;
 
-// Antrean surat yang sedang dipegang peran ini (untuk diparaf atau ditandatangani), yang paling lama
-// menunggu lebih dulu. tindakan = 'paraf', 'tanda_tangan', atau 'mengetahui' menurut rantai surat.
-// Ditambah surat jabatan yang sedang didelegasikan kepada akun ini (migrasi 016); baris itu memuat
-// sebagai = { peran, label, delegasi_id }. aktor = { id, role } (string peran untuk pemanggil lama).
 const antrean = async (aktor) => {
   const { id: userId = null, role } = typeof aktor === 'string' ? { role: aktor } : aktor;
   const delegasi = userId ? await delegasiAktif(userId) : [];
@@ -68,8 +58,6 @@ const daftarPersetujuan = async (pengajuanId, executor = db) => {
   return rows;
 };
 
-// Detail untuk halaman Detail Pemeriksaan Surat: ringkasan pengajuan, berkas, riwayat paraf, dan isi draf.
-// aktor (opsional): bila surat menunggu jabatan yang didelegasikan kepada aktor, sebagai = { peran, label, delegasi_id }.
 const detail = async (pengajuanId, aktor = null) => {
   const pengajuan = await Pengajuan.cariDetail(pengajuanId);
   if (!pengajuan) throw new GalatAplikasi('Pengajuan tidak ditemukan', 404);
@@ -84,8 +72,6 @@ const detail = async (pengajuanId, aktor = null) => {
     persetujuan,
     sebagai: efektif?.delegasiId ? { peran: efektif.role, label: NAMA_PERAN[efektif.role], delegasi_id: efektif.delegasiId } : null,
     draf: { status_draf: surat.status_draf, ada_pdf: Boolean(surat.file_draf_path), updated_at: surat.updated_at },
-    // rantai: peran berurutan; elemen terakhir penandatangan. jenis_ttd: 'menandatangani' atau 'mengetahui'.
-    // formulir: surat berupa pindaian unggahan mahasiswa; posisi QR wajib diatur penandatangan.
     persetujuan_surat: {
       rantai, penandatangan: rantai[rantai.length - 1], jenis_ttd: salinan?.jenis_ttd || 'menandatangani',
       formulir: Boolean(FORMULIR_MAHASISWA[pengajuan.layanan.kode_layanan]),
@@ -93,15 +79,10 @@ const detail = async (pengajuanId, aktor = null) => {
   };
 };
 
-// Pengganti (aktor.delegasiId dari aktorEfektif) boleh memakai portal ini untuk jabatan apa pun yang diwakilinya,
-// termasuk Plh. Dekan dan Staf Akademik sebagai Plh.
 const pastikanPeranPortal = (aktor) => {
   if (!PERAN_PORTAL.includes(aktor?.role) && !aktor?.delegasiId) throw new GalatAplikasi('Peran ini tidak memproses surat di portal pimpinan', 403);
 };
 
-// Setujui: bila peran ini penandatangan surat, surat terbit; bila pemaraf, draf diteruskan ke pejabat berikutnya.
-// Catatan paraf bersifat internal: disimpan di persetujuan saja, tidak di riwayat_status yang dibaca mahasiswa.
-// posisiQr = posisi QR pilihan penandatangan (hanya dipakai bila peran ini penandatangan).
 const setujui = async ({ pengajuanId, aktor, catatan, ipAddress, posisiQr = null }) => {
   pastikanPeranPortal(aktor);
   const teks = teksCatatan(catatan);
@@ -110,7 +91,6 @@ const setujui = async ({ pengajuanId, aktor, catatan, ipAddress, posisiQr = null
     return { ...(await penerbitan.terbitkan({ pengajuanId, aktor, catatan: teks, ipAddress, posisiQr })), tindakan: 'terbit' };
   }
   return denganTransaksi(async (conn) => {
-    // Rantai dibaca ulang di dalam transaksi (terkunci) agar sama dengan yang dipakai ubahStatus.
     const { rantai: rantaiTerkunci } = await penerbitan.rantaiSurat(conn, pengajuanId, true);
     const posisi = rantaiTerkunci.indexOf(aktor.role);
     if (posisi === -1 || posisi === rantaiTerkunci.length - 1) {
@@ -125,25 +105,21 @@ const setujui = async ({ pengajuanId, aktor, catatan, ipAddress, posisiQr = null
   });
 };
 
-// Kembalikan dengan catatan: pengajuan kembali ke diverifikasi dan draf ditandai "dikembalikan".
 const kembalikan = async (data) => {
   pastikanPeranPortal(data.aktor);
   return penerbitan.kembalikan(data);
 };
 
-// Pratinjau posisi QR (hanya penandatangan surat; diperiksa penerbitanService).
 const pratinjauQr = async (data) => {
   pastikanPeranPortal(data.aktor);
   return penerbitan.pratinjauQr(data);
 };
 
-// Tolak: hanya bila peran ini penandatangan surat (diperiksa penerbitanService dan statusService).
 const tolak = async (data) => {
   pastikanPeranPortal(data.aktor);
   return penerbitan.tolak(data);
 };
 
-// Riwayat Pengesahan: keputusan yang pernah diambil pimpinan ini, beserta statistiknya.
 const riwayat = async (pimpinanId) => {
   const [rows] = await db.query(
     `SELECT ps.id, ps.pengajuan_id, ps.status AS keputusan, ps.catatan, ps.created_at, ps.role_pimpinan, ps.delegasi_id,

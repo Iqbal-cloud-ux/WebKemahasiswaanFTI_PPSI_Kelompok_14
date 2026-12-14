@@ -4,7 +4,6 @@ import { useSidebarTersembunyi } from '../hooks/useSidebarTersembunyi.js'
 import { useNotifikasi } from '../hooks/useNotifikasi.js'
 import { DaftarNotifikasi } from '../components/DaftarNotifikasi.jsx'
 
-// Kerangka halaman staf: sidebar kiri + bar atas. Gaya ada di layouts/portal.css.
 const NAVIGATION = [
   { label: 'Beranda', icon: Home },
   { label: 'Daftar Pengajuan', icon: Inbox },
@@ -14,10 +13,6 @@ const NAVIGATION = [
   { label: 'Manajemen Akun', icon: Users },
 ]
 
-// tugas = { periksa, draf } dari data pengajuan sungguhan (StafPortal), atau null selama belum dimuat.
-// menuTambahan = [{ label, icon, jumlah? }] di bawah menu utama (misalnya menu pengganti/Plh. dari delegasi wewenang).
-// Lonceng juga memuat notifikasi milik staf (misalnya ditunjuk atau dicabut sebagai Plh.); onBukaNotifikasi(notifikasi)
-// membuka halaman tujuannya.
 export function StaffLayout({ staffName, initials, photoUrl, activePage, sidebarOpen, setSidebarOpen, onOpenPage, onLogout, tugas, menuTambahan = [], onBukaNotifikasi, children }) {
   const notifikasi = useNotifikasi()
   const [profileOpen, setProfileOpen] = useState(false)

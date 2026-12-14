@@ -1,36 +1,3 @@
-// Pembuatan PDF surat dengan PDFKit (keputusan tim 24 November 2026).
-// Tata letak dibaca dari teks template_surat (kepala, isi, kaki) dengan aturan penulisan sederhana
-// agar template tetap bisa disunting staf sebagai teks. Daftar lengkapnya ada di docs/data.md
-// (bagian "Aturan penulisan template"). Ringkas:
-//
-// Di semua bagian, per baris:
-//   [12] di awal baris         ukuran huruf baris itu (angka 6 sampai 30)
-//   ^ di awal baris            rata tengah
-//   > di awal baris            rata kanan
-//   kiri >> kanan              teks kanan dicetak rata kanan di baris yang sama
-//   Label :: nilai             baris "label : nilai"; titik dua sejajar dalam satu kelompok baris berurutan.
-//                              Spasi di awal baris = menjorok (4 spasi kira-kira 1 cm)
-//   | a | b | c |              baris tabel; baris pertama = judul kolom (tebal). Baris |:--|:-:|--:| opsional
-//                              mengatur perataan kolom (kiri, tengah, kanan). Spasi di awal baris tabel =
-//                              tabel menjorok dari kiri dan kanan
-//   baris kosong               jarak antarparagraf
-// Di dalam teks: **tebal**, *miring*, __garis bawah__ (boleh digabung, misalnya __**JUDUL**__).
-//
-// Khusus kepala surat: baris [[logo]] menaruh logo Unand di kiri; baris lain di tengah ruang sebelah kanannya.
-// Khusus isi: baris [[huruf helvetica]] mengganti jenis huruf isi dan kaki (bawaan Times); baris [[ukuran 11]]
-//   mengganti ukuran huruf bawaan isi dan kaki (bawaan 12, boleh 8 sampai 14).
-// Khusus kaki: baris sebelum baris kosong pertama = blok tanda tangan (di kanan); baris sesudahnya =
-//   keterangan kecil di tengah. Di blok tanda tangan: "kiri || kanan" = dua kolom, [[ttd]] = ruang
-//   tanda tangan (diisi kode QR pada surat final), [[foto]] = pas foto 3x4 di kiri blok tanda tangan,
-//   [[garis]] = garis tanda tangan di kolom itu (boleh di kedua kolom: "[[garis]] || [[garis]]").
-//
-// Template lama tanpa aturan di atas tetap dicetak seperti sebelumnya (judul huruf kapital di baris
-// pertama isi otomatis tebal, di tengah, bergaris bawah; QR di bawah blok tanda tangan).
-//
-// Opsi buatPdfSurat:
-// - draf = true menambahkan tanda air "DRAF" di setiap halaman.
-// - qr = { png: Buffer, keterangan: string } menempelkan kode QR (surat final).
-// - foto = Buffer (JPG/PNG) untuk [[foto]]; bila kosong dicetak kotak penanda tempat.
 const fs = require('fs');
 const path = require('path');
 const PDFDocument = require('pdfkit');
@@ -41,7 +8,7 @@ const LOKASI_LOGO = path.resolve(__dirname, '../../assets/images/logo-unand.png'
 const UKURAN_ISI = 12;
 const LEBAR_BLOK_TTD = 215;
 const TINGGI_TTD = 72;
-const FOTO = { lebar: 85, tinggi: 113 }; // 3 x 4 cm
+const FOTO = { lebar: 85, tinggi: 113 };
 const JENIS_HURUF = {
   times: { biasa: 'Times-Roman', tebal: 'Times-Bold', miring: 'Times-Italic', tebalMiring: 'Times-BoldItalic' },
   helvetica: { biasa: 'Helvetica', tebal: 'Helvetica-Bold', miring: 'Helvetica-Oblique', tebalMiring: 'Helvetica-BoldOblique' },
@@ -61,7 +28,6 @@ const namaHuruf = (huruf, { tebal, miring }) => {
   return miring ? huruf.miring : huruf.biasa;
 };
 
-// Memecah teks bermarkah menjadi potongan { teks, tebal, miring, garis }.
 const pecahMarkah = (teks) => {
   const hasil = [];
   const gaya = { tebal: false, miring: false, garis: false };
@@ -91,12 +57,9 @@ const tinggiTeks = (doc, huruf, ukuran, teks, lebar) => {
   return doc.heightOfString(teksPolos(teks) || ' ', { width: lebar, lineGap: 1 });
 };
 
-// Mencetak satu paragraf bermarkah di (x, y) dengan lebar tertentu. doc.y berada di bawahnya sesudahnya.
 const tulisMarkah = (doc, huruf, ukuran, teks, { x, y, lebar, rata = 'left' }) => {
   const potongan = pecahMarkah(teks);
   if (!potongan.length) potongan.push({ teks: ' ' });
-  // PDFKit membuang spasi di awal potongan lanjutan ("**tebal** kata" menjadi "tebalkata"), jadi spasi
-  // itu dipindah ke akhir potongan sebelumnya.
   for (let i = 1; i < potongan.length; i += 1) {
     const spasi = potongan[i].teks.match(/^\s+/);
     if (spasi) {
@@ -104,14 +67,11 @@ const tulisMarkah = (doc, huruf, ukuran, teks, { x, y, lebar, rata = 'left' }) =
       potongan[i].teks = potongan[i].teks.slice(spasi[0].length);
     }
   }
-  // PDFKit salah menempatkan teks "continued" yang rata tengah/kanan bila gayanya berganti. Bila muat
-  // satu baris, setiap potongan ditempatkan manual.
   const total = lebarTeks(doc, huruf, ukuran, teks);
   if (potongan.length > 1 && (rata === 'center' || rata === 'right') && total <= lebar) {
     let xPotongan = x + (rata === 'center' ? (lebar - total) / 2 : lebar - total);
     potongan.forEach((p) => {
       doc.font(namaHuruf(huruf, p)).fontSize(ukuran);
-      // Spasi di ujung potongan tidak ikut digaris bawah.
       const inti = p.teks.replace(/\s+$/, '');
       if (inti) doc.text(inti, xPotongan, y, { lineBreak: false, underline: p.garis });
       xPotongan += doc.widthOfString(p.teks);
@@ -132,7 +92,6 @@ const pastikanRuang = (doc, tinggi) => {
   if (doc.y + tinggi > doc.page.height - MARGIN.bottom) doc.addPage();
 };
 
-// Membaca awalan baris: ukuran huruf, perataan, dan jorokan.
 const bacaBaris = (mentah) => {
   const jorok = (mentah.match(/^ */) || [''])[0].length;
   let teks = mentah.trim();
@@ -145,14 +104,12 @@ const bacaBaris = (mentah) => {
   let rata = null;
   if (teks.startsWith('^')) { rata = 'center'; teks = teks.slice(1).trim(); }
   else if (teks.startsWith('>') && !teks.startsWith('>>')) { rata = 'right'; teks = teks.slice(1).trim(); }
-  return { teks, ukuran, rata, jorok: jorok * 7 }; // 4 spasi kira-kira 28 pt (1 cm)
+  return { teks, ukuran, rata, jorok: jorok * 7 };
 };
 
 const adalahTabel = (teks) => teks.startsWith('|') && teks.endsWith('|') && teks.length > 1;
 const selTabel = (teks) => teks.slice(1, -1).split('|').map((s) => s.trim());
 const adalahPerataan = (sel) => sel.length > 0 && sel.every((s) => /^:?-+:?$/.test(s));
-
-// ---------- Kepala surat ----------
 
 const tulisKepala = (doc, header) => {
   const baris = String(header || '').split('\n').filter((b) => b.trim());
@@ -176,7 +133,6 @@ const tulisKepala = (doc, header) => {
   doc.y = yAwal;
   isi.forEach((mentah, i) => {
     const b = bacaBaris(mentah);
-    // Template lama tanpa logo: baris pertama tebal, ukuran menurun.
     const ukuran = b.ukuran || (pakaiLogo ? 12 : i === 0 ? 14 : i === 1 ? 12 : 9);
     const teks = !pakaiLogo && i === 0 && !b.teks.includes('**') ? `**${b.teks}**` : b.teks;
     tulisMarkah(doc, huruf, ukuran, teks, { x: xTeks, y: doc.y, lebar: lebarTeksKop, rata: b.rata || 'center' });
@@ -188,10 +144,6 @@ const tulisKepala = (doc, header) => {
   doc.y = y + 22;
 };
 
-// ---------- Isi surat ----------
-
-// lebarLabelPerJorok: lebar kolom label untuk tiap jorokan, dihitung dari seluruh isi surat, sehingga
-// titik dua sejajar juga antarkelompok yang jorokannya sama (seperti contoh surat resmi).
 const tulisKelompokLabel = (doc, huruf, kelompok, lebarArea, lebarLabelPerJorok) => {
   kelompok.forEach((k) => {
     const lebarLabel = lebarLabelPerJorok[k.jorok];
@@ -211,7 +163,6 @@ const tulisKelompokLabel = (doc, huruf, kelompok, lebarArea, lebarLabelPerJorok)
   doc.x = MARGIN.left;
 };
 
-// jorok > 0: tabel menjorok sama besar dari kiri dan kanan (seperti contoh Surat Pengunduran Diri).
 const tulisTabel = (doc, huruf, barisTabel, lebarAreaPenuh, ukuran, jorok = 0) => {
   const lebarArea = lebarAreaPenuh - jorok * 2;
   const semua = barisTabel.map(selTabel);
@@ -249,8 +200,6 @@ const tulisTabel = (doc, huruf, barisTabel, lebarAreaPenuh, ukuran, jorok = 0) =
 
 const adalahMarkahBaru = (teks) => /^(\[\d{1,2}\]|\^|>|\||\[\[)/.test(teks) || /\*\*|__|::/.test(teks);
 
-// Pengaturan isi surat: [[huruf helvetica]] (jenis huruf) dan [[ukuran 11]] (ukuran huruf isi dan kaki,
-// 8 sampai 14). Baris pengaturan dibuang dari isi. huruf.ukuran = ukuran bawaan baris tanpa [n].
 const bacaPengaturan = (semua) => {
   let huruf = JENIS_HURUF.times;
   let ukuran = UKURAN_ISI;
@@ -281,7 +230,6 @@ const tulisIsi = (doc, huruf, baris) => {
   });
   let i = 0;
 
-  // Template lama: baris pertama berhuruf kapital = judul.
   const pertama = (baris[0] || '').trim();
   if (pertama && !adalahMarkahBaru(pertama) && pertama === pertama.toUpperCase() && /[A-Z]/.test(pertama)) {
     tulisMarkah(doc, huruf, huruf.ukuran, `__**${pertama}**__`, { x: MARGIN.left, y: doc.y, lebar: lebarArea, rata: 'center' });
@@ -326,8 +274,6 @@ const tulisIsi = (doc, huruf, baris) => {
   }
 };
 
-// ---------- Kaki surat ----------
-
 const gambarQr = (doc, qr, x, y) => {
   const sisi = TINGGI_TTD;
   doc.image(qr.png, x, y, { width: sisi, height: sisi });
@@ -336,16 +282,11 @@ const gambarQr = (doc, qr, x, y) => {
   }
 };
 
-// Garis tanda tangan untuk kolom [[garis]] di blok tanda tangan (misalnya formulir permohonan Pengunduran Diri):
-// tanda tangan basah di atas garis, keterangan (NIM, NIP, nama) di baris berikutnya.
 const LEBAR_GARIS_TTD = 150;
 const gambarGaris = (doc, x, y) => {
   doc.save().moveTo(x, y).lineTo(x + LEBAR_GARIS_TTD, y).lineWidth(0.7).stroke().restore();
 };
 
-// Pas foto yang rusak (lolos pemeriksaan awal berkas, tetapi isinya tidak bisa dibaca) membuat PDFKit melempar
-// galat. Galat itu diubah menjadi pesan yang jelas, bukan galat server 500 (temuan uji T1, 9 Desember 2026).
-// Unggahan baru sudah diperiksa di middlewares/unggahBerkas.js; ini pengaman untuk berkas yang terlanjur tersimpan.
 const PESAN_FOTO_RUSAK = 'Pas foto mahasiswa pada pengajuan ini tidak dapat dibaca, sehingga PDF surat tidak bisa dibuat. '
   + 'Kembalikan pengajuan ke mahasiswa (Minta Perbaikan) agar pas foto diganti.';
 
@@ -372,7 +313,6 @@ const tulisKaki = (doc, footer, { qr, foto, huruf }) => {
   const xKanan = doc.page.width - MARGIN.right - LEBAR_BLOK_TTD;
   const lebarKiri = xKanan - MARGIN.left - 10;
   const adaTtd = blok.some((b) => b.trim() === '[[ttd]]');
-  // Perkiraan tinggi blok tanda tangan agar tidak terpotong di pergantian halaman.
   const barisTeks = blok.filter((b) => !['[[ttd]]', '[[foto]]'].includes(b.trim())).length;
   const adaFoto = blok.some((b) => b.trim() === '[[foto]]');
   const perkiraanTinggi = Math.max(
@@ -383,7 +323,6 @@ const tulisKaki = (doc, footer, { qr, foto, huruf }) => {
 
   doc.moveDown(1.5);
   pastikanRuang(doc, perkiraanTinggi);
-  // Foto tidak menggeser baris tanda tangan; keterangan di bawahnya dimulai setelah batas bawah foto.
   let batasBawahFoto = 0;
 
   blok.forEach((mentah) => {
@@ -401,7 +340,6 @@ const tulisKaki = (doc, footer, { qr, foto, huruf }) => {
     }
     const b = bacaBaris(mentah);
     const ukuran = b.ukuran || huruf.ukuran;
-    // Tiap kolom boleh punya ukuran huruf sendiri di awalnya, misalnya "kiri || [8] catatan kecil".
     const kolom = (teks) => {
       if (!teks) return null;
       const k = bacaBaris(teks);
@@ -409,7 +347,6 @@ const tulisKaki = (doc, footer, { qr, foto, huruf }) => {
     };
     const [kiri, kanan] = b.teks.includes('||') ? b.teks.split('||').map((s) => kolom(s.trim())) : [null, kolom(b.teks)];
     const y = doc.y;
-    // Baris garis tanda tangan: [[garis]] di salah satu atau kedua kolom; baris ini hanya setinggi garisnya.
     if (kiri?.teks === '[[garis]]' || kanan?.teks === '[[garis]]') {
       if (kiri?.teks === '[[garis]]') gambarGaris(doc, MARGIN.left, y + 1);
       if (kanan?.teks === '[[garis]]') gambarGaris(doc, xKanan, y + 1);
@@ -425,7 +362,6 @@ const tulisKaki = (doc, footer, { qr, foto, huruf }) => {
     doc.y = Math.max(yAkhir, doc.y);
   });
 
-  // Template lama tanpa [[ttd]]: QR di bawah blok tanda tangan.
   if (!adaTtd) {
     if (qr?.png) {
       doc.moveDown(0.5);
@@ -456,10 +392,7 @@ const tandaAirDraf = (doc) => {
   doc.fillColor('#000').fillOpacity(1);
 };
 
-// Mengembalikan Promise<Buffer> berisi PDF.
 const buatPdfSurat = ({ header, isi, footer, draf = false, qr = null, foto = null, judul = 'Surat' }) => new Promise((resolve, reject) => {
-  // bufferPages: tanda air digambar paling akhir di setiap halaman, agar tidak menggeser posisi
-  // atau ukuran huruf isi surat (PDFKit menyimpan posisi dan font sebagai state dokumen).
   const doc = new PDFDocument({ size: 'A4', margins: MARGIN, bufferPages: true, info: { Title: judul, Producer: 'Layanan Kemahasiswaan FTI' } });
   const potongan = [];
   doc.on('data', (chunk) => potongan.push(chunk));

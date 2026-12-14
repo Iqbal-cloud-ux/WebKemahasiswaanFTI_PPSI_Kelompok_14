@@ -17,19 +17,14 @@ const STATUS = {
 const AWAL = { delegasi: [], tingkat: {}, masa_maks_hari: 30, hak: { jabatan_sendiri: null, atas_nama_pejabat_lain: false, admin_bukan_dekan: false } }
 
 const dua = (n) => String(n).padStart(2, '0')
-// Date -> "YYYY-MM-DDTHH:MM" (waktu lokal) untuk <input type="datetime-local">.
 const isianWaktu = (waktu) => `${waktu.getFullYear()}-${dua(waktu.getMonth() + 1)}-${dua(waktu.getDate())}T${dua(waktu.getHours())}:${dua(waktu.getMinutes())}`
 const sekarangBulat = () => { const w = new Date(); w.setSeconds(0, 0); return w }
 
-// Delegasi Wewenang (masukan UAT 11 Desember 2026, migrasi 016): pejabat yang dinas luar atau cuti menunjuk
-// bawahannya untuk sementara memproses antrean surat jabatannya, tanpa memberikan akunnya. Dipakai portal
-// pimpinan, Dekan, dan Staf Akademik. Semua aturan (jabatan di bawah, masa, alasan, siapa boleh membuat atau
-// mencabut) diperiksa ulang server (services/delegasiService.js); halaman ini hanya menyaring pilihan.
 export function DelegasiWewenangPage({ user }) {
   const [hasil, muatUlang] = useDataServer(daftarDelegasiRequest, AWAL)
   const [pengguna] = useDataServer(penggunaDelegasiRequest, [])
   const { konfirmasi, dialog } = useKonfirmasi()
-  const [form, setForm] = useState(null) // null = tertutup
+  const [form, setForm] = useState(null)
   const [galatForm, setGalatForm] = useState('')
   const [menyimpan, setMenyimpan] = useState(false)
   const [pesan, setPesan] = useState(null)
@@ -48,7 +43,6 @@ export function DelegasiWewenangPage({ user }) {
   const ubah = (kunci) => (event) => setForm((lama) => ({ ...lama, [kunci]: event.target.value, ...(kunci === 'sumber' || kunci === 'peran' || kunci === 'induk_id' ? { penerima_id: '' } : {}), ...(kunci === 'peran' ? { pemberi_id: '' } : {}) }))
   const tutupForm = () => { if (!menyimpan) setForm(null) }
 
-  // Jabatan pemberi dan pilihan pengganti menurut sumber delegasi.
   const pilihan = useMemo(() => {
     if (!form) return { peran: '', tingkatPemberi: 0, pemberiId: null, pemberiDaftar: [], penerima: [] }
     const induk = delegasi.find((d) => String(d.id) === String(form.induk_id))

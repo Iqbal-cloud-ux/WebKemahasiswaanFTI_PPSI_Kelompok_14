@@ -1,5 +1,3 @@
-// Kartu pesan satu layar penuh (gaya halaman Login), untuk halaman di luar portal:
-// 403, 404, dan galat yang membuat seluruh aplikasi gagal.
 export function KartuPesanPenuh({ judul, pesan, tombol, onTombol, alert = false }) {
   return (
     <main className="login-page">
@@ -16,7 +14,6 @@ export function KartuPesanPenuh({ judul, pesan, tombol, onTombol, alert = false 
   )
 }
 
-// Kartu pesan di dalam kerangka portal (sidebar tetap tampil), misalnya 404 atau galat satu halaman.
 export function KartuPesanPortal({ ikon: Ikon, pesan, tombol, onTombol }) {
   return (
     <div className="staff-access-card" role="alert">

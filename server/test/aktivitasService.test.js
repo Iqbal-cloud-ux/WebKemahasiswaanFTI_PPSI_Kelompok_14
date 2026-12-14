@@ -25,7 +25,6 @@ test('setiap perpindahan status punya judul yang mudah dibaca', () => {
   assert.equal(judul('pending_dekan', 'disetujui'), 'Surat PGJ-2026-00001 diterbitkan');
   assert.equal(judul('pending_dekan', 'ditolak'), 'Pengajuan PGJ-2026-00001 ditolak Dekan');
   assert.equal(judul('diajukan', 'ditolak'), 'Pengajuan PGJ-2026-00001 ditolak');
-  // Rantai penandatangan per surat: Kepala Seksi dan penolakan oleh penandatangan selain Dekan.
   assert.equal(judul('diverifikasi', 'pending_kasi'), 'Draf PGJ-2026-00001 diteruskan ke Kepala Seksi Umum & Akademik');
   assert.equal(judul('pending_kasi', 'ditolak'), 'Pengajuan PGJ-2026-00001 ditolak Kepala Seksi Umum & Akademik');
 });

@@ -40,7 +40,7 @@ export function DetailKeputusanPage({ onKembali }) {
   const suratTerbit = detail.data?.pengajuan.status === 'disetujui'
   const muatPdf = useCallback(() => suratTerbit ? pratinjauSuratTerbitRequest(id) : pdfDrafRequest(id), [id, suratTerbit])
   const muatPratinjauQr = useCallback((posisi) => pratinjauQrDekanRequest(id, posisi), [id])
-  const [posisiQr, setPosisiQr] = useState(null) // posisi QR pilihan Dekan; null = ruang tanda tangan bawaan
+  const [posisiQr, setPosisiQr] = useState(null)
   const heading = (
     <div className="staff-review-heading">
       <div className="staff-breadcrumb">Layanan Kemahasiswaan FTI <span>/</span> Tinjau Surat</div>

@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { Check, Eye, EyeOff, KeyRound, LockKeyhole, LogOut, Mail, Save, ShieldAlert, ShieldCheck, X } from 'lucide-react'
 import { bacaHasil, simpanTokenBaru, ubahKataSandiRequest } from '../../services/api.js'
 
-// Aturan sama dengan server (controllers/profilController.js, masalahKataSandi).
 const SYARAT = [
   { label: '8 sampai 72 karakter', cek: (sandi) => sandi.length >= 8 && sandi.length <= 72 },
   { label: 'Huruf besar', cek: (sandi) => /[A-Z]/.test(sandi) },
@@ -13,7 +12,6 @@ const SYARAT = [
 
 const POLA_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-// Label kekuatan menurut jumlah syarat yang terpenuhi (0 sampai 5).
 const kekuatan = (jumlah) => {
   if (jumlah === 0) return { label: 'Belum diisi', tingkat: 'kosong' }
   if (jumlah <= 2) return { label: 'Lemah', tingkat: 'lemah' }
@@ -21,10 +19,6 @@ const kekuatan = (jumlah) => {
   return { label: 'Kuat', tingkat: 'kuat' }
 }
 
-// Ditampilkan App.jsx menggantikan semua halaman selama akun wajib mengganti kata sandi sementara
-// (setelah direset Staf Akademik, migrasi 008) atau kata sandi awal = NIM (akun hasil impor, migrasi 013).
-// Server juga menolak permintaan lain sampai sandi diganti. Mahasiswa sekaligus wajib mengisi email notifikasi.
-// Tata letak dua sisi mengikuti halaman Login (kelas .masuk di login.css).
 export function GantiSandiAwalPage({ user, onSelesai, onLogout }) {
   const mahasiswa = user.role === 'mahasiswa'
   const [emailNotifikasi, setEmailNotifikasi] = useState(user.email_notifikasi ?? '')
@@ -77,7 +71,6 @@ export function GantiSandiAwalPage({ user, onSelesai, onLogout }) {
     }
   }
 
-  // Kolom kata sandi dengan ikon di kiri dan tombol tampilkan/sembunyikan sendiri-sendiri.
   const kolomSandi = ({ id, label, nilai, ubah, autoComplete, Ikon, keterangan }) => (
     <div className="masuk-kolom">
       <label htmlFor={id}>{label}</label>

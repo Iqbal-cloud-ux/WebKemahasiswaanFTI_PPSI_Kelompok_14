@@ -2,10 +2,8 @@ import { useCallback, useState } from 'react'
 import { RefreshCw, RotateCcw } from 'lucide-react'
 import { PdfSematan } from './PdfSematan.jsx'
 
-// Batas ukuran sama dengan server (server/src/services/pengesahanPdfService.js: UKURAN_QR_MIN/MAKS).
 const UKURAN_MIN = 0.06
 const UKURAN_MAKS = 0.3
-// Perbandingan lebar/tinggi halaman A4; server memeriksa ulang dengan ukuran halaman PDF yang sebenarnya.
 const LEBAR_PER_TINGGI_A4 = 595.28 / 841.89
 
 const persen = (nilai) => Math.round(nilai * 100)
@@ -20,19 +18,13 @@ const batasi = (posisi) => {
 }
 const sama = (a, b) => Boolean(a && b) && ['halaman', 'x', 'y', 'ukuran'].every((k) => Math.abs(Number(a[k]) - Number(b[k])) < 0.0001)
 
-// Editor posisi kode QR untuk penandatangan (keputusan 6 Desember 2026, docs/alur-status.md): penggeser kiri-kanan,
-// atas-bawah, ukuran, dan pilihan halaman; "Perbarui pratinjau" menampilkan PDF draf dengan QR contoh di posisi itu.
-// Posisi yang dipakai saat menyetujui adalah posisi pada pratinjau terakhir (onUbah(posisi) atau onUbah(null)).
-// muatPratinjau(posisi|null) = fetch PDF pratinjau (header X-Jumlah-Halaman, X-Posisi-Qr).
-// wajib = true untuk dokumen pindaian (Pernyataan Beasiswa); bila false, penandatangan boleh memakai posisi bawaan.
 export function PengaturPosisiQr({ muatPratinjau, wajib, onUbah }) {
   const [aktif, setAktif] = useState(wajib)
-  const [bawaan, setBawaan] = useState(null) // posisi bawaan dari server
+  const [bawaan, setBawaan] = useState(null)
   const [jumlahHalaman, setJumlahHalaman] = useState(1)
-  const [isian, setIsian] = useState(null) // posisi di penggeser
-  const [diterapkan, setDiterapkan] = useState(null) // posisi pada pratinjau terakhir (null = bawaan)
+  const [isian, setIsian] = useState(null)
+  const [diterapkan, setDiterapkan] = useState(null)
 
-  // Pratinjau memuat ulang setiap kali posisi yang diterapkan berubah. Header dibaca sebelum PDF ditampilkan.
   const muat = useCallback(async () => {
     const response = await muatPratinjau(diterapkan)
     if (response.ok) {

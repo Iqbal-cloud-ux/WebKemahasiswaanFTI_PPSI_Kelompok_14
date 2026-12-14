@@ -14,7 +14,6 @@ import { PerbaikanPage } from './PerbaikanPage.jsx'
 import { ProfilMahasiswaPage } from './ProfilMahasiswaPage.jsx'
 import { RiwayatPage } from './RiwayatPage.jsx'
 
-// Alamat tiap menu mahasiswa (nama rute [BELUM FINAL], mengikuti pola /mahasiswa/...).
 const VIEW_PATHS = {
   home: '/mahasiswa',
   apply: '/mahasiswa/pengajuan',
@@ -23,7 +22,6 @@ const VIEW_PATHS = {
   profile: '/mahasiswa/profil',
 }
 const PERBAIKAN_PATH = '/mahasiswa/perbaikan'
-// Notifikasi dan status diperbarui berkala selama portal terbuka.
 const INTERVAL_PERBARUI_MS = 60 * 1000
 
 const viewFromPath = (pathname) => {
@@ -32,7 +30,6 @@ const viewFromPath = (pathname) => {
   return Object.keys(VIEW_PATHS).find((view) => VIEW_PATHS[view] === path) || null
 }
 
-// Bentuk data pengajuan dari server (GET /api/pengajuan/saya) menjadi bentuk yang dipakai halaman.
 const keTampilan = (pengajuan, user) => {
   const { label, tone } = statusMahasiswa(pengajuan.status)
   return {
@@ -50,9 +47,6 @@ const keTampilan = (pengajuan, user) => {
   }
 }
 
-// Portal mahasiswa: rute halaman mahasiswa dan state yang dipakai lintas halaman.
-// Untuk menambah halaman mahasiswa: buat file di folder ini, tambahkan di VIEW_PATHS,
-// NAVIGATION (layouts/StudentLayout.jsx), dan <Route> di bawah.
 export function MahasiswaPortal({ user, onUpdateUser, onLogout }) {
   const location = useLocation()
   const navigate = useNavigate()
@@ -75,11 +69,8 @@ export function MahasiswaPortal({ user, onUpdateUser, onLogout }) {
     navigate(VIEW_PATHS[view], { state })
   }
 
-  // Layanan yang dipilih di Beranda (id jenis layanan) dibawa lewat state navigasi.
   const openApplication = (layananId = null) => openView('apply', { layananId })
 
-  // submissionId = nomor referensi (PGJ-...). Membuka halaman detail pengajuan itu; barisnya
-  // ditandai di Riwayat saat mahasiswa kembali.
   const openSubmission = (submissionId) => {
     setMenuOpen(false)
     setSelectedSubmissionId(submissionId)
@@ -91,7 +82,6 @@ export function MahasiswaPortal({ user, onUpdateUser, onLogout }) {
     navigate(`${PERBAIKAN_PATH}/${pengajuanId}`)
   }
 
-  // Setelah pengajuan terkirim: muat ulang daftar pengajuan, kelayakan layanan, dan notifikasi.
   const afterSubmit = (hasil, noHp) => {
     muatPengajuan()
     muatLayanan()
@@ -122,7 +112,6 @@ export function MahasiswaPortal({ user, onUpdateUser, onLogout }) {
       <ErrorBoundary resetKey={location.key}>
         <Routes>
           <Route index element={<BerandaMahasiswaPage user={user} pengajuan={dataPengajuan} layanan={layanan} onApply={openApplication} onOpenSubmission={openSubmission} onPerbaiki={openPerbaikan} />} />
-          {/* key = location.key: setiap membuka menu ini, formulir dimulai dari awal. */}
           <Route path="pengajuan" element={<PengajuanPage key={location.key} user={user} layanan={layanan} initialLayananId={location.state?.layananId ?? null} onCancel={() => openView('home')} onSubmitted={afterSubmit} onOpenHistory={() => openView('history')} />} />
           <Route path="riwayat" element={<RiwayatPage pengajuan={dataPengajuan} layanan={layanan.data} selectedSubmissionId={selectedSubmissionId} onOpenDetail={openSubmission} />} />
           <Route path="riwayat/:noReferensi" element={<DetailRiwayatPage pengajuan={dataPengajuan} onPerbaiki={openPerbaikan} onKembali={() => openView('history')} />} />

@@ -1,12 +1,10 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 
-// Database tiruan: modul data awal tidak boleh tersambung ke database sungguhan saat diuji.
 const dbPath = require.resolve('../src/config/db');
 require.cache[dbPath] = { id: dbPath, filename: dbPath, loaded: true, exports: { query: async () => [[]] } };
 const { layananAktif, masalahDataPejabat, pasangPejabat } = require('../database/dataAwal');
 
-// Data palsu; hash berbentuk bcrypt tapi bukan kata sandi siapa pun.
 const HASH = '$2b$10$' + 'a'.repeat(53);
 const dataContoh = () => ({
   akun: [

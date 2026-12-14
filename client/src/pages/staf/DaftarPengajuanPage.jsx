@@ -5,8 +5,6 @@ import { STATUS_TUNGGU, keBarisStaf } from '../../utils/statusPengajuan.js'
 
 const PAGE_SIZE = 10
 
-// Tab status: kumpulan nilai pengajuan.status yang ditampilkan. Diproses = sudah diverifikasi dan sedang
-// menunggu paraf atau tanda tangan pejabat mana pun (STATUS_TUNGGU, termasuk pending_kasi dari migrasi 009).
 const TABS = {
   Semua: null,
   'Perlu Diverifikasi': ['diajukan'],
@@ -16,8 +14,6 @@ const TABS = {
   Ditolak: ['ditolak'],
 }
 
-// Daftar seluruh pengajuan untuk Staf Akademik. pengajuan = { status, data, pesan } dari StafPortal.
-// Filter awal (tab dan rentang tanggal) bisa dikirim kartu Beranda lewat state navigasi (StafPortal.openPage).
 export function DaftarPengajuanPage({ pengajuan, onReview }) {
   const filterAwal = useLocation().state?.filter || {}
   const [search, setSearch] = useState('')
@@ -32,7 +28,6 @@ export function DaftarPengajuanPage({ pengajuan, onReview }) {
   const services = [...new Set(rows.map((row) => row.service))].sort()
   const filterAktif = Boolean(search.trim() || serviceFilter || fromDate || toDate || sortOrder !== 'oldest' || activeTab !== 'Semua')
 
-  // Filter selain tab; jumlah di tiap tab dihitung dari sini agar sesuai dengan pencarian dan filter lain.
   const sesuaiFilter = rows
     .filter((row) => !serviceFilter || row.service === serviceFilter)
     .filter((row) => !fromDate || row.dateValue >= fromDate)

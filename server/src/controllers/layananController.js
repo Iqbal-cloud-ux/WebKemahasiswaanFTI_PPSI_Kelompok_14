@@ -12,19 +12,13 @@ const db = require('../config/db');
 const { sendSuccess, sendError } = require('../utils/responseHandler');
 const { tanganiGalat } = require('../utils/galat');
 
-// GET /api/layanan: layanan aktif beserta syarat dokumennya.
-// Untuk mahasiswa, tiap layanan diberi "kelayakan" agar formulir bisa menonaktifkan layanan
-// yang belum boleh diajukan beserta alasannya. Server tetap memeriksa ulang saat pengajuan dikirim.
 const daftarLayanan = async (req, res) => {
   try {
-    // isian: kolom tambahan yang diisi mahasiswa; keperluan_tetap: bila terisi, kolom Keperluan tidak ditampilkan.
     const layanan = (await Layanan.daftarAktif()).map((item) => ({
       ...item,
       isian: ISIAN_LAYANAN[item.kode_layanan] || [],
       keperluan_tetap: KEPERLUAN_TETAP[item.kode_layanan] || null,
-      // Nama syarat tempat mengunggah formulir yang sudah ditandatangani, bila layanan memakai formulir unduhan.
       formulir_syarat: FORMULIR_MAHASISWA[item.kode_layanan] || FORMULIR_LAMPIRAN[item.kode_layanan] || null,
-      // Judul dan langkah petunjuk formulir unduhan (utils/formulirLampiran.js), atau null.
       formulir_petunjuk: PETUNJUK_FORMULIR[item.kode_layanan] || null,
     }));
     if (req.user.role !== 'mahasiswa') {
@@ -41,8 +35,6 @@ const daftarLayanan = async (req, res) => {
   }
 };
 
-// GET /api/layanan/kelola (staf): semua layanan termasuk nonaktif, beserta template, daftar variabel,
-// penanda format nomor surat, dan nomor urut surat terakhir tahun berjalan per layanan (item.nomor_terakhir).
 const daftarKelola = async (req, res) => {
   try {
     const nomorUrut = await layananService.ambilNomorUrut(db);
@@ -51,7 +43,6 @@ const daftarKelola = async (req, res) => {
         ...item,
         tanpa_nomor: LAYANAN_TANPA_NOMOR.includes(item.kode_layanan),
         nomor_terakhir: nomorUrut.per_layanan.get(item.id) || 0,
-        // Variabel isian khusus layanan ini (panel variabel editor template hanya menampilkan milik layanan sendiri).
         isian_variabel: variabelIsianLayanan(item.kode_layanan),
       })),
       variabel: VARIABEL,
@@ -71,7 +62,6 @@ const idDariParam = (req) => {
 };
 const aktorDari = (req) => ({ id: req.user.id, ip: req.ip });
 
-// Pembungkus agar setiap aksi kelola layanan punya penanganan id dan galat yang sama.
 const aksi = (konteks, pesan, jalankan, status = 200) => async (req, res) => {
   try {
     const id = idDariParam(req);
@@ -82,22 +72,13 @@ const aksi = (konteks, pesan, jalankan, status = 200) => async (req, res) => {
   }
 };
 
-// POST /api/layanan  { kode_layanan, nama_layanan, deskripsi, syarat: [{ nama_syarat, is_required }] }
 const tambahLayanan = aksi('Tambah Layanan', 'Layanan berhasil ditambahkan', (id, req) => layananService.buatLayanan(req.body, aktorDari(req)), 201);
-// PUT /api/layanan/:id  (body sama dengan tambah; syarat lama dikirim beserta id-nya)
 const ubahLayanan = aksi('Ubah Layanan', 'Layanan berhasil disimpan', (id, req) => layananService.ubahLayanan(id, req.body, aktorDari(req)));
-// PATCH /api/layanan/:id/status  { is_active }
 const ubahStatusLayanan = aksi('Ubah Status Layanan', 'Status layanan berhasil diubah', (id, req) => layananService.ubahStatusLayanan(id, Boolean(req.body.is_active), aktorDari(req)));
-// DELETE /api/layanan/:id
 const hapusLayanan = aksi('Hapus Layanan', 'Layanan berhasil dihapus', (id, req) => layananService.hapusLayanan(id, aktorDari(req)));
-// PUT /api/layanan/:id/template  { header_surat, body_template, footer_surat, format_nomor,
-//   penandatangan?: { penanda_tangan_id, atas_nama, jenis_ttd } }
 const simpanTemplate = aksi('Simpan Template', 'Template surat berhasil disimpan', (id, req) => layananService.simpanTemplate(id, req.body, aktorDari(req)));
-// PUT /api/layanan/:id/nomor-surat  { nomor_terakhir }: nomor urut surat terakhir layanan itu tahun berjalan.
 const aturNomorUrut = aksi('Atur Nomor Urut Surat', 'Nomor urut surat berhasil disimpan', (id, req) => layananService.aturNomorUrut(id, req.body, aktorDari(req)));
 
-// POST /api/layanan/:id/pratinjau-template (staf)  body sama dengan simpan template: PDF pratinjau dengan
-// data contoh palsu dan tanda air DRAF. Tidak menyimpan apa pun.
 const pratinjauTemplate = async (req, res) => {
   try {
     const id = idDariParam(req);
@@ -116,7 +97,6 @@ const pratinjauTemplate = async (req, res) => {
   }
 };
 
-// POST /api/layanan/:id/formulir (mahasiswa)  { data_isian, no_hp }: formulir terisi data untuk dicetak dan ditandatangani.
 const unduhFormulir = async (req, res) => {
   try {
     const id = idDariParam(req);

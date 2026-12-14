@@ -11,9 +11,7 @@ import { contohEmailMahasiswa, masalahEmailMahasiswa, polaEmailMahasiswa } from 
 import { ROLE_LABELS, normalizeRole } from '../../utils/roles.js'
 
 const PAGE_SIZE = 10
-// Sama dengan daftar di server/src/services/akunService.js dan server/src/utils/statusStudi.js.
 const MAKS_SEMESTER = 14
-// Status akun (status_studi.kode dari server) -> label filter dan warna lencana.
 const STATUS_AKUN = {
   aktif: { label: 'Aktif', kelas: 'status-selesai' },
   masa_tenggang: { label: 'Lulus (masa tenggang)', kelas: 'status-menunggu-persetujuan' },
@@ -23,11 +21,9 @@ const STATUS_AKUN = {
 }
 
 const labelPeran = (role) => ROLE_LABELS[normalizeRole(role)] || role
-// 'YYYY-MM-DD HH:mm' dari server -> "15 Desember 2026 pukul 10.00".
 const formatWaktu = (nilai) => (nilai
   ? new Date(nilai.replace(' ', 'T')).toLocaleString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })
   : '-')
-// Penanda akun yang belum mengganti kata sandi awal/sementara (migrasi 013).
 const keteranganSandi = (item) => {
   if (!item.wajib_ganti_sandi) return null
   if (!item.sandi_awal_kedaluwarsa) return { teks: 'Belum mengganti kata sandi sementara', kedaluwarsa: false }
@@ -54,22 +50,17 @@ const isianDari = (akun) => ({
   tgl_lulus: akun.tgl_lulus || '',
   tambahan_semester: String(akun.tambahan_semester || 0),
 })
-// Isian kosong formulir Tambah Mahasiswa.
 const ISIAN_TAMBAH = { identifier: '', nama: '', email: '', no_hp: '', prodi: '' }
 
-// Pesan di bawah kolom formulir Ubah Data Mahasiswa atau Tambah Mahasiswa yang salah (kolom itu juga diberi warna merah oleh
-// utils/validasiForm.js). Dibaca dari validity browser, jadi selalu sesuai atribut required/pattern/min/max.
 const pesanKolom = (kolom) => {
   const v = kolom.validity
   const nilai = kolom.value.trim()
-  // Kolom Tambah Mahasiswa (id tambah-...) memakai pesan yang sama dengan kolom Ubah (id akun-...).
   switch (kolom.id.replace(/^tambah-/, 'akun-')) {
     case 'akun-nim':
       return pesanNim(nilai) || kolom.validationMessage
     case 'akun-nama':
       return 'Nama wajib diisi.'
     case 'akun-email': {
-      // NIM dibaca dari kolom NIM pada formulir yang sama (tambah-nim atau akun-nim).
       const nim = document.getElementById(kolom.id.replace(/email$/, 'nim'))?.value
       return masalahEmailMahasiswa(nilai, nim) || kolom.validationMessage
     }
@@ -85,7 +76,6 @@ const pesanKolom = (kolom) => {
   }
 }
 
-// Keterangan kecil di bawah lencana status: semester berjalan atau tanggal akun ditutup.
 const keteranganStatus = (status) => {
   if (status.kode === 'masa_tenggang') return `Ditutup ${formatTanggal(status.tutup_pada)}`
   if (status.kode === 'lulus') return `Ditutup sejak ${formatTanggal(status.tutup_pada)}`
@@ -93,8 +83,6 @@ const keteranganStatus = (status) => {
   return null
 }
 
-// Manajemen Data dan Akun: daftar akun beserta status studi, perbaikan data mahasiswa, dan impor akun mahasiswa.
-// Status akun mahasiswa dihitung server (utils/statusStudi.js). Akun peran lain hanya ditampilkan.
 export function ManajemenAkunPage() {
   const [akun, muatAkun] = useDataServer(daftarAkunRequest)
   const { konfirmasi, dialog } = useKonfirmasi()
@@ -102,17 +90,15 @@ export function ManajemenAkunPage() {
   const [peran, setPeran] = useState('mahasiswa')
   const [status, setStatus] = useState('semua')
   const [page, setPage] = useState(1)
-  const [sunting, setSunting] = useState(null) // { id, isian }
-  const [galatKolom, setGalatKolom] = useState({}) // { id kolom: pesan }
+  const [sunting, setSunting] = useState(null)
+  const [galatKolom, setGalatKolom] = useState({})
   const [menyimpan, setMenyimpan] = useState(false)
-  const [pesan, setPesan] = useState(null) // { jenis: 'success' | 'error', teks }
-  const [sandiSementara, setSandiSementara] = useState(null) // { nama, identifier, sandi }; hanya di memori halaman
+  const [pesan, setPesan] = useState(null)
+  const [sandiSementara, setSandiSementara] = useState(null)
   const [hasilImpor, setHasilImpor] = useState(null)
   const [memprosesImpor, setMemprosesImpor] = useState(false)
   const formImporRef = useRef(null)
-  // Formulir impor tersembunyi sampai staf menekan "Impor dari Excel", agar daftar akun langsung terlihat.
   const [imporTerbuka, setImporTerbuka] = useState(false)
-  // Jendela Tambah Mahasiswa dan Ubah Data Mahasiswa (mengambang). galatForm = galat server di dalam jendela.
   const [tambahTerbuka, setTambahTerbuka] = useState(false)
   const [galatForm, setGalatForm] = useState('')
   const [isianTambah, setIsianTambah] = useState(ISIAN_TAMBAH)
@@ -131,13 +117,11 @@ export function ManajemenAkunPage() {
   const dariNimTambah = bacaNim(isianTambah.identifier)
   const dariNim = sunting ? bacaNim(sunting.isian.identifier) : null
 
-  // Setelah jendela Tambah terbuka, arahkan kursor ke kolom NIM.
   useEffect(() => {
     if (tambahTerbuka) nimTambahRef.current?.focus({ preventScroll: true })
   }, [tambahTerbuka])
 
   const ubahFilter = (setter) => (event) => { setter(event.target.value); setPage(1) }
-  // Email disimpan huruf kecil (aturan server). NIM baru yang sah ikut memperbarui saran program studi.
   const nilaiIsian = (kolom, event) => (kolom === 'email' ? event.target.value.toLowerCase() : kolom === 'no_hp' ? hanyaAngkaHp(event.target.value) : event.target.value)
   const saranProdi = (kolom, nilai) => (kolom === 'identifier' && prodiDariNim(nilai) ? { prodi: prodiDariNim(nilai) } : {})
   const ubahIsian = (kolom) => (event) => {
@@ -182,7 +166,6 @@ export function ManajemenAkunPage() {
       setTambahTerbuka(false)
       setIsianTambah(ISIAN_TAMBAH)
       hapusGalatTambah()
-      // Daftar langsung menampilkan akun yang baru dibuat.
       setCari(hasil.akun.identifier)
       setPeran('mahasiswa')
       setStatus('semua')
@@ -202,12 +185,10 @@ export function ManajemenAkunPage() {
     setSunting({ id: item.id, isian: isianDari(item) })
   }
 
-  // Kirim formulir memicu event invalid untuk setiap kolom yang salah: simpan pesannya.
   const catatKolomSalah = (event) => {
     const kolom = event.target
     setGalatKolom((lama) => ({ ...lama, [kolom.id]: pesanKolom(kolom) }))
   }
-  // Saat kolom yang sudah bermasalah diubah: perbarui pesannya, atau hapus bila isinya sudah benar.
   const periksaKolomSalah = (event) => {
     const kolom = event.target
     if (!galatKolom[kolom.id]) return

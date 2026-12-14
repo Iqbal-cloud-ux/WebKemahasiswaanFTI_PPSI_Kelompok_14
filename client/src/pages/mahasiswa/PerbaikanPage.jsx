@@ -7,21 +7,19 @@ import { acceptUntuk, periksaBerkas, ukuranTampil } from '../../utils/berkas.js'
 import { InputIsian } from '../../components/InputIsian.jsx'
 import { fokusKolom, periksaIsian, pesanIsian } from '../../utils/isian.js'
 
-// Perbaiki dan ajukan ulang (#77): mahasiswa membaca catatan staf, mengganti berkas yang Tidak Sesuai
-// (berkas lain boleh ikut diganti), lalu mengajukan ulang. Status kembali ke Diajukan.
 export function PerbaikanPage({ onSelesai, onOpenHistory }) {
   const { id } = useParams()
   const [detail, setDetail] = useState({ status: 'memuat', data: null, pesan: '' })
   const [keperluan, setKeperluan] = useState('')
-  const [isian, setIsian] = useState({}) // isian tambahan layanan: nama -> nilai
-  const [files, setFiles] = useState({}) // id syarat -> File
+  const [isian, setIsian] = useState({})
+  const [files, setFiles] = useState({})
   const [fileErrors, setFileErrors] = useState({})
   const [dragOver, setDragOver] = useState(null)
   const [sending, setSending] = useState(false)
   const [progres, setProgres] = useState(null)
   const [error, setError] = useState('')
   const [result, setResult] = useState(null)
-  const [galatIsian, setGalatIsian] = useState({}) // nama isian -> pesan di bawah kolom
+  const [galatIsian, setGalatIsian] = useState({})
   const [galatKeperluan, setGalatKeperluan] = useState('')
 
   useEffect(() => {
@@ -87,7 +85,6 @@ export function PerbaikanPage({ onSelesai, onOpenHistory }) {
   const daftarIsian = data.isian || []
   const isianBerubah = daftarIsian.some((item) => (isian[item.nama] || '').trim() !== ((data.data_isian || {})[item.nama] || ''))
 
-  // Saat kolom yang sudah bermasalah diubah, pesannya diperbarui atau dihapus bila isinya sudah benar.
   const ubahIsian = (item) => (nilai) => {
     setIsian((current) => ({ ...current, [item.nama]: nilai }))
     if (!galatIsian[item.nama]) return
@@ -102,7 +99,6 @@ export function PerbaikanPage({ onSelesai, onOpenHistory }) {
 
   const submit = async () => {
     const belum = wajibDiganti.filter((b) => !files[b.syarat_layanan_id])
-    // Kolom yang belum benar diberi pesan di bawahnya, lalu layar digulir ke kolom pertama.
     const pesanKeperluan = !data.keperluan_tetap && !keperluan.trim() ? 'Keperluan surat wajib diisi.' : ''
     const hasilIsian = periksaIsian(daftarIsian, isian)
     setGalatKeperluan(pesanKeperluan)

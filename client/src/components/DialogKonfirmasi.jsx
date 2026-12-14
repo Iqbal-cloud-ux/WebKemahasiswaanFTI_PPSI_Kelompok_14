@@ -3,8 +3,6 @@ import { AlertTriangle, HelpCircle, ShieldAlert } from 'lucide-react'
 
 const IKON = { bahaya: ShieldAlert, peringatan: AlertTriangle, info: HelpCircle }
 
-// Jendela konfirmasi bersama (lihat hooks/useKonfirmasi.js). Tombol Batal mendapat fokus lebih dulu agar
-// Enter yang tidak disengaja tidak menjalankan tindakan berisiko. Esc atau klik di luar kotak = Batal.
 export function DialogKonfirmasi({ dialog }) {
   const kotakRef = useRef(null)
   const batalRef = useRef(null)
@@ -27,7 +25,6 @@ export function DialogKonfirmasi({ dialog }) {
       return
     }
     if (event.key !== 'Tab') return
-    // Fokus tetap berputar di dalam jendela.
     const tombol = kotakRef.current?.querySelectorAll('button')
     if (!tombol?.length) return
     const pertama = tombol[0]

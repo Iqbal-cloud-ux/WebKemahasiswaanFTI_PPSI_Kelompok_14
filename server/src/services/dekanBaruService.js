@@ -1,14 +1,9 @@
-// Akun Dekan lewat skrip server (npm run buat-dekan), keputusan pengguna 8 Desember 2026.
-// Dipakai untuk dua keadaan: Dekan berganti orang, dan Dekan lupa kata sandi. Hasilnya selalu satu akun
-// Dekan aktif dengan kata sandi sementara acak yang wajib diganti saat masuk; akun Dekan lain dinonaktifkan
-// dan sesinya dicabut. Tidak ada endpoint HTTP untuk ini: hanya orang yang memegang server yang bisa menjalankannya.
 const bcrypt = require('bcryptjs');
 const { LogAktivitas } = require('../models/logModel');
 const { GalatAplikasi } = require('../utils/galat');
 const { buatSandiSementara } = require('./akunService');
 const { masalahEmailPegawai } = require('../utils/identitasAkun');
 
-// Pola sama dengan profilController (ubah identitas) dan akunService.
 const POLA_NIP = /^\d{8,30}$/;
 
 const bersihkan = (teks) => String(teks ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -18,14 +13,12 @@ const periksaData = ({ identifier, nama, email }) => {
   const kurang = [];
   if (!POLA_NIP.test(data.identifier)) kurang.push('NIP harus 8 sampai 30 digit angka (--nip)');
   if (data.nama.length < 3 || data.nama.length > 100) kurang.push('nama harus 3 sampai 100 karakter (--nama)');
-  const masalahEmail = masalahEmailPegawai(data.email); // email resmi @unand.ac.id atau @it.unand.ac.id
+  const masalahEmail = masalahEmailPegawai(data.email);
   if (masalahEmail) kurang.push(`${masalahEmail.replace(/\.$/, '')} (--email)`);
   if (kurang.length) throw new GalatAplikasi(`Data belum lengkap: ${kurang.join('; ')}.`, 400);
   return data;
 };
 
-// conn: koneksi dalam transaksi (utils/transaksi.js). Mengembalikan kata sandi sementara satu kali;
-// pemanggil hanya boleh menampilkannya, tidak menyimpannya atau menulisnya ke log.
 const siapkanAkunDekan = async (conn, masukan) => {
   const data = periksaData(masukan);
 
@@ -47,7 +40,6 @@ const siapkanAkunDekan = async (conn, masukan) => {
   const lama = cocok[0];
   let id;
   if (lama) {
-    // Dekan yang sama lupa kata sandi: akunnya dipakai lagi supaya riwayat keputusan tetap tersambung.
     id = lama.id;
     await conn.query(
       `UPDATE users SET identifier = ?, nama = ?, email = ?, password = ?, wajib_ganti_sandi = 1,
@@ -63,7 +55,6 @@ const siapkanAkunDekan = async (conn, masukan) => {
     id = hasil.insertId;
   }
 
-  // Hanya satu Dekan aktif: akun Dekan lain dinonaktifkan dan semua sesinya dicabut.
   const [lainnya] = await conn.query(
     "SELECT id, nama FROM users WHERE role = 'dekan' AND is_active = 1 AND id <> ? FOR UPDATE",
     [id]

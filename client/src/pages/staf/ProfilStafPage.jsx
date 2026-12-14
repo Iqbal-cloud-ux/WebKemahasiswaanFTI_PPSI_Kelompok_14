@@ -7,7 +7,6 @@ import { tandaiSalah } from '../../utils/validasiForm.js'
 import { perkecilFotoProfil } from '../../utils/fotoProfil.js'
 import { ROLE_LABELS, normalizeRole } from '../../utils/roles.js'
 
-// Unit kerja bawaan per peran bila portal tidak mengirim prop unitKerja.
 const UNIT_KERJA = {
   staf: 'Akademik - Fakultas Teknologi Informasi',
   'kepala-seksi': 'Seksi Umum & Akademik - Fakultas Teknologi Informasi',
@@ -17,10 +16,6 @@ const UNIT_KERJA = {
   dekan: 'Pimpinan Fakultas Teknologi Informasi',
 }
 
-// Profil staf dan pejabat (dipakai juga portal pimpinan dan Dekan): identitas hanya baca, ubah kontak,
-// dan ganti kata sandi (tersambung ke /api/profil). Label peran diambil dari users.role bila tidak dikirim.
-// bolehUbahIdentitas (hanya portal Dekan): kartu Identitas Akun untuk mengubah nama dan NIP akun sendiri,
-// dipakai saat akun Dekan diwariskan ke Dekan baru. Server tetap menolak peran lain.
 export function ProfilStafPage({ user, staffName, initials, onUpdateUser, roleLabel, unitKerja, bolehUbahIdentitas = false }) {
   const peran = normalizeRole(user?.role)
   const labelPeran = roleLabel || ROLE_LABELS[peran] || 'Staf Akademik'
@@ -96,7 +91,6 @@ export function ProfilStafPage({ user, staffName, initials, onUpdateUser, roleLa
       setIdentitasTerbuka(false)
       setFeedback({ type: 'success', message: 'Nama dan NIP akun disimpan. Gunakan NIP baru atau email untuk masuk berikutnya.' })
     } catch (galat) {
-      // Galat tampil di dalam jendela supaya isian tidak hilang dan mudah diperbaiki.
       setGalatIdentitas(galat.message)
     } finally {
       setSaving(false)
@@ -105,7 +99,6 @@ export function ProfilStafPage({ user, staffName, initials, onUpdateUser, roleLa
 
   const saveContactProfile = async (event) => {
     event.preventDefault()
-    // Kolom kosong atau email tidak valid sudah ditangani atribut required/type (ditandai merah tanpa pesan).
     setSaving(true)
     try {
       const profil = await bacaHasil(await ubahKontakRequest({ email: email.trim(), no_hp: phone.trim() }))
@@ -120,7 +113,6 @@ export function ProfilStafPage({ user, staffName, initials, onUpdateUser, roleLa
 
   const changePassword = async (event) => {
     event.preventDefault()
-    // Kolom kosong sudah ditangani atribut required (ditandai merah tanpa pesan).
     if (newPassword.length < 8 || !/[A-Z]/.test(newPassword) || !/[a-z]/.test(newPassword) || !/[0-9]/.test(newPassword) || !/[^A-Za-z0-9]/.test(newPassword)) {
       tandaiSalah(document.getElementById('staff-password-new'))
       setFeedback({ type: 'error', message: 'Kata sandi baru harus memenuhi seluruh persyaratan keamanan.' })

@@ -1,5 +1,3 @@
-// Indikator progres unggah berkas (KNF-05.c). persen = null: belum mengirim (tidak tampil).
-// Setelah 100%, berkas sudah sampai dan server sedang menyimpan pengajuan.
 export function ProgresUnggah({ persen }) {
   if (persen === null || persen === undefined) return null
   const selesai = persen >= 100

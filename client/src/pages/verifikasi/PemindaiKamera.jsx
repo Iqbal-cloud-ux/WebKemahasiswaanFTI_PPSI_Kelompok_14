@@ -4,8 +4,6 @@ import { buatPembacaVideo, pesanGalatKamera } from './bacaQr.js'
 
 const JEDA_PINDAI_MS = 120
 
-// Pratinjau kamera yang terus mencari QR. Dipasang hanya saat kamera dinyalakan; kamera dimatikan
-// saat komponen dilepas. onTemu(teks) mengembalikan true bila QR diterima (pemindaian berhenti).
 export function PemindaiKamera({ onTemu, onGalat }) {
   const videoRef = useRef(null)
   const panggilan = useRef({ onTemu, onGalat })

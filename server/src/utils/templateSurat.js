@@ -1,9 +1,3 @@
-// Template surat: variabel yang boleh dipakai, isi bawaan, dan pengisian variabel.
-// Dipakai server (draf dan penerbitan surat) dan seed (database/seed.js).
-
-// {{nama}}, {{nim}}, {{prodi}}, {{keperluan}} diisi saat draf dibuat dari data pengajuan.
-// {{ttd_...}} diisi dari penanda tangan yang ditunjuk untuk layanan (tabel penanda_tangan, migrasi 004).
-// {{no_surat}} dan {{tanggal}} baru diisi saat surat terbit (keputusan Dekan).
 const { GalatAplikasi } = require('./galat');
 
 const VARIABEL = {
@@ -25,15 +19,6 @@ const VARIABEL = {
 };
 const VARIABEL_TERBIT = ['no_surat', 'tanggal'];
 
-// Isian tambahan per layanan (kode_layanan), diisi mahasiswa saat mengajukan dan disimpan di
-// pengajuan.data_isian (migrasi 004). Staf memeriksanya terhadap dokumen pendukung dan mengoreksi lewat
-// isi draf. Setiap isian sekaligus menjadi variabel template {{nama}}. wajib bawaan true; maks = panjang maksimal.
-// jenis 'tanggal' = diisi lewat kalender (YYYY-MM-DD), tidak boleh lewat hari ini, dicetak "24 April 2000".
-// jenis 'angka' = hanya digit (misalnya SKS, NIP); jenis 'desimal' = digit dengan satu titik (misalnya IPK).
-// Isian tidak wajib yang kosong dicetak "-".
-// jenis 'pilihan' = dipilih dari daftar `pilihan` (dropdown); nilai lain ditolak.
-// jenis 'romawi' = angka Romawi (misalnya periode wisuda V); huruf kecil diubah menjadi kapital sebelum diperiksa.
-// pola + pesanPola = pemeriksaan format (teks regex, agar bisa dikirim ke tampilan sebagai JSON).
 const ISIAN_LAYANAN = {
   'AKTIF-ORTU': [
     { nama: 'ortu_nama', label: 'Nama orang tua/wali (beserta gelar bila ada)', maks: 150 },
@@ -47,15 +32,10 @@ const ISIAN_LAYANAN = {
     { nama: 'tanggal_lahir', label: 'Tanggal lahir', jenis: 'tanggal', maks: 10 },
     { nama: 'alamat', label: 'Alamat', maks: 200 },
     { nama: 'gelar_lulus', label: 'Ujian sarjana yang diluluskan', maks: 100, petunjuk: 'Contoh: Sarjana Komputer (S.Kom.) atau Sarjana Teknik (S.T.)' },
-    // Baris "Tanggal" di surat = tanggal lulus ujian sarjana (sidang atau ujian komprehensif), bukan tanggal
-    // yudisium (keputusan pengguna, 9 Desember 2026). Penjelasan ditaruh di label karena kolom tanggal tidak
-    // menampilkan petunjuk.
     { nama: 'tanggal_lulus', label: 'Tanggal lulus ujian sarjana (sidang/ujian komprehensif)', jenis: 'tanggal', maks: 10 },
     { nama: 'sks', label: 'Jumlah SKS', jenis: 'angka', maks: 3, pola: '^\\d{2,3}$', pesanPola: 'Jumlah SKS berupa angka, misalnya 147', petunjuk: 'Contoh: 147' },
     { nama: 'ipk', label: 'IPK', jenis: 'desimal', maks: 4, pola: '^(4\\.00?|4|[0-3](\\.\\d{1,2})?)$', pesanPola: 'IPK berupa angka 0 sampai 4.00 dengan titik, misalnya 3.45', petunjuk: 'Contoh: 3.45' },
     { nama: 'predikat', label: 'Predikat lulus', maks: 50, petunjuk: 'Sesuai transkrip, contoh: Sangat Memuaskan' },
-    // Periode wisuda Universitas Andalas yang akan diikuti, dicetak "Wisuda V Universitas Andalas". Dulu diisi staf
-    // di draf; sejak 12 Desember 2026 diisi mahasiswa dan staf cukup memeriksanya (keputusan pengguna).
     {
       nama: 'periode_wisuda', label: 'Periode wisuda yang akan diikuti', jenis: 'romawi', maks: 8,
       pola: '^(?=[IVXL])(XL|L?X{0,3})(IX|IV|V?I{0,3})$', pesanPola: 'Periode wisuda ditulis dengan angka Romawi, misalnya V',
@@ -66,11 +46,7 @@ const ISIAN_LAYANAN = {
     { nama: 'alamat_rumah', label: 'Alamat rumah', maks: 200 },
     { nama: 'nama_beasiswa', label: 'Nama beasiswa yang diajukan', maks: 150, petunjuk: 'Contoh: Beasiswa ABC Tahun 2026' },
   ],
-  // Alasan pengunduran diri harus sama dengan yang dicentang dan ditulis mahasiswa di formulir permohonan resmi FTI
-  // yang diunggah sebagai dokumen pendukung (keputusan 6 Desember 2026). Pilihannya disalin persis dari formulir itu.
-  // Staf memeriksa kesamaannya saat verifikasi.
   'UNDUR-DIRI': [
-    // Kolom formulir permohonan resmi (utils/formulirLampiran.js); nama, NIM, program studi, dan nomor HP dari profil.
     { nama: 'alamat_lengkap', label: 'Alamat lengkap', maks: 200 },
     { nama: 'ipk_terakhir', label: 'IPK terakhir', jenis: 'desimal', maks: 4, pola: '^(4\\.00?|4|[0-3](\\.\\d{1,2})?)$', pesanPola: 'IPK berupa angka 0 sampai 4.00 dengan titik, misalnya 3.10', petunjuk: 'Contoh: 3.10' },
     { nama: 'jumlah_sks', label: 'Jumlah SKS', jenis: 'angka', maks: 3, pola: '^\\d{1,3}$', pesanPola: 'Jumlah SKS berupa angka, misalnya 84', petunjuk: 'Contoh: 84' },
@@ -93,27 +69,17 @@ const ISIAN_LAYANAN = {
   ],
 };
 
-// Layanan yang suratnya berupa formulir untuk mahasiswa (keputusan 25 November 2026): mahasiswa mengunduh
-// formulir yang sudah terisi datanya, mencetak, menempel meterai, menandatangani, memindai, lalu mengunggahnya
-// sebagai PDF pada syarat bernama di bawah. Staf memeriksa isi dan kejelasan pindaian.
 const FORMULIR_MAHASISWA = {
   'TIDAK-BEASISWA': 'Surat pernyataan bermeterai yang sudah ditandatangani (hasil pindai)',
 };
 
-// Layanan yang suratnya tidak bernomor, mengikuti contoh surat resmi (keputusan 26 November 2026).
-// Saat terbit tidak mengambil nomor urut; surat_resmi.no_surat dibiarkan kosong.
 const LAYANAN_TANPA_NOMOR = ['TIDAK-BEASISWA'];
 
-// Variabel yang diisi staf langsung di isi draf (tidak diisi mahasiswa). Di draf baru muncul sebagai penanda
-// [ISI OLEH STAF: ...]; draf tidak bisa diteruskan ke pimpinan selama penanda itu masih ada.
-// Saat ini kosong: periode wisuda pindah ke isian mahasiswa (12 Desember 2026). Mekanismenya tetap ada untuk
-// variabel serupa di kemudian hari, dan draf lama yang masih memuat penanda tetap tertahan sampai diisi.
 const VARIABEL_STAF = {};
 const PENANDA_ISI_STAF = '[ISI OLEH STAF:';
 const penandaIsiStaf = () => Object.fromEntries(Object.entries(VARIABEL_STAF).map(([nama, arti]) => [nama, `${PENANDA_ISI_STAF} ${arti}]`]));
 
 const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-// "2000-04-24" -> "24 April 2000"; null bila bukan tanggal yang sah.
 const formatTanggalIndonesia = (teks) => {
   const cocok = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(teks || ''));
   if (!cocok) return null;
@@ -123,7 +89,6 @@ const formatTanggalIndonesia = (teks) => {
   return `${hari} ${BULAN[bulan - 1]} ${tahun}`;
 };
 
-// Layanan dengan keperluan tetap: kolom Keperluan tidak ditampilkan ke mahasiswa dan diisi teks ini.
 const KEPERLUAN_TETAP = {
   'AKTIF-ORTU': 'Untuk Mendapatkan Tunjangan Anak/Taspen/BPJS',
   'TIDAK-BEASISWA': 'Persyaratan pengajuan beasiswa',
@@ -132,8 +97,6 @@ const KEPERLUAN_TETAP = {
 Object.values(ISIAN_LAYANAN).flat().forEach((isian) => { VARIABEL[isian.nama] = `Isian mahasiswa: ${isian.label}`; });
 Object.entries(VARIABEL_STAF).forEach(([nama, arti]) => { VARIABEL[nama] = `Diisi staf di isi draf: ${arti}`; });
 
-// Kelompok variabel untuk panel variabel di editor template (keputusan 7 Desember 2026). Isian khusus layanan
-// hanya ditampilkan dan diterima untuk layanan pemiliknya (ISIAN_LAYANAN), lihat variabelLayananLain.
 const GRUP_VARIABEL = [
   { judul: 'Data mahasiswa dan pengajuan', variabel: ['nama', 'nim', 'prodi', 'jenjang', 'no_hp', 'keperluan', 'semester_berjalan', 'tahun_akademik'] },
   { judul: 'Penanda tangan', variabel: ['ttd_nama', 'ttd_nip', 'ttd_pangkat', 'ttd_jabatan', 'ttd_atas_nama'] },
@@ -142,8 +105,6 @@ const GRUP_VARIABEL = [
 ].filter((grup) => grup.variabel.length);
 const variabelIsianLayanan = (kodeLayanan) => (ISIAN_LAYANAN[kodeLayanan] || []).map((isian) => isian.nama);
 
-// Variabel isian milik layanan LAIN yang dipakai di teks template layanan ini, misalnya {{ortu_nama}} di
-// template Surat Keterangan Lulus. Di surat lain nilainya selalu kosong, jadi ditolak saat menyimpan.
 const variabelLayananLain = (kodeLayanan, teks = '') => {
   const milikSendiri = new Set(variabelIsianLayanan(kodeLayanan));
   const semuaIsian = new Set(Object.values(ISIAN_LAYANAN).flat().map((isian) => isian.nama));
@@ -151,7 +112,6 @@ const variabelLayananLain = (kodeLayanan, teks = '') => {
     .filter((nama) => semuaIsian.has(nama) && !milikSendiri.has(nama));
 };
 
-// Contoh nilai isian layanan untuk pratinjau template. Semuanya DATA PALSU (repositori publik).
 const CONTOH_ISIAN = {
   ortu_nama: 'Budi Santoso, S.E.', ortu_nip: '197001012000031001', ortu_pangkat: 'Penata Tk. I / III/d',
   ortu_unit_kerja: 'Bagian Keuangan', ortu_instansi: 'Pemerintah Kota Contoh', tempat_lahir: 'Padang',
@@ -166,8 +126,6 @@ const contohIsianLayanan = (kodeLayanan) => Object.fromEntries((ISIAN_LAYANAN[ko
   return [isian.nama, CONTOH_ISIAN[isian.nama] || `[${isian.label}]`];
 }));
 
-// Memeriksa isian tambahan dari mahasiswa untuk satu layanan. masukan boleh objek atau teks JSON (FormData).
-// Mengembalikan objek { nama: nilai } yang sudah dirapikan; isian yang tidak dikenal dibuang.
 const validasiDataIsian = (kodeLayanan, masukan) => {
   const daftar = ISIAN_LAYANAN[kodeLayanan] || [];
   if (!daftar.length) return null;
@@ -203,8 +161,6 @@ const validasiDataIsian = (kodeLayanan, masukan) => {
   return hasil;
 };
 
-// Nilai isian untuk dicetak di surat: hanya isian yang terdaftar untuk layanan itu, tanggal ditulis
-// "24 April 2000", dan semuanya dibersihkan dari tanda tata letak.
 const nilaiIsianSurat = (kodeLayanan, data = {}) => Object.fromEntries((ISIAN_LAYANAN[kodeLayanan] || []).map((isian) => {
   const nilai = data[isian.nama] ?? '';
   if (!String(nilai).trim()) return [isian.nama, '-'];
@@ -213,15 +169,12 @@ const nilaiIsianSurat = (kodeLayanan, data = {}) => Object.fromEntries((ISIAN_LA
 }));
 const POLA_VARIABEL = /\{\{\s*([a-z_]+)\s*\}\}/g;
 
-// Nilai dari isian pengguna dibersihkan sebelum dimasukkan ke template, agar tidak bisa menambah baris
-// atau tanda tata letak (lihat aturan penulisan di server/src/services/pdfService.js).
 const bersihkanNilai = (nilai) => String(nilai ?? '')
   .replace(/\*|__|::|>>|\[\[|\]\]|\|/g, '')
   .replace(/\s+/g, ' ')
   .replace(/^(\s*(\^|>|\[\d{1,2}\]))+/, '')
   .trim();
 
-// Variabel penanda tangan dari data penanda tangan ({ nama, nip, pangkat_golongan, jabatan, atas_nama }).
 const nilaiPenandaTangan = (pt) => (pt ? {
   ttd_nama: bersihkanNilai(pt.nama),
   ttd_nip: bersihkanNilai(pt.nip || '-'),
@@ -238,11 +191,6 @@ const KEPALA_SURAT = [
   'Kampus Universitas Andalas, Limau Manis, Padang',
 ].join('\n');
 
-// Kaki dan isi bawaan untuk layanan tanpa contoh surat resmi (Penyesuaian UKT, Pengembalian UKT,
-// Kliring/Wisuda) dan layanan baru buatan staf. Jabatan dan nama diambil dari penanda tangan yang ditunjuk
-// staf untuk layanan itu ({{ttd_...}}), bukan ditulis "Dekan", karena penandatangan berbeda per surat
-// (docs/alur-status.md). Akibatnya draf baru bisa dibuat setelah layanan punya penanda tangan aktif.
-// Kalimat pengesahan mengikuti AGENTS.md aturan 4: jangan menyebut "tersertifikasi" atau "berkekuatan hukum".
 const KAKI_SURAT = [
   'Padang, {{tanggal}}',
   '{{ttd_atas_nama}}',
@@ -270,13 +218,9 @@ const isiBawaan = (namaLayanan) => [
   'Surat ini dibuat untuk keperluan: {{keperluan}}.',
 ].join('\n');
 
-// Nama variabel di teks yang tidak dikenal (untuk validasi saat staf menyimpan template).
 const variabelTidakDikenal = (teks = '') => [...new Set([...String(teks).matchAll(POLA_VARIABEL)].map((m) => m[1]))]
   .filter((nama) => !VARIABEL[nama]);
 
-// Mengganti variabel yang ada di nilai; variabel lain dibiarkan apa adanya.
-// Baris yang hanya berisi variabel dan semuanya bernilai kosong dihapus (misalnya {{ttd_atas_nama}} untuk
-// surat yang ditandatangani Dekan langsung), agar tidak menjadi baris kosong yang mengubah tata letak.
 const isiVariabel = (teks = '', nilai = {}) => String(teks).split('\n')
   .filter((baris) => {
     const nama = [...baris.matchAll(POLA_VARIABEL)].map((m) => m[1]);

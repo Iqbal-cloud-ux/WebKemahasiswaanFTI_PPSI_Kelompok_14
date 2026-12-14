@@ -1,4 +1,3 @@
-// Semester berjalan dari angkatan (sama dengan server/src/utils/semester.js: semester ganjil mulai Agustus).
 export const hitungSemester = (angkatan, tanggal = new Date()) => {
   const tahunMasuk = Number(angkatan)
   if (!Number.isInteger(tahunMasuk) || tahunMasuk <= 0) return null

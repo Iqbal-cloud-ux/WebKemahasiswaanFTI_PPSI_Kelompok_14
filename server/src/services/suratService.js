@@ -28,8 +28,6 @@ const bacaBerkasTerbit = async (filePath, ekstensi, label) => {
   return fs.promises.readFile(lokasi);
 };
 
-// aktor (opsional): bila mahasiswa, kepemilikan diperiksa SEBELUM status surat, agar mahasiswa lain
-// tidak bisa mengetahui status pengajuan orang lain dari pesan "belum diterbitkan".
 const ambilSuratTerbit = async (pengajuanId, aktor = null) => {
   const [[row]] = await db.query(
     `SELECT p.no_referensi, p.mahasiswa_id, p.status, s.status_draf, s.no_surat,

@@ -1,6 +1,3 @@
-// Cek kesehatan server untuk pemantau uptime (KNF-02.b, keputusan pengguna 9 Desember 2026), misalnya UptimeRobot.
-// Publik tanpa login, jadi jawabannya sengaja minimal: tidak memuat data pengguna, versi, konfigurasi, atau pesan
-// galat database. 200 = server dan database sehat; 503 = database tidak menjawab.
 const db = require('../config/db');
 
 const BATAS_WAKTU_MS = 3000;

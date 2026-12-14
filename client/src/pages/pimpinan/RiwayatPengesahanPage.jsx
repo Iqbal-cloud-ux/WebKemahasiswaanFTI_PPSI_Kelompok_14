@@ -5,13 +5,11 @@ import { riwayatParafRequest } from '../../services/api.js'
 import { formatWaktu, statusStaf } from '../../utils/statusPengajuan.js'
 
 const KEPUTUSAN = {
-  approved: { label: 'Disetujui', kelas: 'selesai' }, // paraf, tanda tangan, atau Mengetahui
+  approved: { label: 'Disetujui', kelas: 'selesai' },
   returned: { label: 'Dikembalikan', kelas: 'perlu-perbaikan' },
   rejected: { label: 'Ditolak', kelas: 'ditolak' },
 }
 
-// Riwayat Persetujuan (#89): statistik dan daftar surat yang sudah diparaf, disetujui, dikembalikan, atau
-// ditolak pimpinan yang login.
 export function RiwayatPengesahanPage({ onPeriksa }) {
   const [riwayat] = useDataServer(riwayatParafRequest, { statistik: { total: 0, diparaf: 0, dikembalikan: 0, ditolak: 0 }, riwayat: [] })
   const [search, setSearch] = useState('')

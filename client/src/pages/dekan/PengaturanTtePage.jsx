@@ -11,8 +11,6 @@ const KOSONG = {
   updated_at: null,
 }
 
-// Dipakai Dekan dan portal pimpinan (kasi, kakor, wadek1, wadek2). Setiap pejabat hanya mengelola konfigurasi
-// miliknya sendiri (migrasi 010); portal pimpinan mengirim fungsi request /api/paraf/pengaturan-tte.
 export function PengaturanTtePage({ ambilRequest = pengaturanTteRequest, simpanRequest = simpanPengaturanTteRequest }) {
   const [hasil, muatUlang] = useDataServer(ambilRequest, KOSONG)
   const [perubahan, setPerubahan] = useState({})

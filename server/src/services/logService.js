@@ -1,6 +1,3 @@
-// Log Aktivitas khusus Dekan (keputusan tim 27 November 2026): log audit seluruh sistem,
-// hanya bisa DIBACA (AGENTS.md aturan 5: log tidak bisa diubah atau dihapus lewat antarmuka).
-// Alamat IP sengaja tidak dikirim ke client; tetap tersimpan di database untuk investigasi teknis.
 const db = require('../config/db');
 const { GalatAplikasi } = require('../utils/galat');
 
@@ -33,7 +30,6 @@ const bilanganBulat = (nilai, bawaan, maks) => {
   return Math.min(angka, maks);
 };
 
-// Memeriksa filter dari query string. Nilai kosong berarti tanpa filter.
 const validasiFilter = (masukan = {}) => {
   const cari = typeof masukan.cari === 'string' ? masukan.cari.trim() : '';
   if (cari.length > 100) throw new GalatAplikasi('Kata pencarian maksimal 100 karakter', 400);
@@ -55,7 +51,6 @@ const validasiFilter = (masukan = {}) => {
   };
 };
 
-// Tanda % dan _ di kata pencarian dicari apa adanya, bukan sebagai pola LIKE.
 const polaLike = (teks) => `%${teks.replace(/[\\%_]/g, '\\$&')}%`;
 
 const bangunKondisi = (filter) => {

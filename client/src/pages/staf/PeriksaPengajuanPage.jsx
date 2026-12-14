@@ -16,13 +16,11 @@ const KEPUTUSAN = {
   tolak: { tombol: 'Tolak', kelas: 'staff-review-reject' },
 }
 
-// Periksa dan verifikasi satu pengajuan (#71, #72, #74). Data diambil dari GET /api/pengajuan/:id;
-// keputusan dikirim ke POST /api/pengajuan/:id/pemeriksaan. onSelesai memuat ulang daftar di StafPortal.
 export function PeriksaPengajuanPage({ pengajuanId, onClose, onSelesai, onBuatDraf }) {
   const { konfirmasi, dialog } = useKonfirmasi()
   const [detail, setDetail] = useState({ status: 'memuat', data: null, pesan: '' })
   const [versi, setVersi] = useState(0)
-  const [hasilBerkas, setHasilBerkas] = useState({}) // id berkas -> { status_verifikasi, catatan }
+  const [hasilBerkas, setHasilBerkas] = useState({})
   const [note, setNote] = useState('')
   const [feedback, setFeedback] = useState(null)
   usePesanOtomatis(feedback, () => setFeedback(null), feedback?.type === 'success')
@@ -37,7 +35,6 @@ export function PeriksaPengajuanPage({ pengajuanId, onClose, onSelesai, onBuatDr
       .then((data) => {
         if (!aktif) return
         setDetail({ status: 'siap', data, pesan: '' })
-        // Tanda awal mengikuti hasil pemeriksaan sebelumnya (misalnya berkas yang sudah sesuai sebelum perbaikan).
         setHasilBerkas(Object.fromEntries(data.berkas.map((b) => [b.id, {
           status_verifikasi: b.status_verifikasi === 'belum_diperiksa' ? '' : b.status_verifikasi,
           catatan: b.catatan_verifikasi || '',
@@ -74,7 +71,6 @@ export function PeriksaPengajuanPage({ pengajuanId, onClose, onSelesai, onBuatDr
   const submitDecision = async (keputusan) => {
     const belumDitandai = data.berkas.filter((b) => !hasilBerkas[b.id]?.status_verifikasi)
     if (keputusan === 'verifikasi' && belumDitandai.length > 0) {
-      // Gulir ke dokumen pertama yang belum ditandai Sesuai/Tidak Sesuai.
       const pilihan = document.querySelector(`input[name="document-${belumDitandai[0].id}"]`)
       pilihan?.scrollIntoView({ behavior: 'smooth', block: 'center' })
       pilihan?.focus({ preventScroll: true })
@@ -143,7 +139,6 @@ export function PeriksaPengajuanPage({ pengajuanId, onClose, onSelesai, onBuatDr
                 <div><dt>Semester</dt><dd>{teksSemester(data.mahasiswa.angkatan)}</dd></div>
                 <div><dt>Layanan</dt><dd>{data.layanan.nama_layanan}</dd></div>
                 <div><dt>Keperluan</dt><dd>{data.keperluan}</dd></div>
-                {/* Isian tambahan dari mahasiswa (misalnya data orang tua): periksa terhadap dokumen pendukung. */}
                 {(data.isian || []).map((item) => <div key={item.nama}><dt>{item.label}</dt><dd>{tampilIsian(item, data.data_isian?.[item.nama])}</dd></div>)}
                 {data.catatan_revisi && <div><dt>Catatan terakhir untuk mahasiswa</dt><dd>{data.catatan_revisi}</dd></div>}
               </dl>

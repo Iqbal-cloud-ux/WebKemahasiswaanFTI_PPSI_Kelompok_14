@@ -1,10 +1,3 @@
-// Menimpa template_surat di database yang sudah berjalan dengan template resmi dari database/templateResmi.js.
-// Jalankan dari folder server:
-//   npm run template:resmi                 semua layanan yang ada di templateResmi.js
-//   npm run template:resmi -- AKTIF-PRIBADI  hanya layanan tertentu (boleh lebih dari satu kode)
-//
-// PERHATIAN: suntingan staf pada template dan format nomor surat layanan itu ikut tertimpa. Draf yang sudah disimpan
-// (surat_resmi.isi_draf) tidak berubah. Setiap template yang ditimpa dicatat di log_aktivitas.
 require('dotenv').config();
 const db = require('../src/config/db');
 const { LogAktivitas } = require('../src/models/logModel');

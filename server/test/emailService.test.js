@@ -1,7 +1,6 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 
-// Database dan Nodemailer tiruan: tidak ada email yang benar-benar dikirim.
 const dbPath = require.resolve('../src/config/db');
 const nodemailerPath = require.resolve('nodemailer');
 const kueri = [];
@@ -113,7 +112,6 @@ test('akun uji dari seed tidak dikirimi email sungguhan walau email notifikasiny
   assert.equal(akunSeedUji('staf@it.unand.ac.id'), false);
   assert.equal(akunSeedUji(null), false);
 
-  // Ethereal tidak sampai ke penerima sungguhan, jadi akun uji tetap boleh dicoba di sana.
   process.env.EMAIL_MODE = 'ethereal';
   terkirim.length = 0;
   antrean = [{ ...BARIS, id: 3, email_resmi: '2311529001_mahasiswauji@student.unand.ac.id' }];

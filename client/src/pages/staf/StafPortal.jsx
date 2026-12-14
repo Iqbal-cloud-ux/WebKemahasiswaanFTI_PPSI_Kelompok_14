@@ -21,8 +21,6 @@ import { PeriksaPengajuanPage } from './PeriksaPengajuanPage.jsx'
 import { ProfilStafPage } from './ProfilStafPage.jsx'
 import { RekapPage } from './RekapPage.jsx'
 
-// Alamat tiap menu staf; kuncinya = label menu di layouts/StaffLayout.jsx.
-// Nama rute [BELUM FINAL], mengikuti pola /staf/...
 const PAGE_PATHS = {
   Beranda: '/staf',
   'Daftar Pengajuan': '/staf/pengajuan',
@@ -32,7 +30,6 @@ const PAGE_PATHS = {
   'Manajemen Akun': '/staf/akun',
   'Rekapitulasi & Laporan': '/staf/rekap',
   Profil: '/staf/profil',
-  // Menu pengganti (delegasi wewenang, migrasi 016): tampil bila staf pernah atau sedang menerima delegasi.
   'Tugas Pengganti (Plh.)': '/staf/plh',
   'Riwayat Plh.': '/staf/plh/riwayat',
   'Delegasi Wewenang': '/staf/delegasi',
@@ -43,18 +40,13 @@ const pageFromPath = (pathname) => {
   return Object.keys(PAGE_PATHS).find((label) => PAGE_PATHS[label] === path) || null
 }
 
-// Portal staf: memeriksa hak akses ke server, lalu menampilkan halaman sesuai alamat.
-// Untuk menambah halaman staf: buat file di folder ini, tambahkan di PAGE_PATHS,
-// NAVIGATION (layouts/StaffLayout.jsx), dan <Route> di bawah.
 export function StafPortal({ user, onUpdateUser, onLogout }) {
   const location = useLocation()
   const navigate = useNavigate()
   const [access, setAccess] = useState({ status: 'checking', message: '' })
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [selectedSubmission, setSelectedSubmission] = useState(null)
-  // Seluruh pengajuan dari server; dimuat ulang setelah staf mengambil keputusan pemeriksaan.
   const [pengajuan, muatPengajuan] = useDataServer(daftarSemuaPengajuanRequest)
-  // Delegasi wewenang yang diterima staf ini (Kepala Seksi atau pejabat lain menunjuknya sebagai Plh.).
   const [delegasi] = useDataServer(daftarDelegasiRequest, { delegasi: [] })
   const jumlahPlh = useJumlahAntrean(antreanParafRequest, location.pathname)
   const pernahPlh = delegasi.data.delegasi.some((d) => d.penerima_id === user.id)
@@ -65,12 +57,10 @@ export function StafPortal({ user, onUpdateUser, onLogout }) {
         { label: 'Delegasi Wewenang', icon: UserRoundCheck },
       ]
     : []
-  // Muat ulang tiap menit agar lonceng tugas dan daftar mengikuti pengajuan baru.
   useEffect(() => {
     const pewaktu = window.setInterval(muatPengajuan, 60 * 1000)
     return () => window.clearInterval(pewaktu)
   }, [muatPengajuan])
-  // Jumlah tugas untuk lonceng: berkas menunggu diperiksa dan draf yang perlu disusun/direvisi.
   const tugas = pengajuan.status === 'siap'
     ? {
         periksa: pengajuan.data.filter((item) => item.status === 'diajukan').length,
@@ -109,8 +99,6 @@ export function StafPortal({ user, onUpdateUser, onLogout }) {
     year: 'numeric',
   }).format(new Date())
 
-  // filter (opsional) = filter awal halaman tujuan, misalnya { tab: 'Perlu Perbaikan' } dari kartu Beranda.
-  // Dikirim lewat state navigasi agar tidak menempel di URL; membuka menu dari sidebar tetap tanpa filter.
   const openPage = (label, filter) => {
     setSidebarOpen(false)
     setSelectedSubmission(null)
@@ -150,7 +138,6 @@ export function StafPortal({ user, onUpdateUser, onLogout }) {
           {activePage === 'Beranda' && <div className="staff-breadcrumb">Layanan Kemahasiswaan FTI <span>/</span> Beranda</div>}
           {activePage === 'Beranda' && <div className="staff-dashboard-heading"><h1>Beranda</h1><p>{today} · Ringkasan layanan dan pekerjaan yang perlu Anda tindak lanjuti.</p></div>}
 
-          {/* Periksa pengajuan tampil menimpa halaman aktif (dari Beranda atau Daftar Pengajuan). */}
           {selectedSubmission ? (
             <PeriksaPengajuanPage key={selectedSubmission.id} pengajuanId={selectedSubmission.id} onClose={closeReview} onSelesai={muatPengajuan} onBuatDraf={buatDrafDariPemeriksaan} />
           ) : (

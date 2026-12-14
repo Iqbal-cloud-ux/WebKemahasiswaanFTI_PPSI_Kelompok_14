@@ -6,9 +6,6 @@ const { GalatAplikasi } = require('../utils/galat');
 const { enkripsiRahasia } = require('../utils/enkripsiTte');
 const { PERAN_PENANDATANGAN, NAMA_PERAN } = require('../utils/rantaiPersetujuan');
 
-// Pengaturan TTE milik setiap pejabat penandatangan (migrasi 010, keputusan 6 Desember 2026):
-// satu baris config_tte per akun (config_tte.user_id). Pejabat hanya membaca dan mengubah miliknya sendiri.
-
 const PENYEDIA = ['Internal Engine FTI', 'External BSrE API'];
 const KONFIGURASI_KOSONG = {
   provider_name: PENYEDIA[0],
@@ -143,10 +140,6 @@ const simpanPengaturan = async ({ data, aktor, ipAddress }) => {
   });
 };
 
-// Keterangan untuk log penerbitan (dipanggil di dalam transaksi penerbitan). Ada dua jenis TTE: Internal
-// Engine FTI (dibuat sistem ini: hash SHA-256, QR, halaman /verifikasi) dan External BSrE API (TTE resmi dari
-// penyedia luar). Integrasi BSrE belum dibuat, jadi surat selalu disahkan Internal Engine FTI; pengaturan
-// pejabat hanya dicatat dan tidak menolak penerbitan (keputusan pengguna, 6 Desember 2026).
 const keteranganTtePenerbitan = async (executor, userId) => {
   const [baris] = await executor.query(
     'SELECT provider_name, is_active FROM config_tte WHERE user_id = ? LIMIT 1',

@@ -1,5 +1,3 @@
-// Delegasi wewenang sementara (migrasi 016). Semua pejabat dan Staf Akademik (yang bisa menjadi pengganti) boleh
-// membuka daftar; siapa boleh membuat atau mencabut diperiksa di services/delegasiService.js.
 const express = require('express');
 const router = express.Router();
 const delegasi = require('../controllers/delegasiController');

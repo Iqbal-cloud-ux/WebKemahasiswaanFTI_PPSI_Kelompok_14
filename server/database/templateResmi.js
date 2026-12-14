@@ -1,16 +1,3 @@
-// Template surat yang mengikuti contoh surat resmi FTI Unand (diterima 25 November 2026).
-// Dipakai oleh seed (database baru) dan oleh perbaruiTemplateResmi.js (database yang sudah berjalan).
-// Aturan penulisan ([[logo]], ::, **, [[ttd]], dan seterusnya) dijelaskan di docs/data.md dan
-// server/src/services/pdfService.js. Variabel {{...}} terdaftar di server/src/utils/templateSurat.js.
-//
-// Isi di sini hanya kerangka dan teks tetap. Jangan menyalin nama, NIM, NIP, tanda tangan, atau stempel
-// dari contoh surat resmi; semua data orang diisi lewat variabel.
-// Layanan yang belum punya contoh surat resmi (Penyesuaian UKT, Pengembalian UKT, Kliring/Wisuda)
-// sengaja tidak ada di sini.
-
-// Kop surat FTI. Pemenggalan nama kementerian berbeda antarcontoh surat resmi, jadi dua baris pertama
-// bisa diberikan per template. Bawaan: sesuai contoh Surat Keterangan Aktif Kuliah (Keperluan Pribadi).
-// telp = true menambahkan nomor telepon fakultas di baris kontak (seperti contoh Surat Keterangan Lulus).
 const kopFti = (baris1 = 'KEMENTERIAN PENDIDIKAN TINGGI,', baris2 = 'SAINS DAN TEKNOLOGI', { telp = false } = {}) => [
   '[[logo]]',
   `[18] ${baris1}`,
@@ -24,14 +11,11 @@ const kopFti = (baris1 = 'KEMENTERIAN PENDIDIKAN TINGGI,', baris2 = 'SAINS DAN T
 ].join('\n');
 const KOP_FTI = kopFti();
 
-// Kalimat pengesahan mengikuti AGENTS.md aturan 4: jangan menyebut "tersertifikasi" atau "berkekuatan hukum".
 const KETERANGAN_PENGESAHAN = [
   'Dokumen ini disahkan melalui persetujuan elektronik beserta kode verifikasi.',
   'Keaslian dokumen dapat diperiksa dengan memindai kode QR pada surat ini.',
 ];
 
-// Blok tanda tangan satu pejabat di kanan: tanggal, "atas nama" (dihapus bila kosong), jabatan,
-// ruang tanda tangan/QR, nama tebal, NIP.
 const KAKI_PEJABAT = [
   'Padang, {{tanggal}}',
   '{{ttd_atas_nama}}',
@@ -44,9 +28,7 @@ const KAKI_PEJABAT = [
 ].join('\n');
 
 const TEMPLATE_RESMI = {
-  // 1. Surat Keterangan Aktif Kuliah (Keperluan Pribadi). Keperluan diisi mahasiswa.
   'AKTIF-PRIBADI': {
-    // Format nomor awal sesuai pola di contoh surat resmi; staf bisa mengubahnya di menu Jenis Layanan & Template.
     formatNomor: 'B/{urut}/UN.16.15/KM.00.00/{tahun}',
     header: KOP_FTI,
     isi: [
@@ -75,13 +57,10 @@ const TEMPLATE_RESMI = {
     footer: KAKI_PEJABAT,
   },
 
-  // 2. Surat Keterangan Aktif Kuliah (Keperluan Orang Tua). Data orang tua diisi mahasiswa (ISIAN_LAYANAN) dan
-  //    keperluan tetap (KEPERLUAN_TETAP), keduanya di server/src/utils/templateSurat.js.
   'AKTIF-ORTU': {
     formatNomor: 'B/{urut}/UN.16.15.WD1/KM.00.00/{tahun}',
     header: kopFti('KEMENTERIAN PENDIDIKAN TINGGI, SAINS,', 'DAN TEKNOLOGI'),
     isi: [
-      // Contoh resmi memakai huruf lebih kecil agar 16 baris data muat satu halaman.
       '[[ukuran 11]]',
       '[13] ^ __SURAT  KETERANGAN__',
       '^ Nomor : {{no_surat}}',
@@ -115,9 +94,6 @@ const TEMPLATE_RESMI = {
     footer: KAKI_PEJABAT,
   },
 
-  // 3. Surat Keterangan Lulus. Huruf isi Arial (Helvetica) seperti contoh resmi; nama kementerian di kop
-  //    memakai nama terbaru (keputusan 25 November 2026). Data kelulusan diisi mahasiswa (ISIAN_LAYANAN),
-  //    periode wisuda juga diisi mahasiswa sejak 12 Desember 2026 (dulu staf), pas foto dari syarat "Pas foto 3x4" (JPG/PNG).
   'KET-LULUS': {
     formatNomor: 'T/{urut}/UN16.15.D/PK.05.00/{tahun}',
     header: kopFti('KEMENTERIAN PENDIDIKAN TINGGI, SAINS,', 'DAN TEKNOLOGI', { telp: true }),
@@ -158,12 +134,6 @@ const TEMPLATE_RESMI = {
     ].join('\n'),
   },
 
-  // 4. Surat Pernyataan Tidak Sedang Menerima Beasiswa dari Sumber Lain. Berbeda dengan surat lain, ini
-  //    FORMULIR untuk mahasiswa (FORMULIR_MAHASISWA di templateSurat.js): diunduh sudah terisi data, dicetak,
-  //    ditempel meterai, ditandatangani, dipindai, lalu diunggah sebagai PDF. Contoh resmi tidak bernomor.
-  //    Tanggal "Padang," dibiarkan kosong untuk ditulis tangan, seperti contoh resmi. Kalimat persetujuan
-  //    elektronik dan kode QR tidak dicetak di formulir; keduanya ditempel di atas pindaian saat Wakil Dekan I
-  //    "Mengetahui", di posisi yang ia atur (bawaan: kolom kiri; docs/alur-status.md).
   'TIDAK-BEASISWA': {
     formatNomor: null,
     header: kopFti('KEMENTERIAN PENDIDIKAN TINGGI, SAINS,', 'DAN TEKNOLOGI', { telp: true }),
@@ -185,7 +155,6 @@ const TEMPLATE_RESMI = {
       '',
       'Demikian, surat pernyataan ini saya buat sebagai persyaratan pengajuan Beasiswa {{nama_beasiswa}}',
       '',
-      // Contoh resmi menulis "surat rekomendasi"; diganti "surat pernyataan" (keputusan pengguna, 6 Desember 2026).
       'Demikian surat pernyataan ini dibuat untuk dapat digunakan sebagaimana mestinya.',
     ].join('\n'),
     footer: [
@@ -198,8 +167,6 @@ const TEMPLATE_RESMI = {
     ].join('\n'),
   },
 
-  // 5. Surat Pengunduran Diri: surat pengantar fakultas kepada Wakil Rektor I (keputusan 25 November 2026),
-  //    satu mahasiswa per pengajuan. Tanggal surat di kanan atas sejajar baris Nomor, seperti contoh resmi.
   'UNDUR-DIRI': {
     formatNomor: 'T/{urut}/UN16.15.D/KM.00.06/{tahun}',
     header: kopFti('KEMENTERIAN PENDIDIKAN TINGGI, SAINS,', 'DAN TEKNOLOGI'),

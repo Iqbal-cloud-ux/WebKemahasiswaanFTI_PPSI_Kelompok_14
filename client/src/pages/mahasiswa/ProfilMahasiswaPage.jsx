@@ -7,7 +7,6 @@ import { usePesanOtomatis } from '../../hooks/usePesanOtomatis.js'
 import { tandaiSalah } from '../../utils/validasiForm.js'
 import { perkecilFotoProfil } from '../../utils/fotoProfil.js'
 
-// Profil mahasiswa: data akademik hanya baca, ubah kontak, ganti kata sandi.
 export function ProfilMahasiswaPage({ user, onUpdateUser }) {
   const [notice, setNotice] = useState(null)
   const [saving, setSaving] = useState(false)
@@ -80,7 +79,6 @@ export function ProfilMahasiswaPage({ user, onUpdateUser }) {
 
   const changePassword = async (event) => {
     event.preventDefault()
-    // Kolom kosong sudah ditangani atribut required (ditandai merah tanpa pesan).
     if (passwordStrength < passwordCriteria.length) {
       tandaiSalah(document.getElementById('password-new'))
       setNotice({ type: 'error', message: 'Kata sandi baru harus memenuhi seluruh persyaratan keamanan.' })

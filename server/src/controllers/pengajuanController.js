@@ -12,9 +12,6 @@ const { sendSuccess, sendError } = require('../utils/responseHandler');
 const { pastikanAksesPimpinan } = require('../services/aksesPimpinanService');
 const { tanganiGalat } = require('../utils/galat');
 
-// POST /api/pengajuan (mahasiswa, multipart/form-data)
-// Field: jenis_layanan_id, keperluan, no_hp (opsional), data_isian (JSON, untuk layanan yang punya isian
-// tambahan), berkas_<id syarat> (satu berkas per syarat).
 const kirimPengajuan = async (req, res) => {
   try {
     const hasil = await buatPengajuan({
@@ -28,13 +25,11 @@ const kirimPengajuan = async (req, res) => {
     });
     return sendSuccess(res, 'Pengajuan berhasil dikirim', hasil, 201);
   } catch (error) {
-    // Pengajuan tidak tersimpan, jadi berkas yang sudah diunggah juga dibuang.
     await hapusBerkas(req.files);
     return tanganiGalat(res, error, 'Kirim Pengajuan');
   }
 };
 
-// GET /api/pengajuan/saya (mahasiswa): semua pengajuan milik mahasiswa yang login.
 const daftarPengajuanSaya = async (req, res) => {
   try {
     return sendSuccess(res, 'Daftar pengajuan Anda', await Pengajuan.daftarMilikMahasiswa(req.user.id));
@@ -43,9 +38,6 @@ const daftarPengajuanSaya = async (req, res) => {
   }
 };
 
-// GET /api/pengajuan/:id: detail, berkas, dan riwayat status.
-// Mahasiswa hanya boleh membuka pengajuan miliknya; staf boleh membuka semua; pejabat hanya surat di
-// antrean atau riwayat persetujuannya (services/aksesPimpinanService.js).
 const detailPengajuan = async (req, res) => {
   try {
     const id = Number(req.params.id);
@@ -61,12 +53,10 @@ const detailPengajuan = async (req, res) => {
     await pastikanAksesPimpinan(id, req.user);
 
     const [berkas, riwayat] = await Promise.all([Pengajuan.daftarBerkas(id), Pengajuan.riwayat(id)]);
-    // Catatan pimpinan saat mengembalikan draf ditujukan untuk staf; tidak ditampilkan ke mahasiswa.
     const riwayatTampil = untukMahasiswa
       ? riwayat.map((r) => (TAHAP_PIMPINAN.includes(r.status_sebelumnya) && r.status_baru === 'diverifikasi' ? { ...r, catatan: null } : r))
       : riwayat;
 
-    // Label isian tambahan dan keperluan tetap layanan ini, untuk ditampilkan di halaman detail dan perbaikan.
     const kode = pengajuan.layanan.kode_layanan;
     return sendSuccess(res, 'Detail pengajuan', {
       ...pengajuan, berkas, riwayat: riwayatTampil, isian: ISIAN_LAYANAN[kode] || [], keperluan_tetap: KEPERLUAN_TETAP[kode] || null,
@@ -76,7 +66,6 @@ const detailPengajuan = async (req, res) => {
   }
 };
 
-// GET /api/pengajuan (staf): seluruh pengajuan untuk halaman Daftar Pengajuan.
 const daftarSemuaPengajuan = async (req, res) => {
   try {
     return sendSuccess(res, 'Daftar pengajuan', await Pengajuan.daftarSemua());
@@ -85,7 +74,6 @@ const daftarSemuaPengajuan = async (req, res) => {
   }
 };
 
-// GET /api/pengajuan/aktivitas?jumlah=8 (staf): perpindahan status terbaru untuk Beranda Staf.
 const aktivitasTerbaru = async (req, res) => {
   try {
     return sendSuccess(res, 'Aktivitas terbaru', await daftarAktivitas({ id: req.user.id, role: req.user.role }, req.query.jumlah));
@@ -94,8 +82,6 @@ const aktivitasTerbaru = async (req, res) => {
   }
 };
 
-// POST /api/pengajuan/:id/pemeriksaan (staf)
-// Body: { keputusan: 'verifikasi' | 'perbaikan' | 'tolak', catatan, berkas: [{ id, status_verifikasi, catatan }] }
 const periksa = async (req, res) => {
   try {
     const id = Number(req.params.id);
@@ -115,8 +101,6 @@ const periksa = async (req, res) => {
   }
 };
 
-// PUT /api/pengajuan/:id/ajukan-ulang (mahasiswa pemilik, multipart/form-data)
-// Field: berkas_<id syarat> untuk berkas pengganti, keperluan dan data_isian (opsional, bila ingin diubah).
 const ajukanUlangPengajuan = async (req, res) => {
   try {
     const id = Number(req.params.id);
@@ -132,7 +116,6 @@ const ajukanUlangPengajuan = async (req, res) => {
       files: req.files || [],
       ipAddress: req.ip,
     });
-    // File lama baru dihapus setelah database berhasil diperbarui.
     await hapusBerkas(berkasLama.map((filePath) => ({ path: path.join(FOLDER_UPLOADS, filePath) })));
     return sendSuccess(res, 'Perbaikan berhasil dikirim dan menunggu pemeriksaan ulang', hasil);
   } catch (error) {

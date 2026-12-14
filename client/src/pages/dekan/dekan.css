@@ -32,7 +32,6 @@
   .tte-form { padding: 13px; }
   .tte-actions .staff-profile-save { width: 100%; }
 }
-/* Perapian tampilan Dekan (7 Desember 2026): hanya tampilan, alur tidak berubah. Kartu statistik dan filter: pimpinan.css. */
 .staff-notice.dekan-pengesahan { margin: 0 0 14px; line-height: 1.5; }
 .staff-notice.dekan-pengesahan span svg { flex: 0 0 auto; }
 .log-filter .staff-search-field { grid-column: span 2; }
@@ -40,14 +39,12 @@
   .log-filter .staff-search-field { grid-column: auto; }
 }
 
-/* Manajemen Akun pejabat dan staf (khusus Dekan) */
 .akun-pejabat-filter { grid-template-columns: minmax(220px, 1.8fr) minmax(160px, 1fr) auto; align-items: end; }
 .akun-pejabat-filter .akun-pejabat-tambah { width: auto; margin: 0; padding: 0 16px; display: inline-flex; align-items: center; gap: 6px; }
 @media (max-width: 720px) {
   .akun-pejabat-filter { grid-template-columns: 1fr; }
   .akun-pejabat-filter .akun-pejabat-tambah { width: 100%; justify-content: center; }
 }
-/* Akun nonaktif di bawah daftar, dibuat redup; tombol Hapus hanya untuk akun tanpa jejak */
 .akun-pejabat-nonaktif td { background: #fafbfc; color: #8a96a0; }
 .akun-pejabat-nonaktif td strong { color: #64727e; }
 .staff-aksi.akun-pejabat-hapus { border-color: #f1c9ca; color: #b3262b; }

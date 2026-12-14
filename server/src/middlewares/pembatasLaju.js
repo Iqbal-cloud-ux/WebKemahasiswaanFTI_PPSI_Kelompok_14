@@ -1,13 +1,8 @@
 const { sendError } = require('../utils/responseHandler');
 
-// Pembatas jumlah permintaan per alamat IP untuk endpoint publik (tanpa login), tanpa library tambahan.
-// Disimpan di memori seperti loginLimiter.js: ter-reset bila server dimulai ulang. Cukup untuk satu server.
-// Catatan deployment: bila server berada di balik reverse proxy, atur app.set('trust proxy', ...)
-// agar req.ip berisi IP pengunjung, bukan IP proxy.
 const buatPembatasLaju = ({ batas, jendelaMs, pesan }) => {
-  const catatan = new Map(); // kunci: IP -> { jumlah, mulai }
+  const catatan = new Map();
 
-  // Bersihkan catatan yang sudah kedaluwarsa agar memori tidak terus bertambah.
   setInterval(() => {
     const sekarang = Date.now();
     for (const [kunci, data] of catatan) {
